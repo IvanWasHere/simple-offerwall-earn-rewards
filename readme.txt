@@ -1,39 +1,243 @@
 === SimpleOfferwall ===
-Tags: offerwall, surveys, gpt, rewards
+Contributors: ivanwashere
+Donate link: https://ivanwashere.github.io/simple-offerwall-earn-rewards/
+Tags: offerwall, surveys, rewards, gpt, monetization
 Requires at least: 6.4
-Tested up to: 6.7
+Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.1.0
-License: GPL-3.0-or-later
+Stable tag: 1.2.1
+License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-Turns a WordPress site into a Get-Paid-To portal for survey and offer networks.
+💰 Turn WordPress into a rewards portal 🚀 Users earn coins for surveys & offers 🎁, you earn from every completion 📈
 
 == Description ==
 
-* Independent user system (own registration, login, sessions, balances) — not WordPress users.
-* ayeT-Studios Surveywall (survey_api), Offerwall API (offerwall_api) and Static API (static_api) adapters; PrimeEarn and TimeWall iframe adapters; more via the `simpleofferwall_networks` filter.
-* Per-provider postback endpoints `/wp-json/simpleofferwall/v1/postback/<hash>` with IP whitelists, signatures and admin-editable parameter maps.
-* Payouts (PayPal CSV, gift cards with atomic reservation, crypto), fraud rules engine, velocity limits, VPN detection.
-* Support tickets, shoutbox, campaign analytics, event-driven stats.
-* React user SPA on `/surveys`, React admin SPA in wp-admin and on `/survey/admin`.
+🎉 🚀 💸 🎁 📋 🎮 🪙 🏆 🔥 ✨ 🤝 💎
+
+🎯 **SimpleOfferwall** turns your WordPress site into a **Get-Paid-To (GPT) rewards portal**. Your visitors answer surveys 📋, try apps and games 🎮 and complete offers 🛍️ from partner networks. They collect **coins** 🪙 and withdraw them via **PayPal, crypto or gift cards** 💸, and **you keep a share of every payout** 📈.
+
+🌈 It works on any kind of site: a blog ✍️, a shop 🛒, a gaming community 🕹️ or a niche site 🌱. You get a complete, modern React portal for your users and a serious admin panel for you, without paying a SaaS revenue share.
+
+= 🤔 What is an offerwall? =
+
+An **offerwall** is a page full of paid tasks from advertisers and market-research companies:
+
+* 📋 **Surveys**: answer questions for brands and research panels.
+* 📱 **App installs & games**: install an app, reach level 10, finish a tutorial.
+* 🧾 **Sign-ups & trials**: register for a service, start a free trial.
+* 🛒 **Cashback & purchases**: buy something and get coins back.
+
+💼 Advertisers pay the **network** (e.g. ayeT-Studios, CPX Research, Lootably) for every completed task. The network pays **you**, the publisher. You pass part of it on to your user as coins and keep the rest. 🤝 Everybody wins: advertisers get real users, users get rewarded for their time, and you earn from your traffic.
+
+= ⚙️ How it works, step by step =
+
+1. 👤 **Sign up**: a visitor creates an account on your portal (`/surveys` by default). Device fingerprint and IP checks run in the background.
+2. 🧭 **Pick a task**: they browse native survey and offer cards, or open a partner offerwall.
+3. 🚀 **Complete it**: the user is sent to the network with a private ID (e.g. `sowpl-42`), never their e-mail.
+4. 🔔 **Postback**: when they finish, the network calls your site server-to-server. SimpleOfferwall verifies it (IP whitelist and/or signature), blocks duplicates, runs fraud rules and credits the user.
+5. 🪙 **Coins in**: the reward lands in the user's balance, immediately or after a hold period that protects you from chargebacks.
+6. 💸 **Cash out**: the user requests a withdrawal and you approve and pay it from the admin panel.
+
+🧮 Example: the network pays you **$2.00** and your reward share is **70%**, so the user gets **$1.40 = 140 coins** and you keep **$0.60**. 💡
+
+= ✨ Features =
+
+**🧑‍💻 For your users**
+
+* 🏠 Earn hub with featured offers, hot offerwalls and top surveys
+* 📋 Native survey list, fetched live per user, with a profile wizard that unlocks better surveys
+* 🎁 Native offer cards with descriptions, requirements and rewards
+* 🧱 Partner offerwalls in a modal or a new tab
+* 💸 Withdrawals: PayPal, crypto (USDT, BTC, ETH…) and gift cards
+* 🔥 Daily streak bonus, ✅ daily & weekly quests, 🎟️ bonus codes
+* 🏆 Leaderboards (daily & monthly) with optional prizes
+* 👥 Referral links with QR codes and commission
+* 💬 Community chat, 🎫 support tickets, ❓ FAQ
+* 📱 Mobile-friendly, and themeable: 3 dashboard themes included
+
+**🛠️ For you (the admin)**
+
+* 📊 Dashboard with performance charts and period comparisons
+* 👥 Users: devices, IPs, sessions, grants, blocks
+* 🌐 Networks: add, configure, logo from the media library, reward share, postback URL
+* 🔁 Postback mapping editor plus a "test postback" dry run
+* 📒 Append-only ledger with raw payloads, reversals and approvals
+* 💳 Payout queue, PayPal mass-payout CSV, gift-card stock
+* 🛡️ Fraud engine: device fingerprints, VPN/proxy detection, velocity limits, JSON rules
+* 📈 Campaign analytics per offer and survey
+* 🎨 Dashboard themes: any WordPress theme can ship a dashboard, switch with one click
+* 🔌 REST API for custom front-ends, filters for custom adapters and payout methods
+
+**🔐 Built safe**
+
+* Own user system: portal users are **not** WordPress users
+* Argon2id passwords, hashed session tokens, encrypted secrets (Defuse)
+* Unguessable per-network postback URLs, idempotent ledger, audit log for every admin action
+
+= 🤝 Supported providers =
+
+**🔌 Native API adapters** (offers and surveys rendered as cards in your portal):
+
+* 🟣 ayeT-Studios Surveywall API: live surveys with profiler questions
+* 🟣 ayeT-Studios Offerwall API: per-user offers, including multi-step games
+* 🟣 ayeT-Studios Static API: full catalog with your own country, device and cap targeting
+* 🟢 PrimeEarn Offers API: per-user offers with personalised click links
+
+**🧩 Offerwall presets** (URL, postback mapping and signature built in):
+
+* ⏱️ TimeWall
+* 🟢 PrimeEarn
+
+**🧱 Hosted offerwalls**: connect any of these through the generic offerwall adapter:
+
+* 🎮 Torox (formerly OfferToro), Lootably, RevU (Revenue Universe), AdGate Rewards, Adscend Media, AdToWall
+* 📋 CPX Research, BitLabs, GrabCherries, ayeT-Studios hosted walls, PrimeEarn walls
+* ➕ …and any other network that has a wall URL and postbacks (AdGem, Wannads, MyChips, KiwiWall, PubScale, Notik, Monlix, Revlab, TheoremReach, inBrain…)
+
+= 📝 Where to apply as a publisher =
+
+🖊️ Sign up as a **publisher** with the networks you want, get approved, then paste your IDs and postback URL into SimpleOfferwall. Good places to start:
+
+* 🟣 **ayeT-Studios**: surveys + offers, deepest built-in support. https://www.ayetstudios.com
+* 📋 **CPX Research**: large survey inventory. https://cpx-research.com
+* 📋 **BitLabs**: surveys from many panels in one wall. https://bitlabs.ai
+* 🎮 **Lootably**: offerwall popular with reward sites. https://lootably.com
+* 🎮 **Torox**: long-running offerwall (web, SDK, API). https://torox.io
+* 🎮 **RevU (Revenue Universe)**: veteran offerwall. https://revenueuniverse.com
+* 🎮 **AdGate Media**: offerwall with web walls. https://adgatemedia.com
+* ⏱️ **TimeWall**: tasks, surveys and offers. https://timewall.io
+* 🟢 **PrimeEarn**: offerwall, surveys and an Offers API. https://docs.primeearn.com
+
+✅ **Tips to get approved fast:** have the portal live on your domain with HTTPS 🔒, a privacy policy and terms 📄 that mention third-party offers, and a short description of your traffic 🌍 (countries, desktop vs mobile, where visitors come from).
+
+⚠️ SimpleOfferwall is not affiliated with any network. Check each network's current terms, countries and payout conditions before you sign up.
+
+= 🌐 Add offerwalls to ANY site =
+
+🏗️ The portal runs on its own address (default `https://your-site.com/surveys`), next to your existing pages. It does **not** replace your theme, so you can add it to any WordPress site in minutes:
+
+**✍️ On a blog**
+
+* Add an **"💰 Earn rewards"** item to your main menu (Appearance → Menus → Custom link → `/surveys`).
+* Put a call-to-action button at the end of popular posts: "Liked this? Earn gift cards while you read 🎁".
+* Surveys work well for general audiences. Start with a survey wall (CPX Research, BitLabs or ayeT-Studios) plus one broad offerwall.
+
+**🛒 On a shop**
+
+* Link the portal from your header or footer as a **loyalty / rewards** area, e.g. `/rewards` (change the endpoint under Settings → General).
+* Offer gift cards as a payout method: users can earn coins and spend them in stores 🛍️.
+* Portal accounts are separate from shop customer accounts, so your checkout stays untouched.
+
+**🌱 On a niche site** (gaming 🎮, finance 💵, students 🎓, crypto ₿…)
+
+* Pick networks that fit your audience: game-heavy offerwalls (Lootably, Torox, AdGate) for gamers, surveys for students, crypto payouts for crypto communities.
+* Use **bonus badges** (+20%) and the **🔥 hot** flag on the networks that convert best for you.
+* Turn on **quests, daily bonus and leaderboards** to bring visitors back every day 📅.
+
+**🎨 Make it look like your brand**
+
+* Choose a dashboard theme (Default, Arcade 🕹️ or Ledger 📒) under Settings → Themes, or build your own as a regular WordPress theme.
+* Set your coin name ("Points", "Gems", "Stars" ⭐), the coin rate, the logo per network and the endpoint URL.
+
+= 📚 Documentation =
+
+🌍 **Plugin website & docs: https://ivanwashere.github.io/simple-offerwall-earn-rewards/**
+
+✨ Full guides 📖, provider setup recipes 🧩, the REST API reference 🔌 and theme development docs 🎨, all in one place.
+
+* 🚀 Getting started: https://ivanwashere.github.io/simple-offerwall-earn-rewards/getting-started/introduction/
+* 🤝 Supported providers: https://ivanwashere.github.io/simple-offerwall-earn-rewards/providers/directory/
+* 🔔 Postbacks explained: https://ivanwashere.github.io/simple-offerwall-earn-rewards/guides/postbacks/
+* 🎨 Building a dashboard theme: https://ivanwashere.github.io/simple-offerwall-earn-rewards/customize/building-a-theme/
 
 == Installation ==
 
-1. Upload the folder to `wp-content/plugins/` (it already contains `vendor/` and the built `assets/dist/`).
-2. Recommended: add an encryption key to `wp-config.php`:
-   `define('SOW_ENCRYPTION_KEY', '...');` — generate one with `vendor/bin/generate-defuse-key`.
-   Without it the plugin generates a key and stores it in the database (an admin notice reminds you).
-3. Activate. Tables are created by migrations; default settings, providers and fraud rules are seeded.
-4. On activation three default accounts are created: a plugin admin (admin@example.com) and two portal
-   users (user1@example.com, user2@example.com) with random passwords, shown once on the
-   wp-admin SimpleOfferwall settings page. Change them after first login.
-5. wp-admin only holds the plugin Settings. The full admin panel (users, tickets, payouts, networks,
-   fraud, shoutbox) is at /survey/admin and logs in with plugin admin accounts (role = admin),
-   independent of WordPress users.
-6. In the admin panel open Networks, enter credentials and copy each postback URL into the network dashboard.
+1. 📦 Upload the plugin folder to `wp-content/plugins/` (it already contains `vendor/` and the built apps in `assets/dist/`) and activate it.
+2. 🔑 Add an encryption key to `wp-config.php`: `define('SOW_ENCRYPTION_KEY', '...');`. Generate one with `vendor/bin/generate-defuse-key`. Without it a key is stored in the database, and an admin notice reminds you.
+3. 👤 On activation, three default accounts are created: a plugin admin (`admin@example.com`) and two portal users (`user1@example.com`, `user2@example.com`). Their random passwords are shown **once** on *wp-admin → SimpleOfferwall*. Change them right away.
+4. 🛠️ Open the admin panel at `/survey/admin` and log in with the plugin admin account. It is independent of WordPress users.
+5. 🌐 Go to **Networks → + Add network**, enter your publisher IDs, and paste the network's **postback URL** into the network's dashboard.
+6. 🧪 Use **Test postback** to dry-run a conversion, then switch the network on ✅.
+7. 🔗 Link `/surveys` from your menu and start earning 🎉.
 
-== Development ==
+📖 Step-by-step guide with screenshots: https://ivanwashere.github.io/simple-offerwall-earn-rewards/getting-started/quick-start/
 
-* `composer install` — PHP deps; `vendor/bin/phpunit` — unit tests.
-* `cd resources/react/user && npm install && npm run build` (same for `resources/react/admin`).
+💡 Behind Cloudflare or a load balancer? Set **Settings → General → Trusted proxy header**, so postback IP checks see the real sender.
+
+== Frequently Asked Questions ==
+
+= 🧑‍🤝‍🧑 Do my users become WordPress users? =
+
+👉 No. Portal users, sessions, balances and admins live in the plugin's own tables. Your wp-admin stays clean.
+
+= 💵 How much can I earn? =
+
+👉 It depends on your traffic (country 🌍, device 📱, motivation) and the networks you use. You decide the **reward share**: the default is 70% to the user and 30% to you. You can set it per network.
+
+= 🪙 What is a good coin rate? =
+
+👉 Most reward sites use 100 to 1,000 coins per $1. Pick it before launch, because the ledger is in USD and changing the rate later changes how every balance looks.
+
+= ⏳ Why are some rewards "pending"? =
+
+👉 App installs, in-app purchases and some events are often reversed by networks days later. A hold period (default 7 days) protects you from paying out money that gets charged back 🛡️.
+
+= 🚫 How does it stop cheaters? =
+
+👉 Device fingerprints, VPN/proxy detection, velocity limits, duplicate-account checks and a JSON rules engine that can block, flag, hold or void activity. Every decision is logged.
+
+= 🔔 A network says it sent a postback, but nobody got credited? =
+
+👉 Check *Admin → Fraud → events* for `postback_ip_blocked` or `postback_signature_failed`, and the network's "last postback" status. For security, the endpoint always answers `200 OK`.
+
+= 🧩 Can I add a network that is not listed? =
+
+👉 Yes. Any offerwall with a wall URL and postbacks works with the generic adapter: paste the URL with `{external_identifier}` and map its postback parameters. For native cards from an API, write a small adapter class.
+
+= 🎨 Can I change how the portal looks? =
+
+👉 Yes. Activate another dashboard theme, or build your own: any WordPress theme with a `SimpleOfferwall Theme: 1` header and a `simpleofferwall.php` template is detected automatically.
+
+= 🗑️ What happens if I delete the plugin? =
+
+👉 Nothing is deleted unless you armed data deletion under *Settings → Danger zone*. Your ledger is safe from accidental deletes.
+
+== Screenshots ==
+
+
+1. 🏠 The landing page visitors see before they sign up.
+2. 💰 The Earn hub: featured offers and hot offerwalls.
+3. 📋 Surveys fetched live for each user.
+4. 🎁 The offer catalog with featured offers.
+5. 💸 Withdraw via PayPal, crypto or gift cards.
+6. 🔥 Daily streak bonus and quests.
+7. 🏆 Leaderboards for surveys and offers.
+8. 👤 User profile with level, stats and earnings chart.
+9. 📊 Admin dashboard with performance charts.
+10. 🌐 Networks: every provider with status, reward share and postback URL.
+11. 🔁 Postback mapping editor for any network.
+12. 📒 Transactions: the full ledger with raw postback payloads.
+13. 💳 The payout queue with bulk approve and PayPal export.
+14. 🛡️ Fraud rules, events and the audit log.
+15. ⚙️ Settings in wp-admin, including dashboard themes.
+
+== Changelog ==
+
+📝 All notable changes to SimpleOfferwall. 🗓️
+
+= 1.2.1 =
+* 🎨 Dashboard themes: WordPress themes with a `SimpleOfferwall Theme` header are detected and can be activated. Two new themes, SOW Arcade and SOW Ledger.
+* 🖼️ Offerwall titles are editable, and network logos can be picked from or uploaded to the WordPress media library.
+* 🟢 New PrimeEarn Offers API adapter: per-user offers, fresh click links per user, status-aware postbacks.
+* 🔁 Postback maps: optional "ignore" rule for progress/pending callbacks, SHA-1 and full-URL signatures, case-insensitive chargeback prefixes.
+* 🧱 Web offerwalls open in a modal. New admin Offers page.
+* 📊 Admin tables (Transactions, Users, Payouts, Offers) fit the screen without horizontal scrolling.
+* 💬 The chat shows usernames.
+
+== Upgrade Notice ==
+
+⬆️ Upgrading is safe: your users, balances and ledger are kept. 🔒
+
+= 1.2.1 =
+🎉 Adds dashboard themes, the PrimeEarn Offers API adapter and media-library logos for offerwalls. No breaking changes ✅🙌

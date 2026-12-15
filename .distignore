@@ -1,9 +1,10 @@
 # Paths that are NOT part of the plugin release zip.
 # Used by .github/scripts/build-release.sh (rsync --exclude-from). Leading "/" = relative to the plugin root.
 
-# documentation website (independent Astro project) and README screenshots
+# documentation website (independent Astro project), README screenshots and WordPress.org assets
 /website
 /docs
+/.wordpress-org
 /README.md
 
 # CI, tests, tooling

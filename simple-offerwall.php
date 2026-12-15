@@ -2,7 +2,7 @@
 
 /**
  * Plugin Name: SimpleOfferwall
- * Plugin URI: https://example.com/simple-offerwall
+ * Plugin URI: https://ivanwashere.github.io/simple-offerwall-earn-rewards/
  * Description: Turns WordPress into a Get-Paid-To portal: independent user accounts, ayeT-Studios surveys and offers, multiple networks, postbacks, payouts, fraud prevention, support tickets and a shoutbox.
  * Version: 1.2.1
  * Requires at least: 6.4

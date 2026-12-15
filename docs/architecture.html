@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+  html,body{margin:0;background:#fff}
+  body{width:1350px;height:1110px;font-family:Inter,-apple-system,"Segoe UI",system-ui,sans-serif}
+  svg{display:block}
+  .t{font-size:17px;font-weight:700;fill:#0f172a}
+  .s{font-size:13px;fill:#475569}
+  .m{font-family:"JetBrains Mono","SF Mono",Menlo,monospace;font-size:13px;fill:#1d4ed8}
+  .chip{font-size:13px;font-weight:600;fill:#0f172a}
+  .lbl{font-size:12.5px;font-weight:600;fill:#64748b}
+  .h{font-size:13px;font-weight:800;letter-spacing:.12em;fill:#2563eb}
+</style></head><body>
+<svg width="1350" height="1110" viewBox="0 0 1350 1110" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#06b6d4"/></linearGradient>
+    <linearGradient id="host" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8fbff"/><stop offset="1" stop-color="#eef5ff"/></linearGradient>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#64748b"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2563eb"/></marker>
+    <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ea580c"/></marker>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0f172a" flood-opacity=".08"/></filter>
+  </defs>
+
+  <!-- title -->
+  <text x="40" y="52" font-size="28" font-weight="800" fill="#0f172a">How SimpleOfferwall works: the big picture</text>
+  <text x="40" y="80" class="s" font-size="15">Users earn on your WordPress site · networks pay through verified postbacks · everything lands in one ledger</text>
+
+  <g transform="translate(-320,100)">
+  <!-- ===== actors (row above their apps) ===== -->
+  <text x="360" y="8" class="h">WHO</text>
+  <g filter="url(#sh)">
+    <rect x="360" y="20" width="270" height="56" rx="14" fill="#fff" stroke="#e2e8f0"/>
+    <rect x="645" y="20" width="270" height="56" rx="14" fill="#fff" stroke="#e2e8f0"/>
+    <rect x="930" y="20" width="250" height="56" rx="14" fill="#fff" stroke="#e2e8f0"/>
+  </g>
+  <text x="380" y="44" class="t">👥 Users</text><text x="380" y="64" class="s">sign up, earn, cash out</text>
+  <text x="665" y="44" class="t">🛠️ Plugin admins</text><text x="665" y="64" class="s">their own admin login</text>
+  <text x="950" y="44" class="t">🔑 WP administrators</text><text x="950" y="64" class="s">plugin settings only</text>
+  <!-- ===== WordPress host ===== -->
+  <rect x="330" y="110" width="880" height="890" rx="22" fill="url(#host)" stroke="#93c5fd" stroke-width="2" stroke-dasharray="8 6"/>
+  <rect x="545" y="96" width="210" height="30" rx="15" fill="url(#g)"/>
+  <text x="565" y="116" font-size="14" font-weight="800" fill="#fff">🌐 WordPress host</text>
+
+  <!-- apps row -->
+  <g filter="url(#sh)">
+    <rect x="360" y="150" width="270" height="110" rx="14" fill="#fff" stroke="#bfdbfe"/>
+    <rect x="645" y="150" width="270" height="110" rx="14" fill="#fff" stroke="#bfdbfe"/>
+    <rect x="930" y="150" width="250" height="110" rx="14" fill="#fff" stroke="#bfdbfe"/>
+  </g>
+  <text x="380" y="182" class="t">📱 User portal</text><text x="380" y="206" class="m">/surveys</text>
+  <text x="380" y="230" class="s">React SPA or a dashboard theme</text>
+  <text x="665" y="182" class="t">📊 Admin panel</text><text x="665" y="206" class="m">/survey/admin</text>
+  <text x="665" y="230" class="s">React SPA, own admin accounts</text>
+  <text x="950" y="182" class="t">⚙️ wp-admin</text><text x="950" y="206" class="m">SimpleOfferwall</text>
+  <text x="950" y="230" class="s">Settings &amp; dashboard themes</text>
+
+  <!-- REST API -->
+  <rect x="360" y="310" width="820" height="56" rx="14" fill="url(#g)"/>
+  <text x="384" y="344" font-size="17" font-weight="800" fill="#fff">🔌 REST API</text>
+  <text x="510" y="344" font-family="JetBrains Mono,SF Mono,Menlo,monospace" font-size="15" fill="#e0f2fe">/wp-json/simpleofferwall/v1/*</text>
+  <text x="1160" y="344" text-anchor="end" font-size="13" fill="#e0f2fe">bearer tokens · admin tokens · WP nonce</text>
+
+  <!-- services -->
+  <text x="360" y="410" class="h">SERVICES</text>
+  <g font-size="13" font-weight="600">
+    <g filter="url(#sh)">
+      <rect x="360" y="424" width="150" height="40" rx="10" fill="#fff" stroke="#e2e8f0"/>
+      <rect x="524" y="424" width="150" height="40" rx="10" fill="#fff" stroke="#e2e8f0"/>
+      <rect x="688" y="424" width="150" height="40" rx="10" fill="#fff" stroke="#e2e8f0"/>
+      <rect x="852" y="424" width="150" height="40" rx="10" fill="#fff" stroke="#e2e8f0"/>
+      <rect x="1016" y="424" width="164" height="40" rx="10" fill="#fff" stroke="#e2e8f0"/>
+      <rect x="360" y="476" width="150" height="40" rx="10" fill="#fff" stroke="#e2e8f0"/>
+      <rect x="524" y="476" width="150" height="40" rx="10" fill="#fff" stroke="#e2e8f0"/>
+      <rect x="688" y="476" width="150" height="40" rx="10" fill="#fff" stroke="#e2e8f0"/>
+      <rect x="852" y="476" width="150" height="40" rx="10" fill="#fff" stroke="#e2e8f0"/>
+      <rect x="1016" y="476" width="164" height="40" rx="10" fill="#fff" stroke="#e2e8f0"/>
+    </g>
+    <text x="378" y="449" class="chip">🔐 Auth</text><text x="542" y="449" class="chip">📋 Surveys</text><text x="706" y="449" class="chip">🎁 Offers</text><text x="870" y="449" class="chip">🔔 Postbacks</text><text x="1034" y="449" class="chip">💸 Payouts</text>
+    <text x="378" y="501" class="chip">🛡️ Fraud</text><text x="542" y="501" class="chip">🔥 Rewards</text><text x="706" y="501" class="chip">📈 Stats</text><text x="870" y="501" class="chip">🎫 Tickets</text><text x="1034" y="501" class="chip">💬 Shoutbox</text>
+  </g>
+
+  <!-- data + adapters -->
+  <g filter="url(#sh)">
+    <rect x="360" y="572" width="440" height="128" rx="14" fill="#fff" stroke="#bbf7d0"/>
+    <rect x="820" y="572" width="360" height="128" rx="14" fill="#fff" stroke="#fed7aa"/>
+  </g>
+  <text x="382" y="606" class="t">🗄️ wp_sow_* tables</text>
+  <text x="382" y="632" class="s">users · sessions · devices · offers · stats</text>
+  <text x="382" y="654" class="s">fraud events · tickets · audit log</text>
+  <text x="382" y="680" font-size="13" font-weight="700" fill="#15803d">📒 append-only ledger = every money movement</text>
+  <text x="842" y="606" class="t">🧩 Network adapters</text>
+  <text x="842" y="632" class="s">Survey API · Offerwall API · Static API</text>
+  <text x="842" y="654" class="s">hosted walls (iframe / link)</text>
+  <text x="842" y="680" font-size="13" font-weight="700" fill="#c2410c">ayeT · PrimeEarn · TimeWall · generic</text>
+
+  <!-- postback endpoint -->
+  <g filter="url(#sh)"><rect x="360" y="760" width="820" height="200" rx="16" fill="#fff7ed" stroke="#fdba74" stroke-width="1.5"/></g>
+  <text x="384" y="794" class="t">🔔 Postback endpoint</text>
+  <text x="560" y="794" font-family="JetBrains Mono,SF Mono,Menlo,monospace" font-size="14" fill="#c2410c">/wp-json/simpleofferwall/v1/postback/&lt;hash&gt;</text>
+  <!-- pipeline steps -->
+  <g font-size="13" font-weight="700" fill="#7c2d12">
+    <rect x="384" y="816" width="140" height="58" rx="10" fill="#fff" stroke="#fed7aa"/>
+    <rect x="542" y="816" width="140" height="58" rx="10" fill="#fff" stroke="#fed7aa"/>
+    <rect x="700" y="816" width="140" height="58" rx="10" fill="#fff" stroke="#fed7aa"/>
+    <rect x="858" y="816" width="140" height="58" rx="10" fill="#fff" stroke="#fed7aa"/>
+    <rect x="1016" y="816" width="140" height="58" rx="10" fill="#fff" stroke="#fed7aa"/>
+    <text x="398" y="842">1 ✅ Verify</text><text x="398" y="862" font-weight="500" fill="#9a3412" font-size="12">IP whitelist · signature</text>
+    <text x="556" y="842">2 🔁 Map</text><text x="556" y="862" font-weight="500" fill="#9a3412" font-size="12">params → fields</text>
+    <text x="714" y="842">3 🧷 De-duplicate</text><text x="714" y="862" font-weight="500" fill="#9a3412" font-size="12">tx id is unique</text>
+    <text x="872" y="842">4 🛡️ Fraud rules</text><text x="872" y="862" font-weight="500" fill="#9a3412" font-size="12">block · hold · void</text>
+    <text x="1030" y="842">5 🪙 Credit</text><text x="1030" y="862" font-weight="500" fill="#9a3412" font-size="12">ledger + balance</text>
+  </g>
+  <g stroke="#fb923c" stroke-width="2" marker-end="url(#ao)">
+    <line x1="526" y1="845" x2="538" y2="845"/><line x1="684" y1="845" x2="696" y2="845"/><line x1="842" y1="845" x2="854" y2="845"/><line x1="1000" y1="845" x2="1012" y2="845"/>
+  </g>
+  <text x="384" y="912" class="s">♻️ Chargebacks reverse the original credit and referral commission · ⏳ installs / IAP can be held before they become spendable</text>
+  <text x="384" y="938" class="s">🙈 Unknown hashes answer 410 · blocked requests still get 200 OK, so the endpoint reveals nothing</text>
+
+  <!-- ===== external (right) ===== -->
+  <text x="1310" y="404" class="h">OUTSIDE</text>
+  <g filter="url(#sh)">
+    <rect x="1310" y="420" width="290" height="120" rx="16" fill="#fff" stroke="#e2e8f0"/>
+    <rect x="1310" y="572" width="290" height="330" rx="16" fill="#fff" stroke="#e2e8f0"/>
+  </g>
+  <text x="1332" y="452" class="t">💸 Payout rails</text>
+  <text x="1332" y="478" class="s">PayPal (CSV or Payouts API)</text>
+  <text x="1332" y="500" class="s">Crypto (USDT, BTC, ETH)</text>
+  <text x="1332" y="522" class="s">Gift cards (encrypted stock)</text>
+  <text x="1332" y="606" class="t">🌍 Survey &amp; offer networks</text>
+  <g class="s">
+    <text x="1332" y="636">🟣 ayeT-Studios</text><text x="1332" y="660">🟢 PrimeEarn</text><text x="1332" y="684">⏱️ TimeWall</text>
+    <text x="1332" y="708">📋 CPX Research · BitLabs</text><text x="1332" y="732">🎮 Torox · Lootably · RevU</text>
+    <text x="1332" y="756">🎮 AdGate · Adscend · AdToWall</text><text x="1332" y="780">➕ any wall with postbacks</text>
+  </g>
+  <text x="1332" y="818" font-size="13" font-weight="700" fill="#2563eb">🚀 users complete tasks here</text>
+  <text x="1332" y="840" font-size="13" font-weight="700" fill="#2563eb">advertisers pay networks,</text>
+  <text x="1332" y="860" font-size="13" font-weight="700" fill="#2563eb">networks pay you 💰</text>
+
+  <!-- ===== arrows ===== -->
+  <!-- actors → apps -->
+  <g stroke="#64748b" stroke-width="2" marker-end="url(#a)">
+    <line x1="495" y1="78" x2="495" y2="146"/><line x1="780" y1="78" x2="780" y2="146"/><line x1="1055" y1="78" x2="1055" y2="146"/>
+  </g>
+  <!-- apps → REST -->
+  <g stroke="#2563eb" stroke-width="2" marker-end="url(#ab)">
+    <line x1="495" y1="262" x2="495" y2="306"/><line x1="780" y1="262" x2="780" y2="306"/><line x1="1055" y1="262" x2="1055" y2="306"/>
+  </g>
+  <!-- REST → services, services → data/adapters -->
+  <g stroke="#2563eb" stroke-width="2" marker-end="url(#ab)">
+    <line x1="770" y1="368" x2="770" y2="392"/>
+    <line x1="580" y1="520" x2="580" y2="568"/>
+    <line x1="1000" y1="520" x2="1000" y2="568"/>
+  </g>
+  <!-- payouts → rails -->
+  <line x1="1182" y1="444" x2="1306" y2="444" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+  <!-- adapters → networks -->
+  <line x1="1182" y1="636" x2="1306" y2="636" stroke="#2563eb" stroke-width="2.5" marker-end="url(#ab)"/>
+  <rect x="1218" y="592" width="84" height="36" rx="8" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="1260" y="606" text-anchor="middle" class="lbl" fill="#1d4ed8">fetch</text>
+  <text x="1260" y="621" text-anchor="middle" class="lbl" fill="#1d4ed8">offers</text>
+  <!-- networks → postback endpoint -->
+  <path d="M1455 904 C 1455 960, 1330 940, 1186 900" stroke="#ea580c" stroke-width="3" stroke-dasharray="9 7" fill="none" marker-end="url(#ao)"/>
+  <rect x="1370" y="944" width="200" height="48" rx="10" fill="#fff7ed" stroke="#fdba74"/>
+  <text x="1470" y="964" text-anchor="middle" font-size="13" font-weight="800" fill="#c2410c">🔔 postback (S2S)</text>
+  <text x="1470" y="982" text-anchor="middle" font-size="12" font-weight="600" fill="#9a3412">conversion · chargeback</text>
+  </g>
+</svg>
+</body></html>

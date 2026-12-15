@@ -2,6 +2,8 @@
 
 SimpleOfferwall turns a WordPress site into a **Get-Paid-To (GPT) rewards portal**. Users sign up, complete surveys and offers from partner networks (ayeT-Studios and others), collect coins and withdraw them via PayPal, crypto or gift cards. Admins manage networks, users, payouts, fraud rules, support tickets and rewards from an independent admin panel.
 
+📖 **Website & documentation: [https://ivanwashere.github.io/simple-offerwall-earn-rewards/](https://ivanwashere.github.io/simple-offerwall-earn-rewards/)**
+
 The plugin is **independent of WordPress users**: it has its own accounts, sessions, balances, ledger and admin accounts, all stored in its own `wp_sow_*` tables. WordPress only hosts it (routing, REST API, cron, the settings page).
 
 ---
@@ -27,24 +29,9 @@ The plugin is **independent of WordPress users**: it has its own accounts, sessi
 
 ## 1. How it works — the big picture
 
-```
-            ┌───────────────────── WordPress host ─────────────────────┐
- Users ───▶ │  /surveys        React user portal (light theme)          │
- Admins ──▶ │  /survey/admin   React admin panel (own admin login)      │
- WP admin ─▶│  wp-admin → SimpleOfferwall   (Settings only)             │
-            │                                                           │
-            │  REST API  /wp-json/simpleofferwall/v1/*                  │
-            │      │                                                    │
-            │  Services: auth · surveys · offers · postbacks · payouts  │
-            │            fraud · rewards · stats · tickets · shoutbox   │
-            │      │                                                    │
-            │  wp_sow_* tables (users, ledger, offers, stats, …)        │
-            │      │                                                    │
-            │  Network adapters ──▶ ayeT-Studios APIs, offerwalls       │
-            └───────────────────────────────────────────────────────────┘
-                     ▲
- Networks ── postback (conversion / chargeback) ──▶ /postback/<hash>
-```
+![How SimpleOfferwall works: users, plugin admins and WordPress administrators reach the user portal, admin panel and wp-admin settings; all three talk to the REST API, which drives the services, the wp_sow_* tables and the network adapters. Adapters fetch surveys and offers from the networks; networks send postbacks (conversions and chargebacks) to the postback endpoint, which verifies, maps, de-duplicates, runs fraud rules and credits the ledger. Payouts go out via PayPal, crypto and gift cards.](docs/architecture.png)
+
+<sub>Diagram source: [`docs/architecture.html`](docs/architecture.html). Edit it and re-render with headless Chrome at 2× (`--force-device-scale-factor=2 --window-size=1350,1110`).</sub>
 
 **The earning loop**
 
