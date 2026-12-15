@@ -143,6 +143,9 @@ Route::get('/admin/fraud/events', $a('FraudController', 'events'), $admin);
 Route::get('/admin/fraud/whitelist-ips', $a('FraudController', 'whitelistIps'), $admin);
 Route::post('/admin/fraud/refresh-whitelist', $a('FraudController', 'refreshWhitelist'), $admin);
 
+Route::get('/admin/offers', $a('OffersController', 'index'), $admin);
+Route::get('/admin/offers/(?P<id>\d+)', $a('OffersController', 'show'), $admin);
+
 Route::get('/admin/networks', $a('NetworksController', 'index'), $admin);
 Route::post('/admin/networks', $a('NetworksController', 'create'), $admin);
 Route::get('/admin/network-adapters', $a('NetworksController', 'adapters'), $admin);

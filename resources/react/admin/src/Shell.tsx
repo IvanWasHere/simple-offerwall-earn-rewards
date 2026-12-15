@@ -19,6 +19,7 @@ export const SECTIONS: Section[] = [
   { key: 'campaigns', path: '/campaigns', label: 'Campaigns', wpSlug: 'simpleofferwall_campaigns', icon: '◔' },
   { key: 'transactions', path: '/transactions', label: 'Transactions', wpSlug: 'simpleofferwall_transactions', icon: '⇄' },
   { key: 'payouts', path: '/payouts', label: 'Payouts', wpSlug: 'simpleofferwall_payouts', icon: '$' },
+  { key: 'offers', path: '/offers', label: 'Offers', wpSlug: 'simpleofferwall_offers', icon: '◇' },
   { key: 'networks', path: '/networks', label: 'Networks', wpSlug: 'simpleofferwall_networks', icon: '⌘' },
   { key: 'fraud', path: '/fraud', label: 'Fraud', wpSlug: 'simpleofferwall_fraud', icon: '⚑' },
   { key: 'rewards', path: '/rewards', label: 'Rewards', wpSlug: 'simpleofferwall_rewards', icon: '★' },

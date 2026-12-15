@@ -43,25 +43,40 @@ class OfferCatalogService
     }
   }
 
-  /** @return array{ok: bool, count: int, expired: int, error: ?string} */
-  public static function refresh(string $code): array
+  /**
+   * @param callable(string): void|null $log optional progress reporter (CLI); silent when null
+   * @return array{ok: bool, count: int, expired: int, error: ?string}
+   */
+  public static function refresh(string $code, ?callable $log = null): array
   {
+    $log ??= static fn(string $m) => null;
+    $started = microtime(true);
     $provider = Providers::findByCode($code);
+    $log($provider ? "Network {$code}: {$provider->display_name} (mode {$provider->integration_mode}, adapter {$provider->adapter_class})" : "Network {$code}: not found");
     $adapter = $provider ? NetworkRegistry::instantiate($provider) : null;
     // the adapter knows its API's JSON structure; the filter can override per adapter key
     $parser = $adapter ? (self::parserFor((string) $provider->adapter_class) ?? $adapter->getOfferParser()) : null;
     if (!$provider || !$adapter || !$parser) {
+      $log('Aborted: provider, adapter or parser missing');
       return ['ok' => false, 'count' => 0, 'expired' => 0, 'error' => 'provider, adapter or parser missing'];
     }
+    $log('Parser: ' . get_class($parser));
     try {
-      $raw = $adapter->fetchOfferCatalog();
       $adslot = $adapter->getAdslot();
+      $log("Fetching catalog for adslot {$adslot}…");
+      $t = microtime(true);
+      $raw = $adapter->fetchOfferCatalog();
+      $log(sprintf('Fetched %d raw offers in %.2fs', count($raw), microtime(true) - $t));
       $share = RewardCalculator::sharePct($provider, (float) Settings::get('reward_share_pct', 70));
+      $log("Reward share: {$share}%");
       $seen = [];
       $count = 0;
+      $skipped = 0;
       foreach ($raw as $r) {
         $row = $parser->parseOffer($r, $adslot);
         if ((int) $row['network_offer_id'] <= 0 || $row['tracking_link_tpl'] === '') {
+          $skipped++;
+          $log(sprintf('  skip  #%s %s (missing offer id or tracking link)', $row['network_offer_id'] ?? '?', $row['name'] ?? ''));
           continue;
         }
         $row['network'] = $code;
@@ -69,13 +84,17 @@ class OfferCatalogService
         self::upsert($row);
         $seen[] = (int) $row['network_offer_id'];
         $count++;
+        $log(sprintf('  saved #%d %s — payout $%.4f, reward $%.4f', $row['network_offer_id'], mb_strimwidth((string) ($row['name'] ?? ''), 0, 60, '…'), (float) ($row['payout_usd'] ?? 0), (float) $row['reward_usd']));
       }
       $expired = self::markGoneAsExpired($code, $adslot, $seen);
+      $log("Marked {$expired} offers no longer returned as expired");
       Providers::updateRow((int) $provider->id, ['last_refresh_at' => current_time('mysql'), 'last_refresh_count' => $count, 'last_error' => null, 'last_error_at' => null]);
+      $log(sprintf('Done: %d saved, %d skipped, %d expired in %.2fs', $count, $skipped, $expired, microtime(true) - $started));
       return ['ok' => true, 'count' => $count, 'expired' => $expired, 'error' => null];
     } catch (\Throwable $e) {
       Providers::updateRow((int) $provider->id, ['last_refresh_at' => current_time('mysql'), 'last_error' => $e->getMessage(), 'last_error_at' => current_time('mysql')]);
       Log::error("catalog refresh {$code}: " . $e->getMessage());
+      $log('Failed: ' . $e->getMessage());
       return ['ok' => false, 'count' => 0, 'expired' => 0, 'error' => $e->getMessage()];
     }
   }

@@ -15,6 +15,7 @@ import { CampaignDetailPage } from './pages/CampaignDetail';
 import { TransactionsPage } from './pages/Transactions';
 import { PayoutsPage } from './pages/Payouts';
 import { NetworksPage } from './pages/Networks';
+import { OffersPage } from './pages/Offers';
 import { FraudPage } from './pages/Fraud';
 import { ShoutboxPage } from './pages/Shoutbox';
 import { RewardsPage } from './pages/Rewards';
@@ -49,6 +50,7 @@ export function App() {
               <Route path="/campaigns/:network/:id" element={<CampaignDetailPage />} />
               <Route path="/transactions" element={<TransactionsPage />} />
               <Route path="/payouts" element={<PayoutsPage />} />
+              <Route path="/offers" element={<OffersPage />} />
               <Route path="/networks" element={<NetworksPage />} />
               <Route path="/networks/:code" element={<NetworksPage />} />
               <Route path="/fraud" element={<FraudPage />} />

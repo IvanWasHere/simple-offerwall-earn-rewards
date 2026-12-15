@@ -499,3 +499,51 @@ export interface SettingsData {
   };
   [k: string]: unknown;
 }
+
+export interface OfferListItem {
+  id: number | string;
+  network: string;
+  network_offer_id: number | string;
+  adslot_id: number | string;
+  name: string;
+  icon: string | null;
+  category: string | null;
+  conversion_type: string | null;
+  payout: string | null;
+  payout_name: string | null;
+  payout_usd: string | null;
+  currency_amount: string | null;
+  currency_name: string | null;
+  reward_usd: string | null;
+  epc: string | null;
+  platform: string | null;
+  platforms: string[] | null;
+  devices: string[] | null;
+  countries: string[] | null;
+  offer_status: string | null;
+  daily_cap: number | string | null;
+  start_date: string | null;
+  end_date: string | null;
+  first_seen_at: string | null;
+  last_refreshed_at: string | null;
+}
+
+export interface OfferDetail extends OfferListItem {
+  description: string | null;
+  landing_page: string | null;
+  tracking_link_tpl: string | null;
+  introduction: string | null;
+  rules_requirements: string | null;
+  conversion_instructions_short: string | null;
+  conversion_instructions_long: string | null;
+  tasks: unknown;
+  cpe_instructions: unknown;
+  raw_payload: unknown;
+  [key: string]: unknown;
+}
+
+export interface OffersIndex extends Paginated<OfferListItem> {
+  status_counts: Record<string, number>;
+  conversion_types: string[];
+  categories: string[];
+}
