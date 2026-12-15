@@ -5,7 +5,7 @@ Tags: offerwall, surveys, rewards, gpt, monetization
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.2.1
+Stable tag: 0.0.2
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -229,7 +229,7 @@ An **offerwall** is a page full of paid tasks from advertisers and market-resear
 
 📝 All notable changes to SimpleOfferwall. 🗓️
 
-= 1.2.1 =
+= 0.0.2 =
 * 🎨 Dashboard themes: WordPress themes with a `SimpleOfferwall Theme` header are detected and can be activated. Two new themes, SOW Arcade and SOW Ledger.
 * 🖼️ Offerwall titles are editable, and network logos can be picked from or uploaded to the WordPress media library.
 * 🧩 New offerwall presets for Lootably, AdGate Rewards and RevU, selectable in the *Add network* dialog.
@@ -239,9 +239,12 @@ An **offerwall** is a page full of paid tasks from advertisers and market-resear
 * 📊 Admin tables (Transactions, Users, Payouts, Offers) fit the screen without horizontal scrolling.
 * 💬 The chat shows usernames.
 
+= 0.0.1 =
+* 🌱 First tagged release.
+
 == Upgrade Notice ==
 
 ⬆️ Upgrading is safe: your users, balances and ledger are kept. 🔒
 
-= 1.2.1 =
+= 0.0.2 =
 🎉 Adds dashboard themes, the PrimeEarn Offers API adapter and media-library logos for offerwalls. No breaking changes ✅🙌
