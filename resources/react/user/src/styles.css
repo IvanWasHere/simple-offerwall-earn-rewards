@@ -3102,10 +3102,28 @@ body.sow-body {
   flex-direction: column;
   gap: 14px;
 }
-.sow-modal--full .sow-modal__body {
+.sow-modal--xl {
+  max-width: 1280px;
+  width: 100%;
+  height: min(900px, calc(100vh - 48px));
+  max-height: none;
+}
+@media (max-width: 560px) {
+  /* phones: a windowed modal is too cramped for a wall, use the whole screen */
+  .sow-modal-backdrop:has(.sow-modal--xl) {
+    padding: 0;
+  }
+  .sow-modal--xl {
+    height: 100%;
+    border-radius: 0;
+  }
+}
+.sow-modal--full .sow-modal__body,
+.sow-modal--xl .sow-modal__body {
   flex: 1;
   padding: 0;
   overflow: hidden;
+  border-radius: 0 0 18px 18px;
 }
 .sow-modal__actions {
   display: flex;

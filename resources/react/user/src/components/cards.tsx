@@ -211,7 +211,7 @@ export function useWallAction() {
     }
   };
   const modal = frame ? (
-    <Modal title={frame.name} onClose={() => setFrame(null)} size="full">
+    <Modal title={frame.name} onClose={() => setFrame(null)} size="xl">
       <iframe className="sow-wall__frame" src={frame.url} sandbox={frame.sandbox ?? 'allow-scripts allow-same-origin allow-popups allow-forms'} title={`${frame.name} offerwall`} />
     </Modal>
   ) : null;
