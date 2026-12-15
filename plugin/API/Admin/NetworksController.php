@@ -173,7 +173,10 @@ class NetworksController extends BaseController
         $data['reward_share_pct'] = $v === '' || $v === null ? null : round((float) $v, 2);
       }
       if (isset($in['display_name'])) {
-        $data['display_name'] = mb_substr(sanitize_text_field((string) $in['display_name']), 0, 120);
+        $data['display_name'] = mb_substr(trim(sanitize_text_field((string) $in['display_name'])), 0, 120);
+        if ($data['display_name'] === '') {
+          throw new ApiException('sow_invalid_name', 'The title cannot be empty.', 422);
+        }
       }
       if (isset($in['sort_order'])) {
         $data['sort_order'] = (int) $in['sort_order'];

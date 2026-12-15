@@ -553,3 +553,16 @@ export interface OffersIndex extends Paginated<OfferListItem> {
   conversion_types: string[];
   categories: string[];
 }
+
+/** Image attachment from the WordPress media library (GET /admin/media). */
+export interface MediaItem {
+  id: number;
+  title: string;
+  filename: string;
+  url: string;
+  thumb: string;
+  width: number;
+  height: number;
+  mime: string;
+  date: string;
+}

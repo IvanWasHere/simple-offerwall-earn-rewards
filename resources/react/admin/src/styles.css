@@ -2274,3 +2274,45 @@ body.admin-bar .sow-overlay--drawer {
 .is-right .sow-stack-cell .sow-sort {
   justify-content: flex-end;
 }
+
+/* media library picker */
+.sow-media {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 10px;
+  max-height: 56vh;
+  overflow-y: auto;
+  padding: 2px;
+  margin: 12px 0;
+}
+.sow-media__item {
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid var(--sow-border);
+  border-radius: 8px;
+  background: var(--sow-surface-2);
+  cursor: pointer;
+  overflow: hidden;
+}
+.sow-media__item img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.sow-media__item:hover {
+  border-color: var(--sow-text-3);
+}
+.sow-media__item.is-picked {
+  border-color: var(--sow-accent);
+  box-shadow: 0 0 0 2px var(--sow-accent);
+}
+.sow-media__picked {
+  margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sow-row--center {
+  justify-content: center;
+}

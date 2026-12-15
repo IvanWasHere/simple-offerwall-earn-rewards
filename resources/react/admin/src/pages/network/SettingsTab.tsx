@@ -6,6 +6,7 @@ import { asObject, safeUrl, truthy } from '../../format';
 /** Display-only fields every network has (shown under "Portal display"). */
 const PORTAL_KEYS = ['logo_url', 'bonus_pct', 'hot', 'category', 'description'];
 import { Field, Toggle, Alert } from '../../components/ui';
+import { MediaPicker } from '../../components/MediaPicker';
 import { parseJson } from '../../components/JsonView';
 import { useToast } from '../../components/Toast';
 
@@ -37,6 +38,8 @@ function encode(f: SchemaField, v: string | boolean): unknown {
 export function SettingsTab({ detail, onSaved }: { detail: NetworkDetail; onSaved: (d: NetworkDetail) => void }) {
   const toast = useToast();
   const [enabled, setEnabled] = useState(detail.is_enabled);
+  const [title, setTitle] = useState(detail.display_name);
+  const [picking, setPicking] = useState<SchemaField | null>(null);
   const [share, setShare] = useState('');
   const [sort, setSort] = useState('0');
   const [interval, setIntervalSec] = useState('');
@@ -47,6 +50,7 @@ export function SettingsTab({ detail, onSaved }: { detail: NetworkDetail; onSave
 
   useEffect(() => {
     setEnabled(detail.is_enabled);
+    setTitle(detail.display_name);
     setShare(detail.reward_share_pct === null ? '' : String(detail.reward_share_pct));
     setSort(String(detail.sort_order));
     setIntervalSec(detail.catalog_refresh_interval_sec === null ? '' : String(detail.catalog_refresh_interval_sec));
@@ -98,6 +102,7 @@ export function SettingsTab({ detail, onSaved }: { detail: NetworkDetail; onSave
   });
   const shareNum = share.trim() === '' ? null : Number(share);
   const shareInvalid = shareNum !== null && (!Number.isFinite(shareNum) || shareNum < 0 || shareNum > 100);
+  const titleInvalid = title.trim() === '';
   const intervalInvalid = interval.trim() !== '' && (!Number.isFinite(Number(interval)) || Number(interval) < 300);
 
   const save = async () => {
@@ -107,7 +112,7 @@ export function SettingsTab({ detail, onSaved }: { detail: NetworkDetail; onSave
       if (f.in === 'credentials') credentials[f.key] = encode(f, vals.creds[f.key] ?? '');
       else extra[f.key] = encode(f, vals.extra[f.key] ?? '');
     });
-    const body: Record<string, unknown> = { is_enabled: enabled, reward_share_pct: shareNum, sort_order: Number(sort) || 0, credentials, extra };
+    const body: Record<string, unknown> = { display_name: title.trim(), is_enabled: enabled, reward_share_pct: shareNum, sort_order: Number(sort) || 0, credentials, extra };
     if (detail.integration_mode === 'static_api' && interval.trim() !== '') body.catalog_refresh_interval_sec = Number(interval);
     setBusy(true);
     try {
@@ -177,8 +182,20 @@ export function SettingsTab({ detail, onSaved }: { detail: NetworkDetail; onSave
         return (
           <Field key={f.key} label={label} required={f.required} wide={f.type === 'text'}>
             <div className="sow-input-group">
-              <input type={f.type === 'number' ? 'number' : 'text'} step="any" value={String(v ?? '')} placeholder={f.placeholder} onChange={(e) => setVal(f, e.target.value)} />
               {f.key === 'logo_url' && <span className="sow-imgpreview">{preview ? <img src={preview} alt="Logo preview" /> : null}</span>}
+              <input type={f.type === 'number' ? 'number' : 'text'} step="any" value={String(v ?? '')} placeholder={f.placeholder} onChange={(e) => setVal(f, e.target.value)} />
+              {f.key === 'logo_url' && (
+                <>
+                  <button type="button" className="sow-btn" onClick={(e) => (e.preventDefault(), setPicking(f))}>
+                    Media library
+                  </button>
+                  {v && (
+                    <button type="button" className="sow-btn sow-btn--ghost" title="Remove image" onClick={(e) => (e.preventDefault(), setVal(f, ''))}>
+                      Remove
+                    </button>
+                  )}
+                </>
+              )}
             </div>
           </Field>
         );
@@ -194,6 +211,9 @@ export function SettingsTab({ detail, onSaved }: { detail: NetworkDetail; onSave
     <div>
       {!detail.is_configured && <Alert tone="info">Fill in the required fields (*) before enabling this network.</Alert>}
       <div className="sow-form-grid">
+        <Field label="Title" required wide hint="Name shown to users on the offerwall card and in the admin.">
+          <input type="text" maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} className={titleInvalid ? 'is-invalid' : ''} />
+        </Field>
         <div className="sow-field">
           <Toggle checked={enabled} onChange={setEnabled} label="Enabled" />
           <span className="sow-field__hint">Disabled networks are hidden from users and their postback URL answers 410.</span>
@@ -229,10 +249,19 @@ export function SettingsTab({ detail, onSaved }: { detail: NetworkDetail; onSave
         </>
       )}
       <div className="sow-form-actions">
-        <button className="sow-btn sow-btn--primary" disabled={busy || shareInvalid || intervalInvalid || Object.keys(jsonErrors).length > 0} onClick={save}>
+        <button className="sow-btn sow-btn--primary" disabled={busy || titleInvalid || shareInvalid || intervalInvalid || Object.keys(jsonErrors).length > 0} onClick={save}>
           {busy ? 'Saving…' : 'Save settings'}
         </button>
       </div>
+      <MediaPicker
+        open={!!picking}
+        title="Choose the offerwall image"
+        onClose={() => setPicking(null)}
+        onSelect={(m) => {
+          if (picking) setVal(picking, m.url);
+          setPicking(null);
+        }}
+      />
     </div>
   );
 }

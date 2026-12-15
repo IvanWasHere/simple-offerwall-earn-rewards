@@ -64,12 +64,14 @@ export function apiUrl(path: string, query?: Query): string {
 
 async function request<T>(method: string, path: string, body?: unknown, query?: Query): Promise<T> {
   let res: Response;
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   try {
     res = await fetch(apiUrl(path, query), {
       method,
       credentials: 'same-origin',
-      headers: { ...authHeaders(), 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      // FormData: let the browser set the multipart boundary
+      headers: { ...authHeaders(), ...(isForm ? {} : { 'Content-Type': 'application/json' }), Accept: 'application/json' },
+      body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
     });
   } catch (e) {
     throw new ApiError('Network error: could not reach the server.', 'network_error', 0);
@@ -104,6 +106,12 @@ export const api = {
   post: <T>(path: string, body: unknown = {}, query?: Query) => request<T>('POST', path, body, query),
   put: <T>(path: string, body: unknown = {}) => request<T>('PUT', path, body),
   del: <T>(path: string) => request<T>('DELETE', path),
+  /** multipart/form-data upload: the file is sent as field `file`. */
+  upload: <T>(path: string, file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return request<T>('POST', path, fd);
+  },
 };
 
 export function errorMessage(e: unknown): string {
