@@ -14,7 +14,7 @@ import { Aside, Badge, Card, CardGrid } from '@astrojs/starlight/components';
     The plugin fetches offers or surveys and renders **native cards** in your portal, with targeting, stats and per-offer support tickets.
   </Card>
   <Card title="Offerwall presets" icon="approve-check">
-    Hosted walls with a **preset URL template, postback mapping and signature**. Enter your IDs and secret, and you're done.
+    Hosted walls with a **preset URL template, postback mapping and security**: TimeWall, PrimeEarn, Lootably, AdGate Rewards, RevU. Enter your IDs, paste the postback URL, done.
   </Card>
   <Card title="Hosted walls" icon="list-format">
     Any network's wall in an iframe or new tab via the **generic offerwall adapter**. Add its postback mapping in the admin.
@@ -40,8 +40,39 @@ See the [ayeT-Studios guide](/providers/ayet-studios/) for a full walkthrough.
 | --- | --- | --- | --- |
 | [**TimeWall**](https://timewall.io) | `timewall` | `https://timewall.io/users/login?oid={app_id}&uid={external_identifier}` | <Badge text="Preset" variant="success" /> map, chargebacks, HMAC-SHA256 signature |
 | **PrimeEarn** (hosted wall) | `primeearn` | `https://primeearn.com/offerwall?app={app_id}&uuid={external_identifier}` | <Badge text="Preset" variant="success" /> map, chargebacks, HMAC-SHA256 signature |
+| [**Lootably**](https://documentation.lootably.com/docs/postbacks) | `lootably` | `https://wall.lootably.com/?placementID={app_id}&sid={external_identifier}` | <Badge text="Preset" variant="success" /> map, chargebacks (`status=0`), documented SHA-256 signature |
+| [**AdGate Rewards**](https://docs.prodegeads.com/postbacks/postback-information) | `adgate` | `https://wall.adgaterewards.com/{app_id}/{external_identifier}` | <Badge text="Preset" variant="success" /> map, pending ignored, reversals (`state=rejected`), 9 published IPs |
+| [**RevU**](https://revu.co/docs/offerwall-integration) (Revenue Universe) | `revu` | `https://wall.revenueuniverse.com/{app_id}/offers/{external_identifier}` | <Badge text="Preset" variant="success" /> map, reversals (`status=2`), IP whitelist |
 
-You can override the URL template in the network's settings.
+Add one under *Networks → + Add network → Offerwall (iframe / link) → Preset*. You can override the URL template in the network's settings.
+
+### Postback URLs to paste into each network
+
+Replace `https://your-site.com/wp-json/simpleofferwall/v1/postback/HASH` with the postback URL from the network's *Postback* tab. The network fills in the `{…}` / `$…$` macros.
+
+**Lootably**: placement → *Postback settings*. Also enter your **postback secret** on the plugin's *Settings* tab.
+
+```text
+https://your-site.com/wp-json/simpleofferwall/v1/postback/HASH?userID={userID}&transactionID={transactionID}&revenue={revenue}&currencyReward={currencyReward}&status={status}&numericOfferID={numericOfferID}&offerName={offerName}&ip={ip}&goalID={goalID}&goalName={goalName}&hash={hash}
+```
+
+**AdGate Rewards**: wall settings → *Postback*.
+
+```text
+https://your-site.com/wp-json/simpleofferwall/v1/postback/HASH?conversion_id={conversion_id}&user_id={s1}&payout={payout}&points={points}&state={state}&offer_id={offer_id}&offer_name={vc_title}&ip={session_ip}
+```
+
+**RevU**: Publisher Portal → *Configure Postbacks*.
+
+```text
+https://your-site.com/wp-json/simpleofferwall/v1/postback/HASH?actionid=$actionid$&uid=$uid$&rate=$rate$&currency=$currency$&status=$status$&campaign=$campaign$&name=$name$&ip=$ip$
+```
+
+<Aside type="note" title="Preset notes">
+  - **Lootably** signs postbacks with SHA-256 over `userID`, `ip`, `revenue` and `currencyReward` plus your postback secret. The plugin verifies that signature and replies `1`, as Lootably expects.
+  - **AdGate** documents no signature, so security is its published IP list plus your private postback URL. `pending` conversions are acknowledged but not credited until AdGate sends `approved`.
+  - **RevU** documents no transaction ID, so the preset uses `$actionid$`. Its IP list comes from RevU's older docs; the current docs say to confirm the list with your account manager. Adjust it on the *Postback* tab if needed.
+</Aside>
 
 ## Hosted walls: ready to connect
 
@@ -54,9 +85,6 @@ These connect through the **generic offerwall adapter**. Add the network as *Off
 | **ayeT-Studios** Offerwall (hosted) | `https://offerwall.ayet.io/offers?adSlot=ADSLOT_ID&externalIdentifier={external_identifier}` |
 | **PrimeEarn** Offers wall | `https://monetize.primeearn.com/offers?app={app_id}&uuid={external_identifier}` |
 | [**Torox**](https://torox.io) (formerly OfferToro) | Use the wall URL from your Torox dashboard and put `{external_identifier}` in the user-ID position |
-| [**Lootably**](https://lootably.com) | `https://wall.lootably.com/?placementID=PLACEMENT_ID&sid={external_identifier}` |
-| [**RevU**](https://revenueuniverse.com) (Revenue Universe) | `https://publishers.revenueuniverse.com/wallresp/WALL_ID/offers?uid={external_identifier}` |
-| [**AdGate Rewards**](https://adgatemedia.com) | `https://wall.adgaterewards.com/WALL_CODE/{external_identifier}` |
 | **Adscend Media** (asmwall) | `https://asmwall.com/adwall/publisher/PUBLISHER_ID/profile/PROFILE_ID?subid1={external_identifier}` |
 | **AdToWall** | `https://adtowall.com/APP_ID/{external_identifier}` |
 
@@ -95,8 +123,10 @@ These offer hosted walls and postbacks too, so they work with the generic adapte
 
 | Provider | Status |
 | --- | --- |
-| **Torox** Offers API | Waiting for Torox's publisher API documentation. Use the hosted wall meanwhile |
-| **RevU** Offers API | Waiting for Revenue Universe's publisher API documentation. Use the hosted wall meanwhile |
+| **Torox** wall preset & Offers API | Waiting for Torox's publisher documentation. Use the hosted wall meanwhile |
+| **Adscend Media** wall preset | Its postback variables are only in the logged-in publisher dashboard. Use the hosted wall meanwhile |
+| **AdToWall** wall preset | No public postback documentation found. Use the hosted wall meanwhile |
+| **RevU** Offers API (native cards) | The wall preset is available; the offers API still needs RevU's API documentation |
 
 Need another network natively? [Write an adapter](/customize/adapters/): it's one PHP class.
 

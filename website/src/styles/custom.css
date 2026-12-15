@@ -228,3 +228,22 @@ table {
   font-size: var(--sl-text-sm);
   line-height: 1.7;
 }
+
+/* long URLs in tables wrap instead of overflowing */
+.sl-markdown-content table code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* long code lines wrap */
+.sl-markdown-content .expressive-code pre {
+  white-space: pre-wrap;
+}
+.sl-markdown-content .expressive-code pre code .ec-line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* short identifiers (e.g. adapter keys in the 2nd column) stay on one line */
+.sl-markdown-content table td:nth-child(2) code {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}

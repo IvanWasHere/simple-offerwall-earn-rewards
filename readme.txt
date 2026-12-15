@@ -84,14 +84,17 @@ An **offerwall** is a page full of paid tasks from advertisers and market-resear
 * 🟣 ayeT-Studios Static API: full catalog with your own country, device and cap targeting
 * 🟢 PrimeEarn Offers API: per-user offers with personalised click links
 
-**🧩 Offerwall presets** (URL, postback mapping and signature built in):
+**🧩 Offerwall presets** (URL, postback mapping and security built in, just enter your IDs ✅):
 
 * ⏱️ TimeWall
 * 🟢 PrimeEarn
+* 💎 Lootably (🔏 SHA-256 signed postbacks)
+* 🚪 AdGate Rewards (🛡️ IP whitelist, ⏳ pending held back)
+* 🌌 RevU (Revenue Universe)
 
 **🧱 Hosted offerwalls**: connect any of these through the generic offerwall adapter:
 
-* 🎮 Torox (formerly OfferToro), Lootably, RevU (Revenue Universe), AdGate Rewards, Adscend Media, AdToWall
+* 🎮 Torox (formerly OfferToro), Adscend Media, AdToWall
 * 📋 CPX Research, BitLabs, GrabCherries, ayeT-Studios hosted walls, PrimeEarn walls
 * ➕ …and any other network that has a wall URL and postbacks (AdGem, Wannads, MyChips, KiwiWall, PubScale, Notik, Monlix, Revlab, TheoremReach, inBrain…)
 
@@ -229,6 +232,7 @@ An **offerwall** is a page full of paid tasks from advertisers and market-resear
 = 1.2.1 =
 * 🎨 Dashboard themes: WordPress themes with a `SimpleOfferwall Theme` header are detected and can be activated. Two new themes, SOW Arcade and SOW Ledger.
 * 🖼️ Offerwall titles are editable, and network logos can be picked from or uploaded to the WordPress media library.
+* 🧩 New offerwall presets for Lootably, AdGate Rewards and RevU, selectable in the *Add network* dialog.
 * 🟢 New PrimeEarn Offers API adapter: per-user offers, fresh click links per user, status-aware postbacks.
 * 🔁 Postback maps: optional "ignore" rule for progress/pending callbacks, SHA-1 and full-URL signatures, case-insensitive chargeback prefixes.
 * 🧱 Web offerwalls open in a modal. New admin Offers page.

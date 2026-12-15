@@ -235,7 +235,7 @@ WordPress administrators see only the Settings page (plus the one-time default-a
 
 An **adapter** knows one API's request parameters and JSON response structure, so its data parses correctly. When adding an **API** network you choose its adapter; you can add several networks with the same adapter (e.g. one per adslot). **Offerwalls need no adapter** — they use the generic offerwall adapter (URL template with `{external_identifier}`, `{user_id}`, `{app_id}` + a postback mapping).
 
-Built-in adapters: `ayetstudios` (Surveywall), `ayetstudios_offerwall` (Offerwall API), `ayetstudios_static` (Static API), `primeearn_offers` (PrimeEarn Offers API), `generic_offerwall`, `timewall`, `primeearn`.
+Built-in adapters: `ayetstudios` (Surveywall), `ayetstudios_offerwall` (Offerwall API), `ayetstudios_static` (Static API), `primeearn_offers` (PrimeEarn Offers API), `generic_offerwall`, and the offerwall presets `timewall`, `primeearn`, `lootably`, `adgate`, `revu` (pick a preset in *Add network*).
 
 For ayeT-Studios networks, **User reward** chooses how users are paid:
 - `share` (default): `payout_usd × reward share %`

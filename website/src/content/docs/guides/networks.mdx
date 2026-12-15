@@ -28,7 +28,7 @@ A **network** is one connection to a provider: its credentials, display settings
   <TabItem label="Offerwall (iframe / link)">
     **`iframe` / `redirect`**: the provider **hosts** the wall. Users see a tile; it opens in an iframe (sandboxed, configurable flags) or a new tab. No adapter is needed: you set a URL template and a postback mapping. **This works with almost any offerwall.**
 
-    *Built-in presets:* TimeWall (`timewall`), PrimeEarn (`primeearn`), and generic (`generic_offerwall`).
+    *Built-in presets:* TimeWall (`timewall`), PrimeEarn (`primeearn`), Lootably (`lootably`), AdGate Rewards (`adgate`), RevU (`revu`), plus the generic adapter (`generic_offerwall`) for any other wall. Pick the preset in the *Add network* dialog.
   </TabItem>
 </Tabs>
 
@@ -45,6 +45,9 @@ An **adapter** knows one provider API's request parameters and response format, 
 | `generic_offerwall` | Offerwall | Any wall: URL template, App / placement ID, postback secret, open mode, sandbox flags |
 | `timewall` | Offerwall | Preset for TimeWall |
 | `primeearn` | Offerwall | Preset for PrimeEarn |
+| `lootably` | Offerwall | Preset for Lootably (SHA-256 signature) |
+| `adgate` | Offerwall | Preset for AdGate Rewards (IP whitelist, pending ignored) |
+| `revu` | Offerwall | Preset for RevU (IP whitelist, status 2 = reversal) |
 
 Need an API provider that isn't listed? [Write an adapter](/customize/adapters/): it's one PHP class.
 

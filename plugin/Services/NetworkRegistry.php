@@ -9,6 +9,9 @@ use SimpleOfferwall\Network\AyetstudiosOfferwallAdapter;
 use SimpleOfferwall\Network\AyetstudiosStaticAdapter;
 use SimpleOfferwall\Network\PrimeearnAdapter;
 use SimpleOfferwall\Network\PrimeearnOffersAdapter;
+use SimpleOfferwall\Network\LootablyAdapter;
+use SimpleOfferwall\Network\AdgateAdapter;
+use SimpleOfferwall\Network\RevuAdapter;
 use SimpleOfferwall\Network\TimewallAdapter;
 use SimpleOfferwall\Network\GenericOfferwallAdapter;
 use SimpleOfferwall\Support\ApiException;
@@ -39,6 +42,9 @@ class NetworkRegistry
       'timewall' => TimewallAdapter::class,
       'primeearn' => PrimeearnAdapter::class,
       'primeearn_offers' => PrimeearnOffersAdapter::class,
+      'lootably' => LootablyAdapter::class,
+      'adgate' => AdgateAdapter::class,
+      'revu' => RevuAdapter::class,
     ];
     $list = apply_filters('simpleofferwall_networks', $defaults);
     $out = [];
@@ -110,7 +116,11 @@ class NetworkRegistry
     }
     $reg = self::registered();
     if (in_array($type, ['iframe', 'redirect'], true)) {
-      $key = 'generic_offerwall';
+      // offerwalls: a preset wall adapter (URL template + postback map built in) or the generic one
+      $key = (string) ($in['adapter'] ?? '');
+      if ($key === '' || !isset($reg[$key]) || !(new $reg[$key]())->isWall()) {
+        $key = 'generic_offerwall';
+      }
     } else {
       $key = (string) ($in['adapter'] ?? '');
       if (!isset($reg[$key])) {

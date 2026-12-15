@@ -17,8 +17,8 @@ const TYPES: { value: string; label: string; hint: string }[] = [
   { value: 'survey_api', label: 'Survey API', hint: 'Surveys fetched live per user and shown as native cards.' },
   { value: 'offerwall_api', label: 'Offerwall API', hint: 'Offers fetched per user, saved as campaigns, shown as native cards.' },
   { value: 'static_api', label: 'Static API', hint: 'Offer catalog downloaded on a schedule, saved as campaigns, targeted by us.' },
-  { value: 'iframe', label: 'Offerwall (iframe)', hint: 'Hosted offerwall embedded in the portal. No adapter needed.' },
-  { value: 'redirect', label: 'Offerwall (link)', hint: 'Hosted offerwall opened in a new tab. No adapter needed.' },
+  { value: 'iframe', label: 'Offerwall (iframe)', hint: 'Hosted offerwall embedded in the portal. Pick a preset, or Custom for any other wall.' },
+  { value: 'redirect', label: 'Offerwall (link)', hint: 'Hosted offerwall opened in a new tab. Pick a preset, or Custom for any other wall.' },
 ];
 
 const slug = (s: string) =>
@@ -36,6 +36,7 @@ export function AddNetworkDialog({ open, onClose, onCreated }: { open: boolean; 
   const [adapters, setAdapters] = useState<AdapterInfo[]>([]);
   const [type, setType] = useState('survey_api');
   const [adapter, setAdapter] = useState('');
+  const [preset, setPreset] = useState('');
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [codeTouched, setCodeTouched] = useState(false);
@@ -45,6 +46,7 @@ export function AddNetworkDialog({ open, onClose, onCreated }: { open: boolean; 
   useEffect(() => {
     if (!open) return;
     setType('survey_api');
+    setPreset('');
     setName('');
     setCode('');
     setCodeTouched(false);
@@ -57,6 +59,13 @@ export function AddNetworkDialog({ open, onClose, onCreated }: { open: boolean; 
 
   const isWall = type === 'iframe' || type === 'redirect';
   const choices = useMemo(() => adapters.filter((a) => a.is_api && a.mode === type), [adapters, type]);
+  // offerwall presets: wall adapters with a built-in URL template + postback mapping (TimeWall, Lootably, …)
+  const presets = useMemo(() => adapters.filter((a) => !a.is_api && !a.generic), [adapters]);
+  const choosePreset = (key: string) => {
+    setPreset(key);
+    const p = presets.find((x) => x.key === key);
+    if (p && !name.trim()) setName(p.name);
+  };
   useEffect(() => {
     if (!isWall) setAdapter((cur) => (choices.some((c) => c.key === cur) ? cur : choices[0]?.key || ''));
   }, [choices, isWall]);
@@ -71,7 +80,7 @@ export function AddNetworkDialog({ open, onClose, onCreated }: { open: boolean; 
     setBusy(true);
     setError('');
     try {
-      const n = await api.post<NetworkSummary>('/admin/networks', { type, adapter: isWall ? undefined : adapter, name: name.trim(), code });
+      const n = await api.post<NetworkSummary>('/admin/networks', { type, adapter: isWall ? preset || undefined : adapter, name: name.trim(), code });
       toast.success(`Network "${n.display_name}" created. Configure it, then enable it.`);
       onCreated(n);
     } catch (e) {
@@ -120,6 +129,25 @@ export function AddNetworkDialog({ open, onClose, onCreated }: { open: boolean; 
             ) : (
               <span className="sow-muted">No adapter is registered for this API type yet.</span>
             )}
+          </Field>
+        )}
+        {isWall && (
+          <Field
+            label="Preset"
+            hint={
+              preset
+                ? 'URL template, postback mapping and security are preset: enter your IDs on the Settings tab, then copy the postback URL to the network.'
+                : 'Custom works with any offerwall: you set its URL template and postback mapping yourself.'
+            }
+          >
+            <select value={preset} onChange={(e) => choosePreset(e.target.value)}>
+              <option value="">Custom (any offerwall)</option>
+              {presets.map((a) => (
+                <option key={a.key} value={a.key}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
           </Field>
         )}
         <Field label="Name" required hint="Shown to users (wall tiles, ticker, cards).">
