@@ -4,3 +4,5 @@ vendor/
 .cache/
 .php-cs-fixer.cache
 release.sh
+# Internal implementation plan (contains real provider credentials)
+simple-offerwall-plan.md

@@ -401,8 +401,6 @@ Extension filters:
 
 To support a new API network: create an adapter extending `SimpleOfferwall\Network\AbstractAdapter` (set `getIntegrationMode()`, the request in `getSurveyList()` / `getOfferList()` / `fetchOfferCatalog()`, `getOfferParser()`, `getDefaultPostbackMap()`), register it with `simpleofferwall_networks`, then add a network for it in the admin panel.
 
-The original specification is in [`simple-offerwall-plan.md`](simple-offerwall-plan.md).
-
 ---
 
 ## License
