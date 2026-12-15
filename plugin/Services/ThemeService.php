@@ -40,7 +40,7 @@ class ThemeService
       'default' => [
         'name' => 'SimpleOfferwall Default',
         'description' => 'Light colour scheme with blue accents.',
-        'screenshot' => plugins_url('assets/themes/default/screenshot.svg', SOW_PLUGIN_FILE),
+        'screenshot' => plugins_url('assets/themes/default/screenshot.png', SOW_PLUGIN_FILE),
         'template' => SOW_PLUGIN_DIR . '/assets/themes/default/index.php',
         'dir' => SOW_PLUGIN_DIR . '/assets/themes/default',
         'assets_url' => plugins_url('assets/themes/default/', SOW_PLUGIN_FILE),
