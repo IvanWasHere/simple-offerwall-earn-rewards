@@ -206,7 +206,8 @@ export interface Device {
 
 export interface ShoutMessage {
   id: number;
-  sender_masked: string;
+  /** username: display name or "User #id" */
+  sender_name: string;
   sender_color: string;
   message: string;
   created_at: string;

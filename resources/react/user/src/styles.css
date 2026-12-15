@@ -3259,3 +3259,23 @@ body.sow-body {
     padding: 7px 10px;
   }
 }
+
+/* ---------- docked chat: pushes the page left on wide screens ---------- */
+.sow-app {
+  transition: padding-right 0.2s ease-out;
+}
+@media (min-width: 900px) {
+  .sow-app.has-chat {
+    padding-right: min(400px, 40vw);
+  }
+  .sow-drawer.sow-drawer--docked {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 150;
+    width: min(400px, 40vw);
+    height: 100vh;
+    box-shadow: -8px 0 24px rgba(18, 26, 51, 0.08);
+  }
+}

@@ -100,6 +100,13 @@ class Users extends BaseModel
     return $respectPrivacy ? 'User #' . (int) ($u->user_id ?? $u->id) : self::maskEmail((string) $u->email);
   }
 
+  /** Chat username: the display name, else "User #id" — never the email. */
+  public static function chatName(object $u, ?int $id = null): string
+  {
+    $name = trim((string) ($u->display_name ?? ''));
+    return $name !== '' ? $name : 'User #' . (int) ($id ?? $u->id);
+  }
+
   /** jo***n@gmail.com — never the raw address (§5.17). */
   public static function maskEmail(string $email): string
   {

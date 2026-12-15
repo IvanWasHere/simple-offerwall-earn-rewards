@@ -73,7 +73,11 @@ final class StatsAndMiscTest extends TestCase
   public function test_shoutbox_filter(): void
   {
     $this->assertSame('hi [link removed] there', ShoutboxService::filter('  hi   https://spam.example/x there ', true, []));
-    $this->assertSame('you **** bot', ShoutboxService::filter('you darn bot', false, ['darn']));
+    $this->assertSame('you xxx bot', ShoutboxService::filter('you darn bot', false, ['darn']));
+    $this->assertSame('xxx and xxx!', ShoutboxService::filter('Darn and DARN!', false, ['darn']), 'case-insensitive, every occurrence');
+    $this->assertSame('darnation stays', ShoutboxService::filter('darnation stays', false, ['darn']), 'whole words only');
+    $this->assertSame('so xxx today', ShoutboxService::filter('so bad word today', false, ['bad word']), 'phrases');
+    $this->assertSame('xxx ok', ShoutboxService::filter('čorba ok', false, ['čorba']), 'Unicode words');
     $this->assertSame('bold', ShoutboxService::filter('<b>bold</b>', false, []));
   }
 

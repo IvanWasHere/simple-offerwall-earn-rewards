@@ -402,7 +402,7 @@ export interface AuditRow {
 
 export interface ShoutMessage {
   id: number;
-  sender_masked: string;
+  sender_name: string;
   sender_color: string;
   message: string;
   created_at: string;

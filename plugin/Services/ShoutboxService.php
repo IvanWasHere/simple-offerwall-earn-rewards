@@ -40,7 +40,10 @@ class ShoutboxService
     return self::eligibility($u, (int) Settings::get('shoutbox_min_days', 7), (float) Settings::get('shoutbox_min_lifetime_earned_usd', 5), current_time('timestamp'));
   }
 
-  /** Filter text: trim, block/strip URLs, mask profanity. Pure. */
+  /** Replacement for every prohibited word. */
+  public const CENSOR = 'xxx';
+
+  /** Filter text: trim, block/strip URLs, censor prohibited words as "xxx". Pure. */
   public static function filter(string $msg, bool $blockUrls, array $words): string
   {
     $msg = trim(preg_replace('/\s+/u', ' ', wp_strip_all_tags($msg)));
@@ -50,7 +53,8 @@ class ShoutboxService
     foreach ($words as $w) {
       $w = trim((string) $w);
       if ($w !== '') {
-        $msg = preg_replace('/\b' . preg_quote($w, '/') . '\b/iu', str_repeat('*', mb_strlen($w)), $msg);
+        // whole words/phrases, case-insensitive, Unicode-aware (letters/digits around it don't match)
+        $msg = preg_replace('/(?<![\p{L}\p{N}])' . preg_quote($w, '/') . '(?![\p{L}\p{N}])/iu', self::CENSOR, $msg);
       }
     }
     return $msg;
@@ -74,12 +78,14 @@ class ShoutboxService
       $args[] = $userId;
     }
     $args[] = $limit;
-    $rows = $wpdb->get_results($wpdb->prepare('SELECT m.*, u.email FROM ' . ShoutboxMessages::t() . ' m LEFT JOIN ' . Users::t() . " u ON u.id = m.user_id WHERE {$where} ORDER BY m.id DESC LIMIT %d", ...$args)) ?: [];
+    $rows = $wpdb->get_results($wpdb->prepare('SELECT m.*, u.email, u.display_name FROM ' . ShoutboxMessages::t() . ' m LEFT JOIN ' . Users::t() . " u ON u.id = m.user_id WHERE {$where} ORDER BY m.id DESC LIMIT %d", ...$args)) ?: [];
     $out = [];
     foreach ($rows as $r) {
       $item = [
         'id' => (int) $r->id,
-        'sender_masked' => Users::maskEmail((string) $r->email),
+        // username shown in chat (display name or "User #id"); the email is never sent to users
+        'sender_name' => Users::chatName($r, (int) $r->user_id),
+        'sender_masked' => Users::chatName($r, (int) $r->user_id),
         'sender_color' => Users::avatarColor((int) $r->user_id),
         'message' => $r->message,
         'created_at' => $r->created_at,

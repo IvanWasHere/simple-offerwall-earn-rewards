@@ -139,7 +139,7 @@ export function Shoutbox({ variant = 'panel' }: { variant?: 'panel' | 'page' | '
     if (!trimmed || trimmed.length > maxLen) return;
     setPostError(null);
     const id = tempId.current--;
-    const optimistic: LocalMessage = { id, sender_masked: 'You', sender_color: 'var(--sow-primary)', message: trimmed, created_at: new Date().toISOString(), pending: true };
+    const optimistic: LocalMessage = { id, sender_name: 'You', sender_color: 'var(--sow-primary)', message: trimmed, created_at: new Date().toISOString(), pending: true };
     stickToBottom.current = true;
     setMessages((prev) => [...prev, optimistic]);
     setText('');
@@ -189,11 +189,11 @@ export function Shoutbox({ variant = 'panel' }: { variant?: 'panel' | 'page' | '
             {messages.map((m) => (
               <div key={m.id} className={`sow-msg${m.pending ? ' is-pending' : ''}`}>
                 <span className="sow-msg__avatar" style={{ background: m.sender_color }} aria-hidden="true">
-                  {initial(m.sender_masked)}
+                  {initial(m.sender_name)}
                 </span>
                 <div className="sow-msg__body">
                   <div className="sow-msg__meta">
-                    <span className="sow-msg__name">{m.sender_masked}</span>
+                    <span className="sow-msg__name">{m.sender_name}</span>
                     <time className="sow-muted" dateTime={m.created_at} title={formatDate(m.created_at)}>
                       {m.pending ? 'sending…' : relativeTime(m.created_at)}
                     </time>

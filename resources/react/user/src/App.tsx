@@ -80,7 +80,7 @@ function Shell() {
   }, []);
 
   return (
-    <div className="sow-app" data-theme="light">
+    <div className={`sow-app${chat && config.shoutboxEnabled ? ' has-chat' : ''}`} data-theme="light">
       <ToastProvider>
         <a className="sow-skip" href="#sow-main">
           Skip to content

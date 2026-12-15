@@ -57,7 +57,7 @@ function SettingsForm() {
           <input type="number" min={1} max={280} value={Number.isNaN(f.shoutbox_max_length) ? '' : f.shoutbox_max_length} onChange={(e) => set('shoutbox_max_length', num(e.target.value))} />
         </Field>
         <Toggle checked={f.shoutbox_block_urls} onChange={(v) => set('shoutbox_block_urls', v)} label="Block messages containing URLs" />
-        <Field label="Profanity list" hint="One word per line (or comma separated).">
+        <Field label="Prohibited words" hint="One word or phrase per line (or comma separated). Matching is case-insensitive and whole-word; each match is shown as “xxx”.">
           <textarea rows={6} value={prof} onChange={(e) => setProf(e.target.value)} />
         </Field>
         {errs.length > 0 && <div className="sow-error-text sow-small">{errs.join(' ')}</div>}
@@ -128,15 +128,15 @@ export function ShoutboxPage() {
             {messages.length === 0 && !loading && <div className="sow-empty">No messages.</div>}
             {messages.map((m) => (
               <div key={m.id} className={`sow-msg${m.is_hidden ? ' is-hidden' : ''}`}>
-                <span className="sow-msg__avatar" style={{ background: /^#[0-9a-f]{3,8}$/i.test(m.sender_color) ? m.sender_color : undefined }} aria-hidden="true">
-                  {(m.email || m.sender_masked || '?').charAt(0).toUpperCase()}
+                <span className="sow-msg__avatar" style={{ background: /^(#[0-9a-f]{3,8}|hsl\(\d{1,3}, ?\d{1,3}%, ?\d{1,3}%\))$/i.test(m.sender_color) ? m.sender_color : undefined }} aria-hidden="true">
+                  {(m.sender_name || m.email || '?').charAt(0).toUpperCase()}
                 </span>
                 <div className="sow-msg__body">
                   <div className="sow-msg__meta">
                     <Link to={`/users/${m.user_id}`} className="sow-strong">
-                      {m.email || `#${m.user_id}`}
+                      {m.sender_name || `User #${m.user_id}`}
                     </Link>
-                    <span className="sow-muted">shown as {m.sender_masked}</span>
+                    <span className="sow-muted">{m.email || `#${m.user_id}`}</span>
                     <span className="sow-muted">· {dt(m.created_at)}</span>
                     {m.is_hidden && <Badge tone="red">hidden{m.hidden_by ? ` by #${m.hidden_by}` : ''}</Badge>}
                   </div>

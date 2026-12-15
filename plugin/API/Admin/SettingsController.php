@@ -122,8 +122,11 @@ class SettingsController extends BaseController
       if (isset($in['shoutbox_min_lifetime_earned_usd']) && (float) $in['shoutbox_min_lifetime_earned_usd'] < 0) {
         throw new ApiException('sow_invalid_setting', 'Minimum earnings must be ≥ 0.', 422);
       }
-      if (isset($in['shoutbox_profanity_list']) && is_string($in['shoutbox_profanity_list'])) {
-        $in['shoutbox_profanity_list'] = array_values(array_filter(array_map('trim', preg_split('/[\n,]+/', $in['shoutbox_profanity_list']))));
+      if (isset($in['shoutbox_profanity_list'])) {
+        // prohibited words: one per line or comma separated; trimmed, lower-cased, de-duplicated
+        $list = is_string($in['shoutbox_profanity_list']) ? preg_split('/[\n,]+/', $in['shoutbox_profanity_list']) : (array) $in['shoutbox_profanity_list'];
+        $list = array_map(fn($w) => mb_strtolower(trim(sanitize_text_field((string) $w))), $list);
+        $in['shoutbox_profanity_list'] = array_values(array_unique(array_filter($list, fn($w) => $w !== '' && mb_strlen($w) <= 60)));
       }
       Settings::update($in);
       AuditService::log('shoutbox_settings_updated', 'settings', null, ['keys' => array_keys($in)]);
