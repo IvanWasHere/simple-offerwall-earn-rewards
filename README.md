@@ -402,3 +402,13 @@ Extension filters:
 To support a new API network: create an adapter extending `SimpleOfferwall\Network\AbstractAdapter` (set `getIntegrationMode()`, the request in `getSurveyList()` / `getOfferList()` / `fetchOfferCatalog()`, `getOfferParser()`, `getDefaultPostbackMap()`), register it with `simpleofferwall_networks`, then add a network for it in the admin panel.
 
 The original specification is in [`simple-offerwall-plan.md`](simple-offerwall-plan.md).
+
+---
+
+## License
+
+SimpleOfferwall is free software: you can redistribute it and/or modify it under the terms of the **GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version** (`GPL-3.0-or-later`).
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the [GNU General Public License](LICENSE) for more details.
+
+Bundled third-party code keeps its own (GPL-compatible) licence: WP Bones (LGPL-3.0-or-later), defuse/php-encryption (MIT), React and react-router (MIT), qrcode-generator (MIT).
