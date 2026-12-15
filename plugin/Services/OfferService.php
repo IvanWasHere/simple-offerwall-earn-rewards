@@ -190,13 +190,22 @@ class OfferService
     if (!OfferMatcher::notCappedToday($o, self::clicksToday((int) $offer->id))) {
       throw new ApiException('sow_capped', __('This offer reached its daily cap. Try again tomorrow.', 'simple-offerwall'), 410);
     }
-    $url = OfferMatcher::buildClickUrl((string) $offer->tracking_link_tpl, $extId, [
+    $custom = [
       'custom_1' => $deviceId,
       'custom_2' => (int) $user->id,
       'custom_3' => (int) $offer->adslot_id,
       'custom_4' => (int) $offer->network_offer_id,
       'custom_5' => (int) $offer->id,
-    ]);
+    ];
+    // adapters with per-user tracking links fetch a fresh one for this user; others use the saved template
+    try {
+      $adapter = NetworkRegistry::instantiate($provider);
+      $url = $adapter ? $adapter->resolveClickUrl($user, $offer, $custom) : null;
+    } catch (\Throwable $e) {
+      SurveyService::recordProviderError($provider, $e->getMessage());
+      throw new ApiException('sow_offer_unavailable', __('This offer could not be opened right now. Please try again.', 'simple-offerwall'), 503);
+    }
+    $url = $url ?? OfferMatcher::buildClickUrl((string) $offer->tracking_link_tpl, $extId, $custom);
     OfferImpressions::insertRow(['user_id' => (int) $user->id, 'offer_id' => (int) $offer->id, 'event' => 'clicked', 'device_id' => $deviceId, 'ip' => ClientContext::ip(), 'created_at' => current_time('mysql')]);
     FraudService::logEvent('offer_clicked', (int) $user->id, ['offer_id' => (int) $offer->id], 'info', null, $deviceId);
     StatsService::incrementDaily(['clicks' => 1]);

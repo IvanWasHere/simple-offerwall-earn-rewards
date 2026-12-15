@@ -24,6 +24,7 @@ Extend `SimpleOfferwall\Network\AbstractAdapter`. It implements most of `Network
 | `getDefaultPostbackMap()` | So new networks start with a working mapping |
 | `getDefaultWhitelistIps()`, `refreshWhitelistIps()` | If the provider publishes postback IPs |
 | `getSamplePostback()` | Pre-fills the *Test postback* tab |
+| `resolveClickUrl($user, $offer, $custom)` | The provider's tracking links are personalised per user: fetch a fresh link at click time (see `PrimeearnOffersAdapter`) |
 
 ## Example skeleton
 

@@ -52,7 +52,8 @@ final class PostbackParamMapper
     }
     $prefix = (string) ($cb['prefix'] ?? '');
     $tid = (string) $n->network_transaction_id;
-    if ($prefix !== '' && $tid !== '' && str_starts_with($tid, $prefix)) {
+    // case-insensitive: some networks document "r-" but send "R-"
+    if ($prefix !== '' && $tid !== '' && stripos($tid, $prefix) === 0) {
       $is = true;
       $n->originalTransactionId = substr($tid, strlen($prefix));
     } elseif ($is) {
@@ -67,8 +68,36 @@ final class PostbackParamMapper
         $n->set('chargeback_date', AbstractAdapter::dataGet($raw, (string) $cb['date_field']) ?? $n->chargeback_date);
       }
     }
+    $n->ignoredReason = $this->ignoredReason($raw, $tid);
     $n->raw = $raw;
     return $n;
+  }
+
+  /**
+   * Optional "ignore" rule: postbacks that must be acknowledged but never credited, e.g. progress or pending
+   * notifications that a network sends before the final conversion.
+   *   "ignore": {"field": "status", "values": ["IN_PROGRESS", "PENDING"], "tid_prefixes": ["u-", "p-"]}
+   * Values and prefixes match case-insensitively. Returns a reason when the postback is to be ignored.
+   */
+  private function ignoredReason(array $raw, string $tid): ?string
+  {
+    $ig = $this->map['ignore'] ?? null;
+    if (!is_array($ig) || !$ig) {
+      return null;
+    }
+    if (!empty($ig['field']) && !empty($ig['values'])) {
+      $v = AbstractAdapter::dataGet($raw, (string) $ig['field']);
+      if ($v !== null && $v !== '' && in_array(strtolower((string) $v), array_map(fn($x) => strtolower((string) $x), (array) $ig['values']), true)) {
+        return $ig['field'] . '=' . $v;
+      }
+    }
+    foreach ((array) ($ig['tid_prefixes'] ?? []) as $px) {
+      $px = (string) $px;
+      if ($px !== '' && $tid !== '' && stripos($tid, $px) === 0) {
+        return 'transaction id prefix ' . $px;
+      }
+    }
+    return null;
   }
 
   private function read(array $raw, $spec)
@@ -144,8 +173,24 @@ final class PostbackParamMapper
       if (empty($sig['param'])) {
         $errors[] = 'signature.param is required';
       }
-      if (!in_array($sig['algorithm'] ?? 'hmac_sha256', ['hmac_sha256', 'sha256', 'md5'], true)) {
-        $errors[] = 'signature.algorithm must be hmac_sha256, sha256 or md5';
+      if (!in_array($sig['algorithm'] ?? 'hmac_sha256', ['hmac_sha256', 'sha256', 'sha1', 'md5'], true)) {
+        $errors[] = 'signature.algorithm must be hmac_sha256, sha256, sha1 or md5';
+      }
+      if (isset($sig['payload']) && !in_array($sig['payload'], ['params', 'full_url'], true)) {
+        $errors[] = 'signature.payload must be params or full_url';
+      }
+    }
+    if (isset($map['ignore'])) {
+      $ig = $map['ignore'];
+      if (!is_array($ig)) {
+        $errors[] = 'ignore must be an object';
+      } else {
+        if (isset($ig['values']) && (empty($ig['field']) || !is_array($ig['values']))) {
+          $errors[] = 'ignore needs a field and a values list';
+        }
+        if (isset($ig['tid_prefixes']) && !is_array($ig['tid_prefixes'])) {
+          $errors[] = 'ignore.tid_prefixes must be a list';
+        }
       }
     }
     return $errors;

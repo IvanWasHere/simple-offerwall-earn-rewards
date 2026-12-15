@@ -25,7 +25,7 @@ Unknown, disabled or archived hashes all answer the same **`410 Gone`**, so nobo
 
 2. **Mapping.** The network's *postback map* turns the incoming query string, form body or JSON body into canonical fields and detects chargebacks.
 
-3. **Idempotency.** `(network, transaction id)` is unique. A retried postback answers `ALREADY_PROCESSED` and is never credited twice.
+3. **Ignore rule & idempotency.** Postbacks that match the map's optional `ignore` rule are acknowledged as `IGNORED` and never credited. Examples are progress or pending notifications sent before the final conversion. `(network, transaction id)` is unique, so a retried postback answers `ALREADY_PROCESSED` and is never credited twice.
 
 4. **User lookup and fraud.** The user is found by external identifier. The `postback` fraud rules, the unexpected-device check and the pending-limit check run, and decide `block`, `void`, `review` (held) or allow.
 
@@ -70,6 +70,7 @@ The *Postback mapping* tab edits a JSON map. A typical one:
     "callback_type": { "param": "type", "optional": true }
   },
   "chargeback": { "mode": "bool_field", "field": "is_chargeback", "true_values": ["1", "true"] },
+  "ignore": { "field": "status", "values": ["IN_PROGRESS", "PENDING"], "tid_prefixes": ["u-", "p-"] },
   "signature": { "type": "param_hash", "param": "hash", "algorithm": "hmac_sha256", "secret_ref": "secret" },
   "ack": { "status": 200, "body": "OK" }
 }
@@ -80,12 +81,16 @@ The *Postback mapping* tab edits a JSON map. A typical one:
 - **`chargeback.mode`**:
   - `bool_field`: a flag parameter is true;
   - `value_map`: a status parameter's value says which it is, e.g. `{"mode": "value_map", "field": "status", "value_map": {"1": false, "2": true}}`;
-  - `prefix`: the transaction ID starts with e.g. `r-`;
+  - `prefix`: the transaction ID starts with e.g. `r-` (case-insensitive; the prefix is stripped to find the original);
   - `none`.
+- **`ignore`** (optional): acknowledge but never credit postbacks whose `field` has one of `values`, or whose transaction ID starts with one of `tid_prefixes` (both case-insensitive).
 - **`signature`**: `param_hash` with `algorithm` one of:
   - `hmac_sha256`: `hash_hmac('sha256', payload, secret)`;
   - `sha256`: `sha256(payload . secret)`;
+  - `sha1`: `sha1(payload . secret)`;
   - `md5`: `md5(payload . secret)`.
+
+  With `"payload": "full_url"`, the payload is this network's postback URL plus the query string, without the hash parameter and any `exclude` parameters. Use it for networks that sign the whole URL.
 
   The payload is the `include` fields concatenated in order. If `include` is empty, it is the URL-encoded query of all parameters except the hash parameter, sorted by key.
 - **`ack`**: the status and body the network expects (some networks want `1`, `OK` or a JSON body).
@@ -98,6 +103,7 @@ The **Test postback** tab runs mapping, user lookup, fraud and reward calculatio
 | --- | --- |
 | `OK` | Would be credited |
 | `ALREADY_PROCESSED` | Duplicate transaction ID |
+| `IGNORED` | Matched the `ignore` rule (e.g. in-progress or pending); acknowledged, nothing written |
 | `USER_NOT_FOUND` | No user with that external identifier |
 | `BLOCKED` / `VOIDED` | A fraud rule stopped it |
 | `CHARGED_BACK` | Chargeback of an existing credit |

@@ -63,7 +63,7 @@ class PostbackController extends BaseController
       $postback = (new PostbackParamMapper($map))->apply($raw);
       $postback->network = $provider->code;
       $result = (new PostbackService($provider))->handle($postback, $ip);
-      $this->touch($provider, in_array($result->status, ['OK', 'CHARGED_BACK', 'ALREADY_PROCESSED', 'VOIDED'], true) ? 'ok' : strtolower($result->status));
+      $this->touch($provider, in_array($result->status, ['OK', 'CHARGED_BACK', 'ALREADY_PROCESSED', 'VOIDED', 'IGNORED'], true) ? 'ok' : strtolower($result->status));
       Log::info("postback {$provider->code}: {$result->status}", ['tid' => $postback->network_transaction_id]);
     } catch (\Throwable $e) {
       Log::error("postback {$provider->code} failed: " . $e->getMessage());

@@ -35,6 +35,10 @@ class PostbackService
     if ($tid === '' || (string) $p->external_identifier === '') {
       return new HandleResult('INVALID', ['error' => 'missing transaction id or external identifier']);
     }
+    // 0. Ignore rule (map "ignore"): progress / pending notifications are acknowledged but never credited
+    if ($p->ignoredReason !== null) {
+      return new HandleResult('IGNORED', ['reason' => $p->ignoredReason, 'transaction_id' => $tid]);
+    }
     $storedTid = $this->storedTid($p);
 
     // 1. Idempotency

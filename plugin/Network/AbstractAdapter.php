@@ -121,7 +121,9 @@ abstract class AbstractAdapter implements NetworkAdapterInterface
    * Generic param-hash verification driven by the map's signature block (§11.6.1):
    *  - include: canonical field names (resolved through the map's field specs) concatenated in order;
    *    empty → http_build_query of every raw param except the hash param, sorted by key.
-   *  - hmac_sha256: hash_hmac('sha256', payload, secret); sha256/md5: hash(alg, payload . secret).
+   *  - payload "full_url": this network's postback URL + "?" + the query (http_build_query, original order) without
+   *    the hash param and any "exclude" params, e.g. networks that sign SHA1(fullUrlWithoutHash . salt).
+   *  - hmac_sha256: hash_hmac('sha256', payload, secret); sha256/sha1/md5: hash(alg, payload . secret).
    */
   public function verifyPostbackSignature(array $raw, array $signatureSpec, array $fieldSpecs = []): bool
   {
@@ -135,7 +137,12 @@ abstract class AbstractAdapter implements NetworkAdapterInterface
       return false;
     }
     $include = (array) ($signatureSpec['include'] ?? []);
-    if ($include) {
+    $exclude = array_merge([$param], array_map('strval', (array) ($signatureSpec['exclude'] ?? [])));
+    if (($signatureSpec['payload'] ?? 'params') === 'full_url') {
+      $params = array_diff_key($raw, array_flip($exclude));
+      $base = $this->provider ? \SimpleOfferwall\Services\NetworkRegistry::postbackUrl($this->provider) : '';
+      $payload = $base . ($params ? (str_contains($base, '?') ? '&' : '?') . http_build_query($params) : '');
+    } elseif ($include) {
       $payload = '';
       foreach ($include as $canonical) {
         $spec = $fieldSpecs[$canonical] ?? $canonical;
@@ -143,17 +150,28 @@ abstract class AbstractAdapter implements NetworkAdapterInterface
         $payload .= (string) self::dataGet($raw, (string) $source);
       }
     } else {
-      $params = $raw;
-      unset($params[$param]);
+      $params = array_diff_key($raw, array_flip($exclude));
       ksort($params);
       $payload = http_build_query($params);
     }
     $expected = match ($signatureSpec['algorithm'] ?? 'hmac_sha256') {
       'sha256' => hash('sha256', $payload . $secret),
+      'sha1' => sha1($payload . $secret),
       'md5' => md5($payload . $secret),
       default => hash_hmac('sha256', $payload, $secret),
     };
     return hash_equals(strtolower($expected), strtolower($given));
+  }
+
+  /**
+   * Click-time hook for API offers: return a fresh, user-specific tracking URL for $offer (a wp_sow_offers row),
+   * or null to use the saved tracking_link_tpl with {external_identifier} filled in (the default).
+   * Networks whose tracking links are personalised in a way the template can't express override this.
+   * $custom are our click parameters (custom_1 … custom_5: device id, user id, adslot, offer ids).
+   */
+  public function resolveClickUrl(object $user, object $offer, array $custom): ?string
+  {
+    return null;
   }
 
   /** Dot-path read: dataGet(['offer' => ['id' => 5]], 'offer.id') → 5 */

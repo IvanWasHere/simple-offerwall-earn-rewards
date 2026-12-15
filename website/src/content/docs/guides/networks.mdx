@@ -18,7 +18,7 @@ A **network** is one connection to a provider: its credentials, display settings
   <TabItem label="Offerwall API">
     **`offerwall_api`**: offers are requested **per user** (the provider does the targeting) and shown as native offer cards. Offers are saved as campaigns, so stats, tickets and the admin Offers page can reference them.
 
-    *Built-in:* ayeT-Studios Offerwall API (`ayetstudios_offerwall`).
+    *Built-in:* ayeT-Studios Offerwall API (`ayetstudios_offerwall`), PrimeEarn Offers API (`primeearn_offers`).
   </TabItem>
   <TabItem label="Static API">
     **`static_api`**: the full offer **catalog is downloaded on a schedule** (default every 10 minutes, minimum 5). **You** target each offer by country, device, OS, browser and daily cap. Expired offers are ended automatically.
@@ -41,6 +41,7 @@ An **adapter** knows one provider API's request parameters and response format, 
 | `ayetstudios` | Survey API | Surveywall, profiler questions, signed survey opens |
 | `ayetstudios_offerwall` | Offerwall API | Per-user offers incl. CPE tasks |
 | `ayetstudios_static` | Static API | Scheduled catalog, local targeting |
+| `primeearn_offers` | Offerwall API | PrimeEarn Rewarded Offers API: per-user offers, fresh per-user click links, status-aware postbacks |
 | `generic_offerwall` | Offerwall | Any wall: URL template, App / placement ID, postback secret, open mode, sandbox flags |
 | `timewall` | Offerwall | Preset for TimeWall |
 | `primeearn` | Offerwall | Preset for PrimeEarn |

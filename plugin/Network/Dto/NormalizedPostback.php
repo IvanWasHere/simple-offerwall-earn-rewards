@@ -56,6 +56,8 @@ final class NormalizedPostback
   public ?string $originalTransactionId = null;
   /** Set when a value_map chargeback field had an unmapped value (needs manual review). */
   public ?string $unmappedChargebackValue = null;
+  /** Set when the map's "ignore" rule matched: acknowledge, never credit (e.g. progress / pending notifications). */
+  public ?string $ignoredReason = null;
   public array $raw = [];
 
   public function set(string $field, $value): void

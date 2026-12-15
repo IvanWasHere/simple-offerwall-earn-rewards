@@ -8,6 +8,7 @@ use SimpleOfferwall\Network\AyetstudiosAdapter;
 use SimpleOfferwall\Network\AyetstudiosOfferwallAdapter;
 use SimpleOfferwall\Network\AyetstudiosStaticAdapter;
 use SimpleOfferwall\Network\PrimeearnAdapter;
+use SimpleOfferwall\Network\PrimeearnOffersAdapter;
 use SimpleOfferwall\Network\TimewallAdapter;
 use SimpleOfferwall\Network\GenericOfferwallAdapter;
 use SimpleOfferwall\Support\ApiException;
@@ -37,6 +38,7 @@ class NetworkRegistry
       'generic_offerwall' => GenericOfferwallAdapter::class,
       'timewall' => TimewallAdapter::class,
       'primeearn' => PrimeearnAdapter::class,
+      'primeearn_offers' => PrimeearnOffersAdapter::class,
     ];
     $list = apply_filters('simpleofferwall_networks', $defaults);
     $out = [];

@@ -248,7 +248,7 @@ WordPress administrators see only the Settings page (plus the one-time default-a
 
 An **adapter** knows one API's request parameters and JSON response structure, so its data parses correctly. When adding an **API** network you choose its adapter; you can add several networks with the same adapter (e.g. one per adslot). **Offerwalls need no adapter** — they use the generic offerwall adapter (URL template with `{external_identifier}`, `{user_id}`, `{app_id}` + a postback mapping).
 
-Built-in adapters: `ayetstudios` (Surveywall), `ayetstudios_offerwall` (Offerwall API), `ayetstudios_static` (Static API), `generic_offerwall`, `timewall`, `primeearn`.
+Built-in adapters: `ayetstudios` (Surveywall), `ayetstudios_offerwall` (Offerwall API), `ayetstudios_static` (Static API), `primeearn_offers` (PrimeEarn Offers API), `generic_offerwall`, `timewall`, `primeearn`.
 
 For ayeT-Studios networks, **User reward** chooses how users are paid:
 - `share` (default): `payout_usd × reward share %`
@@ -262,7 +262,7 @@ Processing pipeline:
 
 1. **IP whitelist** (per network; ayeT's published IPs by default, refreshed weekly) and/or **signature** (`param_hash`: HMAC-SHA256, SHA-256 or MD5 over chosen fields with the network secret).
 2. **Mapping** — the network's postback map turns the incoming query / form / JSON body into canonical fields (`network_transaction_id`, `external_identifier`, `payout_usd`, …) and detects chargebacks (boolean field, value map, or `r-` prefix).
-3. **Idempotency** — `(network, transaction id)` is unique; retries answer `ALREADY_PROCESSED`.
+3. **Ignore rule & idempotency** — postbacks matching the map's optional `ignore` rule (e.g. progress / pending notifications) are acknowledged as `IGNORED` without a ledger row; `(network, transaction id)` is unique, so retries answer `ALREADY_PROCESSED`.
 4. **User lookup** by external identifier; **fraud rules** (`postback` scope), unexpected-device and pending-limit checks → `block`, `void`, `review` (held) or allow.
 5. **Reward** (share or currency mode) and **status**: `confirmed` for surveys/conversions, `pending` with a hold window for installation / optional / IAP / IAA callbacks, `held` for review.
 6. Ledger row, balance update, referral commission, stats counters, campaign stats.
