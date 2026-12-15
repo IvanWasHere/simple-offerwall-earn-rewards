@@ -428,7 +428,13 @@ export interface Theme {
   name: string;
   description: string;
   screenshot: string;
+  /** plugin = bundled, wp_theme = wp-content/themes/<folder> (slug "wp:<folder>"), filter = simpleofferwall_themes */
+  source: 'plugin' | 'wp_theme' | 'filter' | string;
+  version: string;
+  author: string;
   active: boolean;
+  compatible: boolean;
+  issues: string[];
 }
 
 export interface GiftInventoryRow {

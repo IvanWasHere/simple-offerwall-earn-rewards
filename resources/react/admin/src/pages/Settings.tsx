@@ -286,6 +286,8 @@ function Integrations({ d, set }: { d: SettingsData; set: Setter }) {
   );
 }
 
+const THEME_SOURCE: Record<string, string> = { plugin: 'Built-in', wp_theme: 'WordPress theme', filter: 'Add-on' };
+
 function Themes() {
   const toast = useToast();
   const themes = useAsync(() => api.get<Theme[]>('/admin/themes'), []);
@@ -302,20 +304,31 @@ function Themes() {
       setBusy('');
     }
   };
+  const list = themes.data || [];
+  const usable = list.filter((t) => t.compatible !== false);
+  const broken = list.filter((t) => t.compatible === false);
   return (
     <>
+      <p className="sow-small sow-muted">
+        The theme renders the user dashboard. Besides the built-in theme, any WordPress theme in <code>wp-content/themes</code> whose <code>style.css</code> has a{' '}
+        <code>SimpleOfferwall Theme: 1</code> header and a <code>simpleofferwall.php</code> template is listed here. It does not need to be the site&rsquo;s active WordPress theme. See{' '}
+        <code>theme-docs.md</code> in the plugin folder to build one.
+      </p>
       <ErrorBox error={themes.error} onRetry={themes.reload} />
       {themes.loading && !themes.data && <Spinner />}
       <div className="sow-themes">
-        {(themes.data || []).map((t) => (
+        {usable.map((t) => (
           <div key={t.slug} className={`sow-theme${t.active ? ' is-active' : ''}`}>
             <div className="sow-theme__shot">{safeUrl(t.screenshot) ? <img src={safeUrl(t.screenshot)} alt={`${t.name} screenshot`} loading="lazy" /> : <span className="sow-muted">No screenshot</span>}</div>
             <div className="sow-theme__body">
               <div className="sow-row sow-row--between">
                 <strong>{t.name}</strong>
-                {t.active && <Badge tone="green">active</Badge>}
+                {t.active ? <Badge tone="green">active</Badge> : <Badge>{THEME_SOURCE[t.source] || t.source}</Badge>}
               </div>
               <p className="sow-small sow-muted">{t.description}</p>
+              <div className="sow-small sow-muted">
+                {[t.version && `v${t.version}`, t.author && `by ${t.author}`].filter(Boolean).join(' · ')}
+              </div>
               <code className="sow-small">{t.slug}</code>
             </div>
             <button className="sow-btn sow-btn--primary sow-btn--block" disabled={t.active || !!busy} onClick={() => activate(t)}>
@@ -324,6 +337,32 @@ function Themes() {
           </div>
         ))}
       </div>
+      {broken.length > 0 && (
+        <>
+          <h3 style={{ marginTop: 24 }}>
+            Not compatible
+          </h3>
+          <p className="sow-small sow-muted">These WordPress themes declare SimpleOfferwall support but cannot be used yet.</p>
+          <div className="sow-themes">
+            {broken.map((t) => (
+              <div key={t.slug} className="sow-theme is-broken">
+                <div className="sow-theme__body">
+                  <div className="sow-row sow-row--between">
+                    <strong>{t.name}</strong>
+                    <Badge tone="red">incompatible</Badge>
+                  </div>
+                  <ul className="sow-small">
+                    {t.issues.map((i) => (
+                      <li key={i}>{i}</li>
+                    ))}
+                  </ul>
+                  <code className="sow-small">{t.slug}</code>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </>
   );
 }

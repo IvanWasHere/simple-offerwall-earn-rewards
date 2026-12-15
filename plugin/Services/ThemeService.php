@@ -10,41 +10,162 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * User-SPA theme registry (§13.2–§13.4). Themes register via the `simpleofferwall_themes` filter;
- * the template prints <div id="sow-root"> and calls ThemeService::enqueueSpa().
+ * User-SPA theme registry (§13.2–§13.4). Three sources, merged in this order:
+ *  1. the built-in `default` theme (assets/themes/default);
+ *  2. WordPress themes in wp-content/themes whose style.css declares `SimpleOfferwall Theme: <contract>`
+ *     and that ship a `simpleofferwall.php` template (slug `wp:<theme-folder>`), see theme-docs.md;
+ *  3. anything added through the `simpleofferwall_themes` filter.
+ * A template prints <div id="sow-root">, and either calls ThemeService::enqueueSpa() (re-skin the bundled SPA)
+ * or sow_theme_enqueue_app() (its own SPA).
  */
 class ThemeService
 {
+  /** Theme contract version this plugin implements: the `SimpleOfferwall Theme` header must be ≤ this. */
+  public const CONTRACT = 1;
+  /** style.css header that marks a WordPress theme as a SimpleOfferwall user-dashboard theme. */
+  public const HEADER = 'SimpleOfferwall Theme';
+  /** Template file a compatible WordPress theme must have in its root folder. */
+  public const TEMPLATE_FILE = 'simpleofferwall.php';
+  public const WP_PREFIX = 'wp:';
+
+  private static ?array $cache = null;
+
+  /** Usable themes, keyed by slug. */
   public static function themes(): array
   {
+    if (self::$cache !== null) {
+      return self::$cache;
+    }
     $default = [
       'default' => [
         'name' => 'SimpleOfferwall Default',
         'description' => 'Light colour scheme with blue accents.',
         'screenshot' => plugins_url('assets/themes/default/screenshot.svg', SOW_PLUGIN_FILE),
         'template' => SOW_PLUGIN_DIR . '/assets/themes/default/index.php',
+        'dir' => SOW_PLUGIN_DIR . '/assets/themes/default',
         'assets_url' => plugins_url('assets/themes/default/', SOW_PLUGIN_FILE),
         'stylesheet' => 'theme.css',
+        'source' => 'plugin',
+        'version' => SOW_VERSION,
+        'author' => 'SimpleOfferwall',
       ],
     ];
-    return (array) apply_filters('simpleofferwall_themes', $default);
+    foreach (self::scanWpThemes() as $slug => $t) {
+      if ($t['compatible']) {
+        $default[$slug] = $t;
+      }
+    }
+    $themes = (array) apply_filters('simpleofferwall_themes', $default);
+    foreach ($themes as $slug => &$t) {
+      $t = (array) $t + ['source' => 'filter', 'version' => '', 'author' => '', 'stylesheet' => '', 'description' => '', 'screenshot' => ''];
+    }
+    unset($t);
+    return self::$cache = $themes;
+  }
+
+  /**
+   * WordPress themes that declare the SimpleOfferwall header, compatible or not.
+   * @return array<string,array> slug => theme definition + compatible + issues[]
+   */
+  public static function scanWpThemes(): array
+  {
+    if (!function_exists('wp_get_themes')) {
+      return [];
+    }
+    $out = [];
+    foreach (wp_get_themes(['errors' => null]) as $folder => $wpTheme) {
+      /** @var \WP_Theme $wpTheme */
+      $dir = $wpTheme->get_stylesheet_directory();
+      // read the header straight from style.css: WP_Theme caches headers, possibly before any extra_theme_headers filter
+      $declared = is_file($dir . '/style.css') ? trim((string) (get_file_data($dir . '/style.css', ['c' => self::HEADER])['c'] ?? '')) : '';
+      if ($declared === '') {
+        continue;
+      }
+      $issues = [];
+      if (!ctype_digit($declared) || (int) $declared < 1) {
+        $issues[] = sprintf('Invalid "%s" header "%s": expected a contract number such as 1.', self::HEADER, $declared);
+      } elseif ((int) $declared > self::CONTRACT) {
+        $issues[] = sprintf('Needs theme contract %d; this plugin version supports up to %d. Update SimpleOfferwall.', (int) $declared, self::CONTRACT);
+      }
+      if (!is_file($dir . '/' . self::TEMPLATE_FILE)) {
+        $issues[] = sprintf('Missing %s in the theme folder.', self::TEMPLATE_FILE);
+      }
+      if ($wpTheme->errors()) {
+        $issues[] = $wpTheme->errors()->get_error_message();
+      }
+      $out[self::WP_PREFIX . (string) $folder] = [
+        'name' => ((string) $wpTheme->get('Name')) ?: (string) $folder,
+        'description' => wp_strip_all_tags((string) $wpTheme->get('Description')),
+        'screenshot' => (string) $wpTheme->get_screenshot(),
+        'template' => $dir . '/' . self::TEMPLATE_FILE,
+        'dir' => $dir,
+        'assets_url' => trailingslashit($wpTheme->get_stylesheet_directory_uri()),
+        'stylesheet' => '',
+        'source' => 'wp_theme',
+        'version' => (string) $wpTheme->get('Version'),
+        'author' => wp_strip_all_tags((string) $wpTheme->get('Author')),
+        'contract' => (int) $declared,
+        'compatible' => !$issues,
+        'issues' => $issues,
+      ];
+    }
+    return $out;
+  }
+
+  /** Admin listing: usable themes plus WordPress themes that declare the header but cannot be used. */
+  public static function adminList(): array
+  {
+    $active = self::active()['slug'];
+    $out = [];
+    foreach (self::themes() as $slug => $t) {
+      $out[] = self::describe((string) $slug, $t, $slug === $active, true, []);
+    }
+    foreach (self::scanWpThemes() as $slug => $t) {
+      if (!$t['compatible']) {
+        $out[] = self::describe($slug, $t, false, false, $t['issues']);
+      }
+    }
+    return $out;
+  }
+
+  private static function describe(string $slug, array $t, bool $active, bool $compatible, array $issues): array
+  {
+    return [
+      'slug' => $slug,
+      'name' => (string) ($t['name'] ?? $slug),
+      'description' => (string) ($t['description'] ?? ''),
+      'screenshot' => (string) ($t['screenshot'] ?? ''),
+      'source' => (string) ($t['source'] ?? 'filter'),
+      'version' => (string) ($t['version'] ?? ''),
+      'author' => (string) ($t['author'] ?? ''),
+      'active' => $active,
+      'compatible' => $compatible,
+      'issues' => array_values($issues),
+    ];
   }
 
   public static function active(): array
   {
     $themes = self::themes();
     $slug = Settings::activeTheme();
-    $theme = $themes[$slug] ?? $themes['default'];
-    if (empty($theme['template']) || !file_exists($theme['template'])) {
-      $theme = $themes['default'];
+    if (!isset($themes[$slug]) || empty($themes[$slug]['template']) || !file_exists($themes[$slug]['template'])) {
+      $slug = 'default';
     }
-    return $theme + ['slug' => isset($themes[$slug]) ? $slug : 'default'];
+    return $themes[$slug] + ['slug' => $slug];
   }
 
   public static function activate(string $slug): void
   {
-    if (!isset(self::themes()[$slug])) {
+    $themes = self::themes();
+    if (!isset($themes[$slug])) {
+      $wp = self::scanWpThemes()[$slug] ?? null;
+      if ($wp) {
+        throw new \SimpleOfferwall\Support\ApiException('sow_incompatible_theme', 'This theme is not compatible: ' . implode(' ', $wp['issues']), 422);
+      }
       throw new \SimpleOfferwall\Support\ApiException('sow_unknown_theme', 'Unknown theme', 404);
+    }
+    if (empty($themes[$slug]['template']) || !file_exists($themes[$slug]['template'])) {
+      throw new \SimpleOfferwall\Support\ApiException('sow_incompatible_theme', 'The theme template file is missing.', 422);
     }
     update_option(Settings::ACTIVE_THEME_OPTION, $slug, true);
     update_option('simpleofferwall_flush_rewrite', 1);
@@ -77,6 +198,8 @@ class ThemeService
       'recaptchaSiteKey' => (string) Settings::get('recaptcha_site_key'),
       'shoutboxEnabled' => (bool) Settings::get('shoutbox_enabled'),
       'theme' => self::active()['slug'],
+      'themeAssetsUrl' => (string) (self::active()['assets_url'] ?? ''),
+      'themeContract' => self::CONTRACT,
     ];
   }
 
@@ -91,6 +214,26 @@ class ThemeService
     }
     wp_enqueue_script('sow-user-bundle', $url, [], $ver, true);
     wp_add_inline_script('sow-user-bundle', 'window.SOW_CONFIG = ' . wp_json_encode(self::userConfig()) . ';', 'before');
+    if (Settings::get('recaptcha_site_key')) {
+      wp_enqueue_script('google-recaptcha', 'https://www.google.com/recaptcha/api.js?render=' . rawurlencode((string) Settings::get('recaptcha_site_key')), [], null, true);
+    }
+  }
+
+  /**
+   * Theme contract helper for themes that ship their OWN app (§13.4, theme-docs.md): enqueues the theme's script
+   * (+ optional stylesheet) with window.SOW_CONFIG printed before it, and reCAPTCHA when configured.
+   * Paths are relative to the theme folder; the file's mtime is the cache-busting version.
+   */
+  public static function enqueueThemeApp(array $theme, string $script, string $style = ''): void
+  {
+    $base = trailingslashit((string) $theme['assets_url']);
+    $dir = rtrim((string) ($theme['dir'] ?? ''), '/');
+    $ver = fn(string $rel) => $dir && is_file("{$dir}/{$rel}") ? (string) filemtime("{$dir}/{$rel}") : SOW_VERSION;
+    if ($style !== '') {
+      wp_enqueue_style('sow-theme-app', $base . ltrim($style, '/'), [], $ver($style));
+    }
+    wp_enqueue_script('sow-theme-app', $base . ltrim($script, '/'), [], $ver($script), true);
+    wp_add_inline_script('sow-theme-app', 'window.SOW_CONFIG = ' . wp_json_encode(self::userConfig()) . ';', 'before');
     if (Settings::get('recaptcha_site_key')) {
       wp_enqueue_script('google-recaptcha', 'https://www.google.com/recaptcha/api.js?render=' . rawurlencode((string) Settings::get('recaptcha_site_key')), [], null, true);
     }

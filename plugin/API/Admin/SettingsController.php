@@ -83,14 +83,7 @@ class SettingsController extends BaseController
 
   public function themes()
   {
-    return $this->run(function () {
-      $active = Settings::activeTheme();
-      $out = [];
-      foreach (ThemeService::themes() as $slug => $t) {
-        $out[] = ['slug' => $slug, 'name' => $t['name'] ?? $slug, 'description' => $t['description'] ?? '', 'screenshot' => $t['screenshot'] ?? '', 'active' => $slug === $active];
-      }
-      return $out;
-    });
+    return $this->run(fn() => ThemeService::adminList());
   }
 
   public function activateTheme()

@@ -31,3 +31,45 @@ if (!function_exists('sow_table')) {
     return $wpdb->prefix . 'sow_' . $name;
   }
 }
+
+/*
+|--------------------------------------------------------------------------
+| User-dashboard theme API (theme-docs.md). Stable for theme authors: prefer
+| these over calling plugin classes directly.
+|--------------------------------------------------------------------------
+*/
+
+if (!function_exists('sow_theme_enqueue_app')) {
+  /**
+   * Enqueue a theme's own SPA: $script / $style are paths relative to the theme folder.
+   * Prints window.SOW_CONFIG before the script. Call it at the top of simpleofferwall.php.
+   */
+  function sow_theme_enqueue_app(array $theme, string $script, string $style = ''): void
+  {
+    \SimpleOfferwall\Services\ThemeService::enqueueThemeApp($theme, $script, $style);
+  }
+}
+
+if (!function_exists('sow_theme_enqueue_default_spa')) {
+  /** Re-skin route: enqueue the plugin's bundled SPA (+ the theme's `stylesheet`, if the definition has one). */
+  function sow_theme_enqueue_default_spa(array $theme): void
+  {
+    \SimpleOfferwall\Services\ThemeService::enqueueSpa($theme);
+  }
+}
+
+if (!function_exists('sow_theme_config')) {
+  /** The public SPA config (same as GET /config and window.SOW_CONFIG). */
+  function sow_theme_config(): array
+  {
+    return \SimpleOfferwall\Services\ThemeService::userConfig();
+  }
+}
+
+if (!function_exists('sow_dashboard_url')) {
+  /** Absolute URL of the user dashboard, optionally of a sub-path (e.g. 'withdraw'). */
+  function sow_dashboard_url(string $path = ''): string
+  {
+    return home_url(trailingslashit(\SimpleOfferwall\Support\Settings::userBase()) . ltrim($path, '/'));
+  }
+}
