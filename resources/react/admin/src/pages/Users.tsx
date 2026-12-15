@@ -50,52 +50,105 @@ export function UsersPage() {
     }
   };
 
+  /** Header sort button for a stacked column that sorts by two different keys. */
+  const sortBtn = (key: string, label: string) => (
+    <button type="button" className={`sow-sort${sort.sort === key ? ' is-active' : ''}`} onClick={() => onSort(key)}>
+      {label}
+      <span className="sow-sort__arrow">{sort.sort === key ? (sort.dir === 'asc' ? '▲' : '▼') : '↕'}</span>
+    </button>
+  );
+
+  // stacked cells (two values per column) so the table fits the page width without horizontal scrolling
   const columns: Column<AdminUser>[] = [
-    { key: 'id', header: 'ID', sortKey: 'id', render: (u) => <span className="sow-muted">#{u.id}</span> },
     {
-      key: 'email',
-      header: 'Email',
+      key: 'user',
+      header: 'User',
+      sortKey: 'id',
+      className: 'sow-fill',
       render: (u) => (
-        <div>
-          <Link to={`/users/${u.id}`} className="sow-strong">
+        <div className="sow-stack-cell">
+          <Link to={`/users/${u.id}`} className="sow-strong sow-ellipsis" title={u.email}>
             {u.email}
           </Link>
-          {u.display_name && <span className="sow-muted"> · {u.display_name}</span>}
-          {u.created_by_admin && (
-            <>
-              {' '}
-              <Badge tone="blue">admin-created</Badge>
-            </>
+          <span className="sow-row sow-row--tight sow-nowrap">
+            <code className="sow-small">{u.external_identifier}</code>
+            <CopyButton text={u.external_identifier} />
+          </span>
+          {(u.display_name || u.created_by_admin) && (
+            <small className="sow-ellipsis">
+              {u.created_by_admin && <Badge tone="blue">admin-created</Badge>} {u.display_name}
+            </small>
           )}
         </div>
       ),
     },
     {
-      key: 'ext',
-      header: 'External ID',
+      key: 'state',
+      header: 'Role / status',
       render: (u) => (
-        <span className="sow-row sow-row--tight">
-          <code>{u.external_identifier}</code>
-          <CopyButton text={u.external_identifier} />
-        </span>
+        <div className="sow-stack-cell sow-stack-cell--start">
+          <RoleChip role={u.role || 'user'} />
+          <StatusBadge status={u.status} />
+        </div>
       ),
     },
-    { key: 'role', header: 'Role', render: (u) => <RoleChip role={u.role || 'user'} /> },
-    { key: 'status', header: 'Status', render: (u) => <StatusBadge status={u.status} /> },
-    { key: 'balance', header: 'Balance', sortKey: 'balance', align: 'right', render: (u) => money(u.balance) },
-    { key: 'pending', header: 'Pending', align: 'right', render: (u) => money(u.pending_balance) },
-    { key: 'lifetime', header: 'Lifetime', sortKey: 'lifetime_earned', align: 'right', render: (u) => money(u.lifetime_earned) },
-    { key: 'paid', header: 'Paid out', align: 'right', render: (u) => money(u.lifetime_paid_out) },
-    { key: 'country', header: 'Country', render: (u) => u.country_code || <span className="sow-muted">—</span> },
-    { key: 'devices', header: 'Devices', align: 'right', render: (u) => int(u.device_count) },
-    { key: 'created', header: 'Signed up', sortKey: 'created_at', render: (u) => dt(u.created_at) },
-    { key: 'login', header: 'Last login', sortKey: 'last_login_at', render: (u) => dt(u.last_login_at) },
+    {
+      key: 'balance',
+      header: 'Balance',
+      sortKey: 'balance',
+      align: 'right',
+      render: (u) => (
+        <div className="sow-stack-cell">
+          <strong>{money(u.balance)}</strong>
+          <small>{money(u.pending_balance)} pending</small>
+        </div>
+      ),
+    },
+    {
+      key: 'lifetime',
+      header: 'Lifetime',
+      sortKey: 'lifetime_earned',
+      align: 'right',
+      render: (u) => (
+        <div className="sow-stack-cell">
+          <span>{money(u.lifetime_earned)}</span>
+          <small>{money(u.lifetime_paid_out)} paid out</small>
+        </div>
+      ),
+    },
+    {
+      key: 'geo',
+      header: 'Country',
+      render: (u) => (
+        <div className="sow-stack-cell">
+          <span>{u.country_code || <span className="sow-muted">—</span>}</span>
+          <small>
+            {int(u.device_count)} device{Number(u.device_count) === 1 ? '' : 's'}
+          </small>
+        </div>
+      ),
+    },
+    {
+      key: 'dates',
+      header: (
+        <div className="sow-stack-cell">
+          {sortBtn('created_at', 'Signed up')}
+          {sortBtn('last_login_at', 'Last login')}
+        </div>
+      ),
+      render: (u) => (
+        <div className="sow-stack-cell">
+          <span>{dt(u.created_at)}</span>
+          <small>{u.last_login_at ? dt(u.last_login_at) : 'never'}</small>
+        </div>
+      ),
+    },
     {
       key: 'actions',
       header: '',
       className: 'sow-actions-cell',
       render: (u) => (
-        <div className="sow-row sow-row--tight">
+        <div className="sow-actions-grid">
           <Link className="sow-btn sow-btn--xs" to={`/users/${u.id}`}>
             View
           </Link>
@@ -118,6 +171,7 @@ export function UsersPage() {
       ),
     },
   ];
+
 
   return (
     <div className="sow-page">
@@ -171,7 +225,7 @@ export function UsersPage() {
         )}
       </div>
       <ErrorBox error={list.error} onRetry={list.reload} />
-      <DataTable columns={columns} rows={list.data?.items || []} rowKey={(u) => u.id} loading={list.loading} sort={sort} onSort={onSort} onRowClick={(u) => nav(`/users/${u.id}`)} empty="No users match these filters." />
+      <DataTable fit columns={columns} rows={list.data?.items || []} rowKey={(u) => u.id} loading={list.loading} sort={sort} onSort={onSort} onRowClick={(u) => nav(`/users/${u.id}`)} empty="No users match these filters." />
       {list.data && <Pagination page={page} perPage={perPage} total={list.data.total} onPage={setPage} onPerPage={(n) => (setPerPage(n), setPage(1))} />}
 
       <CreateUserModal open={creating} onClose={() => setCreating(false)} onDone={() => list.reload()} />

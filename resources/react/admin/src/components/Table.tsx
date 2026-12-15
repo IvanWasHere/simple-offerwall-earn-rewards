@@ -31,6 +31,8 @@ export function DataTable<T>(props: {
   isSelectable?: (row: T) => boolean;
   expanded?: (row: T) => ReactNode | null;
   rowClass?: (row: T) => string;
+  /** Fit the container width: cells may wrap, no horizontal scrolling. */
+  fit?: boolean;
 }) {
   const { columns, rows, rowKey, selected, onSelectChange } = props;
   const selectableRows = props.isSelectable ? rows.filter(props.isSelectable) : rows;
@@ -52,7 +54,7 @@ export function DataTable<T>(props: {
   const colCount = columns.length + (props.selectable ? 1 : 0);
 
   return (
-    <div className={`sow-table-wrap${props.loading && rows.length ? ' is-loading' : ''}`}>
+    <div className={`sow-table-wrap${props.fit ? ' sow-table-wrap--fit' : ''}${props.loading && rows.length ? ' is-loading' : ''}`}>
       <table className="sow-table">
         <thead>
           <tr>

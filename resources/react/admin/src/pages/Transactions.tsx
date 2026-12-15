@@ -70,8 +70,8 @@ export function TransactionsPage() {
     }
   };
 
-  const actions = (t: Transaction) => (
-    <div className="sow-row sow-row--tight">
+  const actions = (t: Transaction, stacked = false) => (
+    <div className={stacked ? 'sow-actions-stack' : 'sow-row sow-row--tight'}>
       {['held', 'pending'].includes(t.status) && (
         <button className="sow-btn sow-btn--xs sow-btn--primary" onClick={() => approve(t)}>
           Approve
@@ -85,19 +85,68 @@ export function TransactionsPage() {
     </div>
   );
 
+  // 7 stacked columns instead of 12 single-value ones, so the ledger fits the page width without horizontal scrolling
   const columns: Column<Transaction>[] = [
-    { key: 'id', header: 'ID', render: (t) => <span className="sow-muted">#{String(t.id)}</span> },
-    { key: 'at', header: 'Created', render: (t) => dt(t.created_at) },
-    { key: 'user', header: 'User', render: (t) => <Link to={`/users/${t.user_id}`}>{t.external_identifier || `#${t.user_id}`}</Link> },
-    { key: 'net', header: 'Network', render: (t) => <Badge tone="blue">{t.network}</Badge> },
-    { key: 'tid', header: 'Network tx id', render: (t) => <code className="sow-small">{t.network_transaction_id}</code> },
-    { key: 'offer', header: 'Offer', className: 'sow-wrap', render: (t) => t.offer_name || (t.offer_id ? `#${t.offer_id}` : '—') },
-    { key: 'type', header: 'Type', render: (t) => <StatusBadge status={t.type} /> },
-    { key: 'cb', header: 'Callback', render: (t) => t.callback_type || '—' },
-    { key: 'payout', header: 'Payout', align: 'right', render: (t) => money4(t.payout_usd) },
-    { key: 'reward', header: 'Reward', align: 'right', render: (t) => money4(t.reward_usd) },
+    {
+      key: 'id',
+      header: 'Transaction',
+      render: (t) => (
+        <div className="sow-stack-cell">
+          <span className="sow-muted">#{String(t.id)}</span>
+          <small>{dt(t.created_at)}</small>
+        </div>
+      ),
+    },
+    {
+      key: 'user',
+      header: 'User / network',
+      render: (t) => (
+        <div className="sow-stack-cell">
+          <Link to={`/users/${t.user_id}`}>{t.external_identifier || `#${t.user_id}`}</Link>
+          <span>
+            <Badge tone="blue">{t.network}</Badge>
+          </span>
+        </div>
+      ),
+    },
+    {
+      key: 'offer',
+      header: 'Offer / network tx id',
+      className: 'sow-fill',
+      render: (t) => (
+        <div className="sow-stack-cell">
+          <span className="sow-clamp">{t.offer_name || (t.offer_id ? `#${t.offer_id}` : '—')}</span>
+          <code className="sow-small sow-ellipsis" title={t.network_transaction_id}>
+            {t.network_transaction_id}
+          </code>
+        </div>
+      ),
+    },
+    {
+      key: 'type',
+      header: 'Type',
+      render: (t) => (
+        <div className="sow-stack-cell">
+          <span>
+            <StatusBadge status={t.type} />
+          </span>
+          <small>{t.callback_type || '—'}</small>
+        </div>
+      ),
+    },
+    {
+      key: 'amount',
+      header: 'Reward / payout',
+      align: 'right',
+      render: (t) => (
+        <div className="sow-stack-cell">
+          <strong>{money4(t.reward_usd)}</strong>
+          <small>{money4(t.payout_usd)}</small>
+        </div>
+      ),
+    },
     { key: 'status', header: 'Status', render: (t) => <span title={t.hold_reason || undefined}><StatusBadge status={t.status} /></span> },
-    { key: 'act', header: '', className: 'sow-actions-cell', render: actions },
+    { key: 'act', header: '', className: 'sow-actions-cell', render: (t) => actions(t, true) },
   ];
 
   const nets = networks.data?.networks || [];
@@ -140,7 +189,7 @@ export function TransactionsPage() {
         </label>
       </div>
       <ErrorBox error={list.error} onRetry={list.reload} />
-      <DataTable columns={columns} rows={list.data?.items || []} rowKey={(t) => String(t.id)} loading={list.loading} onRowClick={setOpen} empty="No transactions match." />
+      <DataTable fit columns={columns} rows={list.data?.items || []} rowKey={(t) => String(t.id)} loading={list.loading} onRowClick={setOpen} empty="No transactions match." />
       {list.data && <Pagination page={page} perPage={perPage} total={list.data.total} onPage={setPage} onPerPage={(n) => (setPerPage(n), setPage(1))} />}
 
       <Drawer open={!!open} onClose={() => setOpen(null)} title={open ? `Transaction #${open.id}` : ''} actions={open && actions(open)} width={720}>

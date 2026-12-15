@@ -62,38 +62,96 @@ export function OffersPage() {
     }
   };
 
+  const sortDir = sort === 'name' ? 'asc' : 'desc';
+  /** Header sort button for stacked columns that sort by more than one key. */
+  const sortBtn = (key: string, label: string) => (
+    <button type="button" className={`sow-sort${sort === key ? ' is-active' : ''}`} onClick={() => (setSort(key), setPage(1))}>
+      {label}
+      <span className="sow-sort__arrow">{sort === key ? (sortDir === 'asc' ? '▲' : '▼') : '↕'}</span>
+    </button>
+  );
+  const allCountries = (v: string[] | null | undefined) => (Array.isArray(v) && v.length ? v.join(', ') : undefined);
+
+  // stacked cells (two or three values per column) so the catalog fits the page width without horizontal scrolling
   const columns: Column<OfferListItem>[] = [
-    {
-      key: 'icon',
-      header: '',
-      render: (o) => (safeUrl(o.icon) ? <img src={safeUrl(o.icon)} alt="" width={32} height={32} loading="lazy" style={{ borderRadius: 6, objectFit: 'cover', display: 'block' }} /> : null),
-    },
     {
       key: 'name',
       header: 'Offer',
       sortKey: 'name',
-      className: 'sow-wrap',
+      className: 'sow-fill',
       render: (o) => (
-        <>
-          <strong>{o.name}</strong>
-          <div className="sow-muted sow-small">
-            #{String(o.network_offer_id)}
-            {o.category ? ` · ${o.category}` : ''}
+        <div className="sow-offer-cell">
+          {safeUrl(o.icon) ? <img src={safeUrl(o.icon)} alt="" width={32} height={32} loading="lazy" /> : <span className="sow-offer-cell__ph" />}
+          <div className="sow-stack-cell">
+            <strong className="sow-clamp" title={o.name}>
+              {o.name}
+            </strong>
+            <small className="sow-ellipsis">
+              #{String(o.network_offer_id)}
+              {o.category ? ` · ${o.category}` : ''}
+            </small>
           </div>
-        </>
+        </div>
       ),
     },
-    { key: 'net', header: 'Network', render: (o) => <Badge tone="blue">{o.network}</Badge> },
-    { key: 'adslot', header: 'Adslot', render: (o) => String(o.adslot_id) },
-    { key: 'type', header: 'Type', render: (o) => (o.conversion_type ? <Badge>{o.conversion_type}</Badge> : '—') },
-    { key: 'platforms', header: 'Platforms', render: (o) => list(o.platforms?.length ? o.platforms : o.platform ? [o.platform] : []) },
-    { key: 'countries', header: 'Countries', className: 'sow-wrap', render: (o) => list(o.countries) },
-    { key: 'payout', header: 'Payout', sortKey: 'payout_usd', align: 'right', render: (o) => money4(o.payout_usd) },
-    { key: 'reward', header: 'Reward', sortKey: 'reward_usd', align: 'right', render: (o) => money4(o.reward_usd) },
-    { key: 'epc', header: 'EPC', sortKey: 'epc', align: 'right', render: (o) => (o.epc !== null ? money4(o.epc) : '—') },
-    { key: 'status', header: 'Status', render: (o) => <StatusBadge status={o.offer_status} /> },
-    { key: 'refreshed', header: 'Last refreshed', sortKey: 'last_refreshed_at', render: (o) => dt(o.last_refreshed_at) },
+    {
+      key: 'net',
+      header: 'Network',
+      render: (o) => (
+        <div className="sow-stack-cell sow-stack-cell--start">
+          <Badge tone="blue">{o.network}</Badge>
+          <small>adslot {String(o.adslot_id)}</small>
+        </div>
+      ),
+    },
+    {
+      key: 'targeting',
+      header: 'Type / targeting',
+      render: (o) => (
+        <div className="sow-stack-cell sow-stack-cell--start sow-cap">
+          {o.conversion_type ? <Badge>{o.conversion_type}</Badge> : <span className="sow-muted">—</span>}
+          <small className="sow-ellipsis">{list(o.platforms?.length ? o.platforms : o.platform ? [o.platform] : [])}</small>
+          <small className="sow-ellipsis" title={allCountries(o.countries)}>
+            {list(o.countries)}
+          </small>
+        </div>
+      ),
+    },
+    {
+      key: 'money',
+      align: 'right',
+      header: (
+        <div className="sow-stack-cell">
+          {sortBtn('reward_usd', 'Reward')}
+          {sortBtn('payout_usd', 'Payout')}
+          {sortBtn('epc', 'EPC')}
+        </div>
+      ),
+      render: (o) => (
+        <div className="sow-stack-cell">
+          <strong>{money4(o.reward_usd)}</strong>
+          <small>{money4(o.payout_usd)} payout</small>
+          <small>{o.epc !== null ? `${money4(o.epc)} EPC` : '— EPC'}</small>
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      header: (
+        <div className="sow-stack-cell">
+          <span>Status</span>
+          {sortBtn('last_refreshed_at', 'Refreshed')}
+        </div>
+      ),
+      render: (o) => (
+        <div className="sow-stack-cell sow-stack-cell--start">
+          <StatusBadge status={o.offer_status} />
+          <small>{dt(o.last_refreshed_at)}</small>
+        </div>
+      ),
+    },
   ];
+
 
   const counts = offers.data?.status_counts || {};
   const d = detail.data;
@@ -157,12 +215,13 @@ export function OffersPage() {
       </div>
       <ErrorBox error={offers.error} onRetry={offers.reload} />
       <DataTable
+        fit
         columns={columns}
         rows={offers.data?.items || []}
         rowKey={(o) => String(o.id)}
         loading={offers.loading}
         onRowClick={(o) => setOpenId(o.id)}
-        sort={{ sort, dir: sort === 'name' ? 'asc' : 'desc' }}
+        sort={{ sort, dir: sortDir }}
         onSort={(k) => (setSort(k), setPage(1))}
         empty={offerNets.length ? 'No offers match. Pick a static_api network and refresh its catalog.' : 'No offer networks yet — add a static_api or offerwall_api network first.'}
       />

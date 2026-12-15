@@ -142,22 +142,84 @@ function Queue() {
     }
   };
 
+  // stacked cells (two values per column) so the queue fits the page width without horizontal scrolling
   const columns: Column<Payout>[] = [
-    { key: 'id', header: 'ID', render: (p) => `#${p.id}` },
-    { key: 'user', header: 'User', render: (p) => (p.user_id ? <span><Link to={`/users/${p.user_id}`}>{p.email || `#${p.user_id}`}</Link>{p.user_status && p.user_status !== 'active' && <> <StatusBadge status={p.user_status} /></>}</span> : '—') },
-    { key: 'method', header: 'Method', render: (p) => <Badge tone={p.method === 'paypal' ? 'blue' : p.method === 'crypto' ? 'purple' : 'amber'}>{p.method}</Badge> },
-    { key: 'amount', header: 'Amount', align: 'right', render: (p) => <strong>{money(p.amount_usd)}</strong> },
-    { key: 'fee', header: 'Fee', align: 'right', render: (p) => money(p.fee_usd) },
-    { key: 'dest', header: 'Destination', className: 'sow-wrap', render: (p) => (p.destination ? <code className="sow-small">{p.destination}</code> : '—') },
+    {
+      key: 'id',
+      header: 'Payout',
+      render: (p) => (
+        <div className="sow-stack-cell">
+          <span className="sow-muted">#{p.id}</span>
+          <small>{dt(p.requested_at)}</small>
+        </div>
+      ),
+    },
+    {
+      key: 'user',
+      header: 'User',
+      render: (p) =>
+        p.user_id ? (
+          <div className="sow-stack-cell sow-cap">
+            <Link to={`/users/${p.user_id}`} className="sow-ellipsis" title={p.email || undefined}>
+              {p.email || `#${p.user_id}`}
+            </Link>
+            {p.user_status && p.user_status !== 'active' ? (
+              <span>
+                <StatusBadge status={p.user_status} />
+              </span>
+            ) : (
+              <small>#{p.user_id}</small>
+            )}
+          </div>
+        ) : (
+          '—'
+        ),
+    },
+    {
+      key: 'dest',
+      header: 'Method / destination',
+      className: 'sow-fill',
+      render: (p) => {
+        const note = p.external_payout_id || p.rejection_reason || p.processor_note;
+        return (
+          <div className="sow-stack-cell">
+            <span>
+              <Badge tone={p.method === 'paypal' ? 'blue' : p.method === 'crypto' ? 'purple' : 'amber'}>{p.method}</Badge>
+            </span>
+            {p.destination ? (
+              <code className="sow-small sow-ellipsis" title={p.destination}>
+                {p.destination}
+              </code>
+            ) : (
+              <span className="sow-muted">—</span>
+            )}
+            {note && (
+              <small className="sow-clamp" title={note}>
+                {note}
+              </small>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      key: 'amount',
+      header: 'Amount / fee',
+      align: 'right',
+      render: (p) => (
+        <div className="sow-stack-cell">
+          <strong>{money(p.amount_usd)}</strong>
+          <small>{money(p.fee_usd)} fee</small>
+        </div>
+      ),
+    },
     { key: 'status', header: 'Status', render: (p) => <span title={p.rejection_reason || undefined}><StatusBadge status={p.status} /></span> },
-    { key: 'req', header: 'Requested', render: (p) => dt(p.requested_at) },
-    { key: 'ext', header: 'External id / note', className: 'sow-wrap', render: (p) => <span className="sow-small">{p.external_payout_id || p.rejection_reason || p.processor_note || '—'}</span> },
     {
       key: 'act',
       header: '',
       className: 'sow-actions-cell',
       render: (p) => (
-        <div className="sow-row sow-row--tight">
+        <div className="sow-actions-stack">
           {p.status === 'requested' && (
             <button className="sow-btn sow-btn--xs sow-btn--primary" onClick={() => approve(p)}>
               Approve
@@ -221,6 +283,7 @@ function Queue() {
       )}
       <ErrorBox error={list.error} onRetry={list.reload} />
       <DataTable
+        fit
         columns={columns}
         rows={items}
         rowKey={(p) => p.id}
