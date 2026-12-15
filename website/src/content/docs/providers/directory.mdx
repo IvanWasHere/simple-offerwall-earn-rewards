@@ -1,66 +1,104 @@
 ---
-title: Provider directory
-description: Survey and offer networks you can use with SimpleOfferwall, and how each one connects.
+title: Supported providers
+description: Every offerwall, survey wall and offer API SimpleOfferwall supports, and exactly how each one connects.
 ---
 
-import { Aside, Badge } from '@astrojs/starlight/components';
+import { Aside, Badge, Card, CardGrid } from '@astrojs/starlight/components';
 
 <Aside type="caution" title="Independent list. Verify before you sign up.">
-  SimpleOfferwall is not affiliated with any network listed here. Networks change products, names, terms and acceptance criteria often. Confirm current payout terms, supported countries, postback features and approval requirements directly with each network before integrating.
+  SimpleOfferwall is not affiliated with any network listed here. Networks change products, terms and acceptance criteria often. Confirm current payout terms, supported countries and postback features with each network before integrating.
 </Aside>
 
-**Legend:**
-- <Badge text="Built in" variant="success" /> a dedicated adapter or preset ships with the plugin.
-- <Badge text="Offerwall" variant="note" /> connect it as a hosted wall with the generic offerwall adapter ([recipe](/providers/any-offerwall/)).
-- <Badge text="Adapter" variant="caution" /> native cards need a [custom adapter](/customize/adapters/).
+<CardGrid>
+  <Card title="Native API adapters" icon="seti:json">
+    The plugin fetches offers or surveys and renders **native cards** in your portal, with targeting, stats and per-offer support tickets.
+  </Card>
+  <Card title="Offerwall presets" icon="approve-check">
+    Hosted walls with a **preset URL template, postback mapping and signature**. Enter your IDs and secret, and you're done.
+  </Card>
+  <Card title="Hosted walls" icon="list-format">
+    Any network's wall in an iframe or new tab via the **generic offerwall adapter**. Add its postback mapping in the admin.
+  </Card>
+</CardGrid>
 
-## Built-in
+In every URL below, `{external_identifier}` is your user's private ID (e.g. `sowpl-42`) and `{app_id}` is the network's *App / placement ID* setting. Words in `CAPS` are values from your own publisher dashboard.
 
-| Network | What it offers | How it connects |
-| --- | --- | --- |
-| [**ayeT-Studios**](https://www.ayetstudios.com) | Surveys (Surveywall API with profilers), offers (Offerwall API and Static API) and hosted offer and survey walls | <Badge text="Built in" variant="success" /> 4 ways: Survey API, Offerwall API, Static API, hosted walls. Postback map, IP whitelist and callback template are preset. [Guide](/providers/ayet-studios/) |
-| [**TimeWall**](https://timewall.io) | Hosted offerwall with tasks, surveys and offers | <Badge text="Built in" variant="success" /> Offerwall preset (`timewall`) |
-| **PrimeEarn** | Hosted offerwall, and a Rewarded Offers API with per-user offers | <Badge text="Built in" variant="success" /> Offerwall preset (`primeearn`) and **Offers API adapter** (`primeearn_offers`): native offer cards, fresh per-user click links, preset postback map and IPs |
+## Native API adapters
 
-## Offerwalls
+| Provider | Adapter | Content | What you configure | Postbacks |
+| --- | --- | --- | --- | --- |
+| [**ayeT-Studios** Surveywall API](https://www.ayetstudios.com) | `ayetstudios` | Surveys, live per user, with profiler questions | Adslot ID, profiling hash | <Badge text="Preset" variant="success" /> map, IP whitelist (auto-refreshed), callback template |
+| **ayeT-Studios** Offerwall API | `ayetstudios_offerwall` | Offers per user, incl. multi-step (CPE) | Adslot ID, sorting, CPE / mobile toggles | <Badge text="Preset" variant="success" /> |
+| **ayeT-Studios** Static API | `ayetstudios_static` | Full offer catalog, **you** target by country, device, OS, cap | Adslot ID, Static API key, pre-filters | <Badge text="Preset" variant="success" /> |
+| [**PrimeEarn** Offers API](https://docs.primeearn.com/offers/api) | `primeearn_offers` | Offers per user; a fresh personalised click link per user | App token, app hash, security salt, platform | <Badge text="Preset" variant="success" /> map with completed / in-progress / pending / reversal handling, IP whitelist |
 
-Broad walls with app installs, game milestones (CPE), sign-ups, trials and often surveys. All of them can be added today as a hosted wall: a URL template with `{external_identifier}`, plus a postback mapping.
+See the [ayeT-Studios guide](/providers/ayet-studios/) for a full walkthrough.
 
-| Network | Notes | How it connects |
-| --- | --- | --- |
-| [**Torox**](https://torox.io) (formerly OfferToro) | Long-running offerwall: web wall, mobile SDKs and an API. Rebranded from OfferToro | <Badge text="Offerwall" variant="note" /> |
-| [**AdGem**](https://adgem.com) | Offerwall with web (link or iframe), native SDKs, a Unity plugin and an offer API | <Badge text="Offerwall" variant="note" /> · API via <Badge text="Adapter" variant="caution" /> |
-| [**Lootably**](https://lootably.com) | Rewarded-advertising offerwall popular with GPT sites | <Badge text="Offerwall" variant="note" /> |
-| [**RevU**](https://revenueuniverse.com) (Revenue Universe) | Veteran offerwall used across many reward sites | <Badge text="Offerwall" variant="note" /> |
-| [**AdGate Media**](https://adgatemedia.com) | Offerwall and content-locking network with web walls | <Badge text="Offerwall" variant="note" /> |
-| [**Wannads**](https://wannads.com) | Offerwall with offers and surveys | <Badge text="Offerwall" variant="note" /> |
-| [**MyChips**](https://mychips.io) | Mobile-focused offerwall for apps and games | <Badge text="Offerwall" variant="note" /> |
-| [**KiwiWall**](https://kiwiwall.com) | Offerwall-first platform with custom gamification | <Badge text="Offerwall" variant="note" /> |
-| [**PubScale**](https://pubscale.com) | Offerwall product with an API, used by GPT and app publishers | <Badge text="Offerwall" variant="note" /> · API via <Badge text="Adapter" variant="caution" /> |
-| **Notik** | Offerwall commonly found on GPT sites | <Badge text="Offerwall" variant="note" /> |
-| **Monlix** | Offerwall commonly found on GPT sites | <Badge text="Offerwall" variant="note" /> |
-| **Revlab** | Offerwall commonly found on GPT sites | <Badge text="Offerwall" variant="note" /> |
+## Offerwall presets
 
-## Survey routers
+| Provider | Adapter | Default wall URL | Postbacks |
+| --- | --- | --- | --- |
+| [**TimeWall**](https://timewall.io) | `timewall` | `https://timewall.io/users/login?oid={app_id}&uid={external_identifier}` | <Badge text="Preset" variant="success" /> map, chargebacks, HMAC-SHA256 signature |
+| **PrimeEarn** (hosted wall) | `primeearn` | `https://primeearn.com/offerwall?app={app_id}&uuid={external_identifier}` | <Badge text="Preset" variant="success" /> map, chargebacks, HMAC-SHA256 signature |
 
-These aggregate many research panels and route users to matching surveys. Most offer a **hosted survey wall**, which you can add today as an offerwall with the category set to *Surveys*. Their APIs or SDKs can power native survey cards through a custom adapter.
+You can override the URL template in the network's settings.
 
-| Network | Notes | How it connects |
-| --- | --- | --- |
-| [**BitLabs**](https://bitlabs.ai) | Survey aggregation across major providers. Pitched for reward apps, with configurable conversion rate and design | <Badge text="Offerwall" variant="note" /> · native via <Badge text="Adapter" variant="caution" /> |
-| [**CPX Research**](https://cpx-research.com) | Large survey inventory, widely used on GPT sites | <Badge text="Offerwall" variant="note" /> · native via <Badge text="Adapter" variant="caution" /> |
-| [**TheoremReach**](https://theoremreach.com) | Router with documented S2S reward callbacks, dynamic or fixed payout models and a Surveys API | <Badge text="Offerwall" variant="note" /> · native via <Badge text="Adapter" variant="caution" /> |
-| [**inBrain**](https://inbrain.ai) | Curated surveys via SDK, a survey wall link for web, and a monetization API | <Badge text="Offerwall" variant="note" /> · native via <Badge text="Adapter" variant="caution" /> |
-| [**Pollfish**](https://pollfish.com) | Rewarded surveys built for mobile apps. S2S callbacks must be enabled explicitly | SDK-first; web via <Badge text="Adapter" variant="caution" /> |
+## Hosted walls: ready to connect
 
-## SDK-first ad networks
+These connect through the **generic offerwall adapter**. Add the network as *Offerwall (iframe)* or *Offerwall (link)*, paste the URL template, then set up its [postback mapping](/providers/any-offerwall/) from the network's postback docs.
 
-Their offerwalls are built mainly for **native mobile apps** and use SDKs. They fit a web portal only if they also offer a web wall or an S2S-capable API.
+### Offerwalls
 
-| Network | Notes |
+| Provider | Wall URL template |
 | --- | --- |
-| [**Tapjoy**](https://tapjoy.com) | Long-standing mobile offerwall, focused on games and apps |
-| Mediation-platform offerwalls | Offered inside app-monetization stacks. Check whether a web or S2S option exists |
+| **ayeT-Studios** Offerwall (hosted) | `https://offerwall.ayet.io/offers?adSlot=ADSLOT_ID&externalIdentifier={external_identifier}` |
+| **PrimeEarn** Offers wall | `https://monetize.primeearn.com/offers?app={app_id}&uuid={external_identifier}` |
+| [**Torox**](https://torox.io) (formerly OfferToro) | Use the wall URL from your Torox dashboard and put `{external_identifier}` in the user-ID position |
+| [**Lootably**](https://lootably.com) | `https://wall.lootably.com/?placementID=PLACEMENT_ID&sid={external_identifier}` |
+| [**RevU**](https://revenueuniverse.com) (Revenue Universe) | `https://publishers.revenueuniverse.com/wallresp/WALL_ID/offers?uid={external_identifier}` |
+| [**AdGate Rewards**](https://adgatemedia.com) | `https://wall.adgaterewards.com/WALL_CODE/{external_identifier}` |
+| **Adscend Media** (asmwall) | `https://asmwall.com/adwall/publisher/PUBLISHER_ID/profile/PROFILE_ID?subid1={external_identifier}` |
+| **AdToWall** | `https://adtowall.com/APP_ID/{external_identifier}` |
+
+### Survey walls
+
+| Provider | Wall URL template |
+| --- | --- |
+| **ayeT-Studios** Surveywall (hosted) | `https://surveys.ayet.io/?adSlot=ADSLOT_ID&external_identifier={external_identifier}` |
+| [**CPX Research**](https://cpx-research.com) | `https://offers.cpx-research.com/index.php?app_id={app_id}&ext_user_id={external_identifier}` |
+| [**BitLabs**](https://bitlabs.ai) | `https://web.bitlabs.ai/?uid={external_identifier}&token=APP_TOKEN` |
+| **GrabCherries** | `https://grabcherries.com/wall?panelist_id={external_identifier}&supplier=SUPPLIER_CODE` |
+| **PrimeEarn** Surveys wall | `https://monetize.primeearn.com/?app={app_id}&uuid={external_identifier}` |
+
+<Aside type="tip" title="One network, several placements">
+  Add a network more than once, e.g. two BitLabs placements with different tokens, or PrimeEarn as both an offers wall and a surveys wall. Each gets its own postback URL, logo, reward share and stats.
+</Aside>
+
+## Other networks you can connect
+
+These offer hosted walls and postbacks too, so they work with the generic adapter. Their URL formats haven't been verified here yet.
+
+| Network | Type | Notes |
+| --- | --- | --- |
+| [**AdGem**](https://adgem.com) | Offerwall | Web wall (link or iframe), SDKs and an offer API |
+| [**Wannads**](https://wannads.com) | Offerwall & surveys | Web wall |
+| [**MyChips**](https://mychips.io) | Offerwall | Mobile-focused |
+| [**KiwiWall**](https://kiwiwall.com) | Offerwall | Offerwall-first platform with gamification |
+| [**PubScale**](https://pubscale.com) | Offerwall | Web wall and API |
+| **Notik** · **Monlix** · **Revlab** | Offerwall | Commonly used on GPT sites |
+| [**TheoremReach**](https://theoremreach.com) | Surveys | Survey wall, S2S reward callbacks |
+| [**inBrain**](https://inbrain.ai) | Surveys | Survey wall link for web, SDKs, API |
+| [**Pollfish**](https://pollfish.com) | Surveys | SDK-first; S2S callbacks must be enabled |
+| [**Tapjoy**](https://tapjoy.com) | Offerwall | SDK-first (mobile apps) |
+
+## Native adapters on the roadmap
+
+| Provider | Status |
+| --- | --- |
+| **Torox** Offers API | Waiting for Torox's publisher API documentation. Use the hosted wall meanwhile |
+| **RevU** Offers API | Waiting for Revenue Universe's publisher API documentation. Use the hosted wall meanwhile |
+
+Need another network natively? [Write an adapter](/customize/adapters/): it's one PHP class.
 
 ## Getting approved
 
@@ -70,7 +108,3 @@ Networks review publisher sites before activating them. Have these ready:
 - a privacy policy and terms of service that mention third-party offers and surveys;
 - a short description of your traffic: countries, desktop vs mobile, acquisition channels;
 - your postback URL from SimpleOfferwall (*Networks → Postback*).
-
-<Aside type="tip">
-  Know a network that should be here, or built an adapter for one? Add it to this page. It lives in `website/src/content/docs/providers/directory.mdx`.
-</Aside>

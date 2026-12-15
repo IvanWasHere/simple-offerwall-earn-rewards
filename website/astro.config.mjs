@@ -55,7 +55,7 @@ export default defineConfig({
           label: 'Providers',
           items: [
             { label: 'Choosing providers', slug: 'providers/overview' },
-            { label: 'Provider directory', slug: 'providers/directory' },
+            { label: 'Supported providers', slug: 'providers/directory' },
             { label: 'ayeT-Studios', slug: 'providers/ayet-studios' },
             { label: 'Adding any offerwall', slug: 'providers/any-offerwall' },
           ],

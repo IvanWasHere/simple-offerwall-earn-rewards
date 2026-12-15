@@ -201,3 +201,30 @@ table {
 .sl-markdown-content .sow-kicker {
   margin-top: 3rem;
 }
+
+/* landing: supported providers */
+.sl-markdown-content .sow-providers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 0.75rem;
+  margin: 1.5rem 0 1rem;
+}
+.sl-markdown-content .sow-providers > div {
+  margin-top: 0;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: var(--sow-radius);
+  padding: 1rem 1.15rem;
+}
+.sow-providers b {
+  display: block;
+  margin-bottom: 0.35rem;
+  background: var(--sow-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.sow-providers span {
+  color: var(--sl-color-gray-2);
+  font-size: var(--sl-text-sm);
+  line-height: 1.7;
+}
