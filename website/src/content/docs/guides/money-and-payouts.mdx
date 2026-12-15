@@ -1,0 +1,57 @@
+---
+title: Coins, rewards & payouts
+description: How payouts from networks become coins, when users can spend them, and how withdrawals work.
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+## Coins
+
+The ledger is kept in **USD**. Users see **coins**, at a display rate you choose: *1 USD = N coins* (default **100**). Coin names (singular and plural) are configurable too. Pick the rate before launch: changing it later changes how every existing balance looks.
+
+## How much the user gets
+
+<Tabs>
+  <TabItem label="Share mode (default)">
+    ```text
+    user reward (USD) = payout_usd × reward share %
+    ```
+
+    The global reward share defaults to **70%**, and each network can override it. Your margin is the rest. Example: the network pays $2.00 and the share is 70%, so the user gets $1.40 = 140 coins.
+  </TabItem>
+  <TabItem label="Currency mode (ayeT-Studios)">
+    The plugin credits exactly the coins the network reports (`currency_amount`). Set the network's ad-slot currency to match your coin rate. This mode is useful when you manage the rate and margin in the network's dashboard.
+  </TabItem>
+</Tabs>
+
+## Holds: pending vs confirmed
+
+| Callback type | Status | Default hold |
+| --- | --- | --- |
+| `conversion`, surveys | `confirmed`: spendable immediately | none |
+| `installation`, `optional`, `iap`, `iaa` | `pending` | 7 days each (configurable per type) |
+| Anything a fraud rule flags `review` | `held` | until an admin approves |
+
+An hourly job promotes `pending` credits to the balance once their hold has passed. Admins can approve a pending or held transaction early, or reverse it.
+
+<Aside>
+  Holds protect you against chargebacks: networks often reverse app-install and in-app-purchase conversions days later. If a chargeback arrives during the hold, the pending amount is removed and the user's spendable balance never goes negative.
+</Aside>
+
+## Payout methods
+
+| Method | How it is paid | Defaults |
+| --- | --- | --- |
+| **PayPal** | Mass-payout CSV export, or the PayPal Payouts API (client ID and secret, sandbox switch) | min $5, max $250, no fee |
+| **Gift cards** | Codes imported from CSV, stored encrypted, reserved atomically when the user requests, revealed after approval | min $5, max $100, no fee |
+| **Crypto** | Manual: the admin sends the coins and pastes the transaction hash. Currencies are configurable (USDT TRC-20, BTC, ETH by default) | min $10, max $250, 2% fee |
+
+More methods can be registered with the `simpleofferwall_payout_methods` filter.
+
+## The withdrawal flow
+
+1. The user picks a method and amount. **Amount + fee** is deducted immediately and held in escrow.
+2. Checks: method limits, **one request per 24 hours**, **minimum account age** (default 7 days) and the `payout` fraud rules.
+3. The admin **approves** it (gift cards: the code is revealed to the user), then **marks it paid**, adding a reference. Or the admin **rejects** it with a reason, and the escrowed amount is refunded.
+
+<figure class="shot"><img src="/screenshots/admin-payouts.jpg" alt="Payout queue" /></figure>

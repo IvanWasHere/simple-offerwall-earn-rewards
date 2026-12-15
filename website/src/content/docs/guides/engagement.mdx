@@ -1,0 +1,55 @@
+---
+title: Engagement & gamification
+description: Levels, daily bonus, quests, bonus codes, referrals and leaderboards.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+All engagement amounts are configured **in coins** under *Settings → Rewards & engagement*.
+
+<div class="shots">
+  <figure class="shot"><img src="/screenshots/portal-rewards.jpg" alt="Daily bonus" loading="lazy" /><figcaption>Daily streak bonus</figcaption></figure>
+  <figure class="shot"><img src="/screenshots/admin-settings-rewards.jpg" alt="Engagement settings" loading="lazy" /><figcaption>Rewards & engagement settings</figcaption></figure>
+</div>
+
+## Levels & XP
+
+Users earn **1 XP per coin earned**. Level *n* needs `base × n²` XP (default base 100). The level appears on the profile and drives the daily-bonus base amount.
+
+## Daily bonus
+
+- Claimable once a day. The **multiplier grows with the streak**: ×1, ×1.2, ×1.4, ×1.6, ×1.8, ×2, then ×2.5 from day 7 for as long as the streak lasts.
+- The **base amount rises with level** (default 10 coins at level 0, up to 100 coins at level 100).
+- Users must have earned at least **1,000 coins in the last 30 days** to unlock it, so the bonus rewards active users rather than farmers.
+
+## Quests
+
+Daily and weekly goals, each claimable once per period. Goal types:
+
+- earn *N* coins
+- complete *N* surveys
+- complete *N* offers
+- earn on *N* different walls
+- earn *N* on a specific network
+
+The defaults are 3 daily quests (25 coins each) and 3 weekly quests (100 coins each).
+
+## Bonus codes
+
+Create codes in *Admin → Rewards* with a reward, maximum uses, expiry and a minimum-lifetime-earnings gate. Each user can redeem a code once. Redemption is rate-limited.
+
+## Referrals
+
+Every user has an editable referral link (`/surveys/r/<code>`) with a QR code. The **referrer earns a % of the friend's earnings** (default 10%), and the friend gets a **welcome bonus** (default 100 coins). Commissions are clawed back on chargebacks.
+
+## Leaderboards
+
+Separate boards for **surveys** and **offers**, **daily** and **monthly** (top 25 by default). Users can hide their name with a private profile. Optional **prizes** (off by default) are paid automatically by an hourly job when a period ends. The defaults range from 250 coins down to 2 coins daily, and from 2,500 down to 20 monthly.
+
+## Live feed & chat
+
+A live feed of recent earnings (names follow the privacy setting) and a moderated community chat. The chat has eligibility thresholds, rate limits, link blocking and a profanity list.
+
+<Aside type="tip">
+  Daily bonus, quests and leaderboards bring users back every day. Tune them so the bonuses stay a small fraction of what users actually earn from networks.
+</Aside>

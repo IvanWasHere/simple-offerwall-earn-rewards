@@ -1,0 +1,85 @@
+---
+title: Networks & adapters
+description: The four network types, built-in adapters, and how to add and manage networks.
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+A **network** is one connection to a provider: its credentials, display settings, postback URL and reward share. You can add as many as you like, including several for the same provider (for example one per ad slot).
+
+## Network types
+
+<Tabs>
+  <TabItem label="Survey API">
+    **`survey_api`**: surveys are fetched **live for each user** from the provider's API and shown as native survey cards. Users answer **profiler questions** once to qualify for more surveys. Nothing is stored server-side; the browser caches the list for 15 minutes.
+
+    *Built-in:* ayeT-Studios Surveywall (`ayetstudios`).
+  </TabItem>
+  <TabItem label="Offerwall API">
+    **`offerwall_api`**: offers are requested **per user** (the provider does the targeting) and shown as native offer cards. Offers are saved as campaigns, so stats, tickets and the admin Offers page can reference them.
+
+    *Built-in:* ayeT-Studios Offerwall API (`ayetstudios_offerwall`).
+  </TabItem>
+  <TabItem label="Static API">
+    **`static_api`**: the full offer **catalog is downloaded on a schedule** (default every 10 minutes, minimum 5). **You** target each offer by country, device, OS, browser and daily cap. Expired offers are ended automatically.
+
+    *Built-in:* ayeT-Studios Static API (`ayetstudios_static`).
+  </TabItem>
+  <TabItem label="Offerwall (iframe / link)">
+    **`iframe` / `redirect`**: the provider **hosts** the wall. Users see a tile; it opens in an iframe (sandboxed, configurable flags) or a new tab. No adapter is needed: you set a URL template and a postback mapping. **This works with almost any offerwall.**
+
+    *Built-in presets:* TimeWall (`timewall`), PrimeEarn (`primeearn`), and generic (`generic_offerwall`).
+  </TabItem>
+</Tabs>
+
+## Adapters
+
+An **adapter** knows one provider API's request parameters and response format, so its data is parsed correctly. When you add an **API** network you pick its adapter. Offerwalls use the generic offerwall adapter.
+
+| Adapter | Type | Notes |
+| --- | --- | --- |
+| `ayetstudios` | Survey API | Surveywall, profiler questions, signed survey opens |
+| `ayetstudios_offerwall` | Offerwall API | Per-user offers incl. CPE tasks |
+| `ayetstudios_static` | Static API | Scheduled catalog, local targeting |
+| `generic_offerwall` | Offerwall | Any wall: URL template, App / placement ID, postback secret, open mode, sandbox flags |
+| `timewall` | Offerwall | Preset for TimeWall |
+| `primeearn` | Offerwall | Preset for PrimeEarn |
+
+Need an API provider that isn't listed? [Write an adapter](/customize/adapters/): it's one PHP class.
+
+## URL template placeholders (offerwalls)
+
+| Placeholder | Replaced with |
+| --- | --- |
+| `{external_identifier}` | The user's external ID, e.g. `sowpl-42`. **Use this as the network's user ID.** |
+| `{user_id}` | The numeric internal user ID |
+| `{app_id}` | The *App ID* credential of the network, if set |
+
+```text
+https://example-wall.com/offers?placement=ABC123&user={external_identifier}
+```
+
+## Portal display
+
+Each network has display settings on its *Settings* tab:
+
+- **Title**: the name on the wall tile and throughout the admin.
+- **Logo**: pick or upload one in the WordPress media library, or paste a URL.
+- **Bonus %**: a badge such as "+20%" (display only; use the reward share to actually pay more).
+- **Hot**: puts the wall in the "Hot walls" row.
+- **Category**: Offers or Surveys.
+- **Sort order**: tile order.
+
+## Reward share
+
+`user reward = network payout (USD) × reward share %`. The global default is **70%** (*Settings → General*), and each network can override it. For ayeT-Studios you can also choose **currency mode**, which credits exactly the coins ayeT reports. See [Coins, rewards & payouts](/guides/money-and-payouts/).
+
+## Enable, archive, delete
+
+- **Disabled** networks are hidden from users, and their postback URL answers `410 Gone`.
+- Networks with transactions can only be **archived**: hidden and disabled, with their offers hidden and their history kept.
+- Networks without transactions can be deleted.
+
+<Aside type="caution">
+  **Regenerate hash** changes the postback URL immediately, and the old URL starts answering `410`. Update the URL in the network's dashboard straight away, or conversions are lost.
+</Aside>

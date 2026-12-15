@@ -1,0 +1,69 @@
+---
+title: User portal
+description: What your users see and can do on the portal, page by page.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+The portal is a React single-page app served on the user endpoint (`/surveys` by default). It is mobile-friendly and uses bearer session tokens stored in `sessionStorage`, with an optional "remember me". You can replace its look entirely with a [dashboard theme](/customize/themes/).
+
+## Landing & sign-up
+
+Visitors see what the site offers. Content previews are blurred until they sign up. Sign-up collects email, an optional display name and a password, plus a device fingerprint for fraud checks. Referral links (`/surveys/r/<code>`) pre-fill the referral.
+
+<div class="shots">
+  <figure class="shot"><img src="/screenshots/portal-landing.jpg" alt="Landing page" loading="lazy" /><figcaption>Landing page</figcaption></figure>
+  <figure class="shot"><img src="/screenshots/portal-signup.jpg" alt="Sign-up dialog" loading="lazy" /><figcaption>Sign-up dialog</figcaption></figure>
+</div>
+
+## Earn
+
+The hub: featured offers, hot walls and top surveys. Wall tiles show the network logo, a bonus badge and a "hot" flag, all set per network in the admin.
+
+<figure class="shot"><img src="/screenshots/portal-earn.jpg" alt="Earn page" loading="lazy" /></figure>
+
+## Surveys
+
+Surveys are fetched live for the signed-in user and sorted by recommendation, reward, length or conversion rate. Each card shows the reward, the estimated length (LOI), the category, the rating and how many qualification questions are missing. A banner invites users to complete their **survey profile** (profiler questions), which unlocks better-paying surveys.
+
+<figure class="shot"><img src="/screenshots/portal-surveys.jpg" alt="Surveys page" loading="lazy" /></figure>
+
+## Offers
+
+Featured offers and the full catalog, with sorting and a device filter. Opening an offer shows its description, requirements and reward before the user starts.
+
+<figure class="shot"><img src="/screenshots/portal-offers.jpg" alt="Offers page" loading="lazy" /></figure>
+
+## Withdraw
+
+The payout methods (PayPal, crypto, gift cards) with minimums, the gift-card catalog with stock, and the user's withdrawal history. The amount plus any fee is deducted when the request is made.
+
+<figure class="shot"><img src="/screenshots/portal-withdraw.jpg" alt="Withdraw page" loading="lazy" /></figure>
+
+## Rewards, leaderboard, profile
+
+- **Rewards**: daily streak bonus, daily and weekly quests, bonus code, referral link.
+- **Leaderboard**: surveys or offers, daily or monthly, with optional prizes.
+- **Profile**: level and XP, stats, earnings chart, preferences, display name, privacy, country, referral link with a QR code, and account deletion.
+
+<div class="shots">
+  <figure class="shot"><img src="/screenshots/portal-rewards.jpg" alt="Rewards page" loading="lazy" /><figcaption>Daily bonus</figcaption></figure>
+  <figure class="shot"><img src="/screenshots/portal-rewards-quests.jpg" alt="Quests" loading="lazy" /><figcaption>Quests, bonus code, referrals</figcaption></figure>
+  <figure class="shot"><img src="/screenshots/portal-profile.jpg" alt="Profile" loading="lazy" /><figcaption>Profile</figcaption></figure>
+  <figure class="shot"><img src="/screenshots/portal-leaderboard.jpg" alt="Leaderboard" loading="lazy" /><figcaption>Leaderboard</figcaption></figure>
+</div>
+
+## Support, FAQ & chat
+
+- **Support**: users open tickets (missing reward, payout, account, other) and can link the transaction in question. Admins reply and can grant the reward directly from the ticket.
+- **FAQ**: built-in answers to common questions.
+- **Community chat**: a shoutbox drawer with eligibility rules (minimum account age and earnings), rate limits, link blocking and a profanity filter.
+
+<div class="shots">
+  <figure class="shot"><img src="/screenshots/portal-support.jpg" alt="Support" loading="lazy" /><figcaption>Support tickets</figcaption></figure>
+  <figure class="shot"><img src="/screenshots/portal-chat.jpg" alt="Chat drawer" loading="lazy" /><figcaption>Community chat</figcaption></figure>
+</div>
+
+<Aside type="tip">
+  Every portal screen uses the public [REST API](/reference/rest-api/), so a custom theme can rebuild any of them.
+</Aside>

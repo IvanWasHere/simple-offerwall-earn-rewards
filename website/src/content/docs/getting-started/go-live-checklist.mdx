@@ -1,0 +1,40 @@
+---
+title: Go-live checklist
+description: Everything to verify before you open the portal to real users.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+## Security
+
+- [ ] `SOW_ENCRYPTION_KEY` is defined in `wp-config.php`, and the banner in the admin is gone.
+- [ ] The default accounts (`admin@example.com`, `user1@…`, `user2@…`) have new passwords or are deleted.
+- [ ] The site runs on HTTPS.
+- [ ] **Trusted proxy header** is set only if you are behind Cloudflare or a load balancer.
+- [ ] reCAPTCHA v3 keys are set (*Settings → Integrations*). VPN sign-ups need a passing score.
+
+## Money
+
+- [ ] **Coin rate** (*1 USD = N coins*) and coin names are final. Change them before users accumulate balances.
+- [ ] **Reward share** is set globally, and per network where it should differ.
+- [ ] **External identifier prefix** is final. It is locked once the first transaction exists.
+- [ ] Hold periods per callback type match your chargeback exposure (default 7 days).
+- [ ] Payout methods, fees, minimums and maximums are configured. Gift-card stock is imported if you offer gift cards.
+- [ ] The minimum account age for payouts suits you (default 7 days).
+
+## Networks
+
+- [ ] Every network's postback URL is pasted into its dashboard, and a real or test conversion went through.
+- [ ] IP whitelists and/or signatures are on for every network. The plugin rejects unsigned postbacks without a whitelist.
+- [ ] Logos, titles, bonus badges and sort order look right on the Earn page.
+
+## Operations
+
+- [ ] A system cron (or reliable WP-Cron traffic) runs the scheduled jobs.
+- [ ] The admin e-mail under *Settings → Integrations* receives notifications.
+- [ ] You have read the seeded fraud rules and adjusted the country lists and thresholds.
+- [ ] Database backups include the `wp_sow_*` tables.
+
+<Aside type="tip">
+  Run one real end-to-end cycle before launch: sign up, complete an offer, receive the postback, wait out or approve the hold, request a payout, approve it and mark it paid.
+</Aside>

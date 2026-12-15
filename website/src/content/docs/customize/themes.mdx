@@ -1,0 +1,49 @@
+---
+title: Dashboard themes
+description: Switch the user dashboard's look by choosing a theme. Three ship ready to use.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+The user dashboard is a single-page app, and **which app** is served is decided by the active **dashboard theme**. Any WordPress theme can be one: the plugin **detects compatible themes** in `wp-content/themes` and lists them in *Admin → Settings → Themes*.
+
+<Aside>
+  A dashboard theme does **not** need to be your site's active WordPress theme. Your blog keeps its own theme. SimpleOfferwall serves the dashboard theme only on the user endpoint.
+</Aside>
+
+## Included themes
+
+<div class="shots">
+  <figure class="shot"><img src="/screenshots/theme-default.png" alt="Default theme" loading="lazy" /><figcaption><b>Default</b>: light, blue accents, the full-featured built-in portal</figcaption></figure>
+  <figure class="shot"><img src="/screenshots/theme-arcade.png" alt="SOW Arcade theme" loading="lazy" /><figcaption><b>SOW Arcade</b>: dark neon gaming style: sidebar, XP bar, live ticker</figcaption></figure>
+  <figure class="shot"><img src="/screenshots/theme-ledger.png" alt="SOW Ledger theme" loading="lazy" /><figcaption><b>SOW Ledger</b>: paper-white bank statement style: one column, serif type</figcaption></figure>
+</div>
+
+| Theme | Where it lives | Slug |
+| --- | --- | --- |
+| Default | inside the plugin | `default` |
+| SOW Arcade | `wp-content/themes/sow-arcade` | `wp:sow-arcade` |
+| SOW Ledger | `wp-content/themes/sow-ledger` | `wp:sow-ledger` |
+
+## Switching themes
+
+<Steps>
+
+1. Copy the theme folder into `wp-content/themes/`, including its built `build/` folder.
+2. Open *Admin → Settings → Themes*. Compatible themes show a **WordPress theme** badge, their version and author.
+3. Click **Activate**. The user endpoint serves the new theme right away. Users stay logged in, because themes share the same session token.
+
+</Steps>
+
+## How detection works
+
+A WordPress theme is listed as a dashboard theme when:
+
+1. its `style.css` header contains `SimpleOfferwall Theme: 1` (the **theme contract** version), and
+2. its folder contains a `simpleofferwall.php` template.
+
+Themes that declare the header but can't be used appear under **Not compatible**, with the reason: a missing template, or a contract newer than your plugin. They can't be activated. If the active theme disappears, the dashboard falls back to the default theme.
+
+<figure class="shot"><img src="/screenshots/wpadmin-settings.jpg" alt="Settings with the Themes tab" /></figure>
+
+Ready to build your own? See [Building a theme](/customize/building-a-theme/).

@@ -1,0 +1,54 @@
+---
+title: Development
+description: Build, test and extend the plugin.
+---
+
+## Build & test
+
+```bash
+composer install                       # PHP dependencies (WP Bones, Defuse, PHPUnit)
+vendor/bin/phpunit                     # unit tests
+
+cd resources/react/user  && npm install && npm run build    # → assets/dist/user
+cd resources/react/admin && npm install && npm run build    # → assets/dist/admin
+npx vitest run                         # portal tests (in resources/react/user)
+
+# integration smoke test against a running dev site, from the WordPress root:
+wp eval-file wp-content/plugins/<plugin-folder>/tests/integration-smoke.php
+```
+
+## Code layout
+
+```text
+simple-offerwall.php          plugin header / bootstrap (WP Bones)
+api/simpleofferwall/v1/       REST routes
+database/migrations/          schema + seeds (never edit released migrations)
+plugin/
+  API/        REST controllers (portal, admin, postback)
+  Services/   business logic (Auth, Survey, Offer, Postback, Payout, Fraud, Rewards, Stats, Theme, …)
+  Network/    adapters, parsers, DTOs
+  Payout/     payout methods
+  Models/     wp_sow_* table models
+  Providers/  WordPress hooks: rewrites, cron, admin
+  Support/    settings, crypto, device detection, IP reputation, …
+resources/react/user|admin    React apps (Vite)
+assets/dist                   built apps
+assets/themes/default         default dashboard theme template
+website/                      this documentation site (Astro + Starlight)
+tests/                        PHPUnit + integration smoke test
+```
+
+## Database changes
+
+Schema changes are WP Bones migrations in `database/migrations/`. They run on activation and whenever the version changes, so bump `Version` in `simple-offerwall.php`.
+
+## This website
+
+```bash
+cd website
+npm install
+npm run dev       # http://localhost:4321
+npm run build     # static site → website/dist
+```
+
+Pages are MDX files in `website/src/content/docs/`. The sidebar is configured in `website/astro.config.mjs`.

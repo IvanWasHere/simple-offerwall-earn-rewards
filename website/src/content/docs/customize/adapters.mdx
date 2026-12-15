@@ -1,0 +1,92 @@
+---
+title: Custom network adapters
+description: Add native support for a survey or offer API by writing one PHP class.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+
+Hosted offerwalls need no code. To show a provider's surveys or offers as **native cards**, write an **adapter**: a PHP class that knows the provider's request parameters and JSON format.
+
+## The contract
+
+Extend `SimpleOfferwall\Network\AbstractAdapter`. It implements most of `NetworkAdapterInterface`, including signature verification, whitelists and credentials. Override what your provider needs:
+
+| Method | Implement when |
+| --- | --- |
+| `getNetworkCode()`, `getDisplayName()` | Always |
+| `getIntegrationMode()` | Always: `survey_api`, `offerwall_api` or `static_api` |
+| `getAdminSettingsSchema()` | Always: the fields shown on the network's *Settings* tab |
+| `getSurveyList(SurveyRequest)` | Survey APIs: return a `SurveyListResponse` |
+| `getProfileQuestions()`, `validateProfileHash()` | Survey APIs with profilers |
+| `getOfferList($user, OfferListRequest)` | Offerwall APIs (per-user offers) |
+| `fetchOfferCatalog()`, `getCatalogRefreshIntervalSec()` | Static catalog APIs |
+| `getOfferParser()` | Return a parser that turns raw offers into `OfferRow`s |
+| `getDefaultPostbackMap()` | So new networks start with a working mapping |
+| `getDefaultWhitelistIps()`, `refreshWhitelistIps()` | If the provider publishes postback IPs |
+| `getSamplePostback()` | Pre-fills the *Test postback* tab |
+
+## Example skeleton
+
+```php title="my-plugin/src/AcmeSurveysAdapter.php"
+<?php
+use SimpleOfferwall\Network\AbstractAdapter;
+use SimpleOfferwall\Network\Dto\SurveyRequest;
+use SimpleOfferwall\Network\Dto\SurveyListResponse;
+
+class AcmeSurveysAdapter extends AbstractAdapter
+{
+  public function getNetworkCode(): string { return 'acme_surveys'; }
+  public function getDisplayName(): string { return 'Acme Surveys'; }
+  public function getIntegrationMode(): string { return 'survey_api'; }
+
+  public function getAdminSettingsSchema(): array
+  {
+    return [
+      self::field('api_key', 'API key', 'secret', true),
+      self::field('secret', 'Postback secret', 'secret', true),
+      self::field('min_payout', 'Minimum payout', 'number', false, 'extra'),
+    ];
+  }
+
+  public function getSurveyList(SurveyRequest $req): SurveyListResponse
+  {
+    // call the provider with $this->credential('api_key'), map its JSON to the DTO
+  }
+
+  public function getDefaultPostbackMap(): ?array
+  {
+    return [
+      'transport' => 'get_query',
+      'fields' => [
+        'network_transaction_id' => 'tid',
+        'external_identifier' => 'uid',
+        'payout_usd' => ['param' => 'revenue', 'cast' => 'float'],
+      ],
+      'chargeback' => ['mode' => 'value_map', 'field' => 'status', 'value_map' => ['1' => false, '2' => true]],
+      'signature' => ['type' => 'param_hash', 'param' => 'hash', 'algorithm' => 'hmac_sha256', 'secret_ref' => 'secret'],
+      'ack' => ['status' => 200, 'body' => '1'],
+    ];
+  }
+}
+```
+
+## Register it
+
+```php title="my-plugin/my-plugin.php"
+add_filter('simpleofferwall_networks', function (array $adapters) {
+  $adapters['acme_surveys'] = AcmeSurveysAdapter::class;
+  return $adapters;
+});
+```
+
+<Steps>
+
+1. Put the adapter and the filter in a small companion plugin, so plugin updates don't overwrite them.
+2. In the admin, go to *Networks → + Add network*, pick the matching type, and choose your adapter.
+3. Fill in the credentials, copy the postback URL to the provider, test, and enable the network.
+
+</Steps>
+
+<Aside type="tip">
+  Look at `plugin/Network/AyetstudiosAdapter.php` and its parsers for a complete real-world example: profilers, signed survey opens and a whitelist refresh.
+</Aside>

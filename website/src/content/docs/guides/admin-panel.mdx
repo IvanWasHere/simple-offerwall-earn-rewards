@@ -1,0 +1,51 @@
+---
+title: Admin panel
+description: A tour of the admin panel at /survey/admin.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+The admin panel lives at **`/survey/admin`** and uses **plugin admin accounts** (users with role `admin`), independent of WordPress logins. Admin accounts can't log into the portal and vice versa. WordPress administrators get only the **Settings** page inside wp-admin, plus a button that opens the panel.
+
+<figure class="shot"><img src="/screenshots/admin-dashboard.jpg" alt="Admin dashboard" /></figure>
+
+## Sections
+
+| Section | What you do there |
+| --- | --- |
+| **Dashboard** | Performance chart (activity and money on one time axis), counters (users, pending payouts, held transactions, open tickets, fraud alerts, conversions today), period cards comparing today / yesterday / 7 / 30 days with the previous period |
+| **Users** | Search, filter, export CSV, create users or admins. Detail tabs: overview, clicked offers, earnings, payouts, devices (ban per device), IPs (shared-IP detection), fraud events, sessions (revoke), tickets. Actions: edit, block, grant or claw back a reward, mute in chat |
+| **Tickets** | Queue with age and claimed amount. The detail view shows the claimed transaction, click evidence and a fraud snapshot. Grant, reject or close (the user is e-mailed) |
+| **Campaigns** | Per-offer and per-survey clicks, conversions, chargebacks, cost, revenue and margin, with High / Medium / Low indicators against each campaign's own history |
+| **Transactions** | The full ledger with raw postback payloads. Reverse a credit, approve a held or pending one |
+| **Payouts** | Withdrawal queue, bulk approve, PayPal mass-payout CSV, mark paid, reject (refunds), gift-card stock import |
+| **Offers** | The saved offer catalog with targeting, rewards, EPC and status, and a raw API payload per offer |
+| **Networks** | All networks with type, status, reward share, postback URL and last postback or error. Add, configure, archive |
+| **Fraud** | Rules engine, fraud event log, postback IP whitelists, admin audit log |
+| **Rewards** | Bonus codes and the leaderboard prize history |
+| **Shoutbox** | Moderation (hide or unhide, mute) and chat settings |
+| **Settings** | General, Payouts, Fraud, Integrations, Rewards & engagement, Themes, Danger zone |
+
+<div class="shots">
+  <figure class="shot"><img src="/screenshots/admin-users.jpg" alt="Users" loading="lazy" /><figcaption>Users</figcaption></figure>
+  <figure class="shot"><img src="/screenshots/admin-user-detail.jpg" alt="User detail" loading="lazy" /><figcaption>User detail</figcaption></figure>
+  <figure class="shot"><img src="/screenshots/admin-campaigns.jpg" alt="Campaigns" loading="lazy" /><figcaption>Campaigns</figcaption></figure>
+  <figure class="shot"><img src="/screenshots/admin-transactions.jpg" alt="Transactions" loading="lazy" /><figcaption>Transactions</figcaption></figure>
+  <figure class="shot"><img src="/screenshots/admin-payouts.jpg" alt="Payouts" loading="lazy" /><figcaption>Payouts</figcaption></figure>
+  <figure class="shot"><img src="/screenshots/admin-fraud.jpg" alt="Fraud" loading="lazy" /><figcaption>Fraud</figcaption></figure>
+</div>
+
+## Network drawer
+
+Clicking a network opens a drawer with four tabs:
+
+| Tab | What |
+| --- | --- |
+| **Settings** | Title, enable switch, reward share, sort order, credentials (encrypted and masked; *Reveal* is audit-logged), options and portal display (logo from the media library, bonus badge, hot flag, description) |
+| **Postback** | Postback URL, regenerate hash, ready-made callback template (ayeT-Studios), IP whitelist |
+| **Postback mapping** | Which incoming parameter feeds which field, chargeback detection, signature, reply body |
+| **Test postback** | Dry-run a payload through the full pipeline without writing a transaction |
+
+<Aside type="caution">
+  Networks that have transactions can only be **archived** (hidden, disabled, offers hidden, history kept), never deleted.
+</Aside>

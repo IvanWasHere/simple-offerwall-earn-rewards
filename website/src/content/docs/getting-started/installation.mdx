@@ -1,0 +1,86 @@
+---
+title: Installation
+description: Requirements, activation, default accounts and the encryption key.
+---
+
+import { Steps, Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+## Requirements
+
+| | Minimum |
+| --- | --- |
+| WordPress | 6.4 |
+| PHP | 8.1 (with `sodium` or `openssl`, `curl`, `mbstring`) |
+| Database | MySQL 5.7+ / MariaDB 10.3+ |
+| Permalinks | Any non-plain setting is recommended (plain permalinks work through `?rest_route=`) |
+| HTTPS | Required in production: networks send postbacks to your server, and users log in |
+| Cron | WP-Cron works; a real system cron calling `wp-cron.php` is recommended for busy sites |
+
+## Install
+
+<Steps>
+
+1. **Upload the plugin.** Copy the plugin folder to `wp-content/plugins/`. It ships with `vendor/` and the built React apps in `assets/dist/`, so you don't need to build anything.
+
+2. **Activate it** in *Plugins*. Activation:
+   - creates all `wp_sow_*` tables (users, ledger, offers, stats, fraud, tickets, …),
+   - seeds default settings and fraud rules,
+   - schedules the cron jobs,
+   - creates **three default accounts**: `admin@example.com` (plugin admin), and `user1@example.com` and `user2@example.com` (portal users).
+
+3. **Save the generated passwords.** Open *wp-admin → SimpleOfferwall*. The random passwords of the default accounts are shown **once**. Store them, then change them or delete those accounts.
+
+4. **Add an encryption key** to `wp-config.php` (strongly recommended). API keys, secrets and gift-card codes are encrypted with it:
+
+   ```php
+   define('SOW_ENCRYPTION_KEY', 'def00000…');
+   ```
+
+   Generate a key with `vendor/bin/generate-defuse-key` from the plugin folder. Without it, a key is generated and stored in the database, and a banner reminds you.
+
+5. **Open the admin panel** at `https://your-site.com/survey/admin` and log in with the plugin admin account.
+
+</Steps>
+
+<Aside type="caution">
+  Set the encryption key **before** you add network credentials. If you change the key later, values encrypted with the old key can no longer be decrypted, and you'll have to enter them again.
+</Aside>
+
+## URLs
+
+| URL | What |
+| --- | --- |
+| `/surveys` (and `/surveys/...`) | User portal |
+| `/survey/admin` (also `/surveys/admin`) | Admin panel (plugin admin accounts) |
+| *wp-admin → SimpleOfferwall* | Settings for WordPress administrators |
+| `/wp-json/simpleofferwall/v1/postback/<hash>` | Postback endpoint, one per network |
+
+Both endpoints can be changed under *Settings → General*. Rewrite rules are flushed automatically.
+
+## Behind a proxy or CDN
+
+By default the plugin trusts only `REMOTE_ADDR`. If your site sits behind Cloudflare or a load balancer, set **Settings → General → Trusted proxy header** to `HTTP_CF_CONNECTING_IP` or `HTTP_X_FORWARDED_FOR`. Otherwise postback IP whitelists and fraud checks see your proxy's IP instead of the real one.
+
+<Aside type="danger" title="Only set this behind a real proxy">
+  If the header is trusted but the site is reachable directly, anyone can spoof their IP, including postback senders.
+</Aside>
+
+## System cron (recommended)
+
+<Tabs>
+  <TabItem label="crontab">
+    ```bash
+    # disable the visitor-triggered cron in wp-config.php:  define('DISABLE_WP_CRON', true);
+    * * * * * curl -s https://your-site.com/wp-cron.php?doing_wp_cron >/dev/null
+    ```
+  </TabItem>
+  <TabItem label="WP-CLI">
+    ```bash
+    * * * * * cd /path/to/wordpress && wp cron event run --due-now >/dev/null
+    ```
+  </TabItem>
+</Tabs>
+
+## Uninstalling
+
+Deactivating keeps all data. Deleting the plugin removes the data **only** if you armed it under *Settings → Danger zone*. This protects your ledger from an accidental delete.

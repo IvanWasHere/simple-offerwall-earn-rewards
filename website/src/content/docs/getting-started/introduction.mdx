@@ -1,0 +1,54 @@
+---
+title: Introduction
+description: What SimpleOfferwall is, who it is for, and how its parts fit together.
+---
+
+import { Card, CardGrid, Aside } from '@astrojs/starlight/components';
+
+**SimpleOfferwall** turns a WordPress site into a **Get-Paid-To (GPT) rewards portal**. Your users sign up, complete surveys and offers from partner networks, collect coins and withdraw them via PayPal, crypto or gift cards. You run the site from an independent admin panel that manages networks, users, payouts, fraud rules, support tickets and rewards.
+
+<figure class="shot"><img src="/screenshots/portal-earn.jpg" alt="The Earn page of the user portal" /><figcaption>The user portal's Earn page: featured offers and hosted offerwalls</figcaption></figure>
+
+## Who it is for
+
+- **GPT and rewards site owners** who want a complete, self-hosted portal instead of a SaaS revenue share.
+- **Publishers and communities** that want to monetise an audience with rewarded surveys and offers.
+- **Developers and agencies** who want a solid base: a typed REST API, pluggable network adapters, payout methods and themes.
+
+## What is inside
+
+<CardGrid>
+  <Card title="User portal" icon="laptop">
+    A React single-page app on `/surveys`: earn, surveys, offers, withdraw, rewards, leaderboard, profile, support and chat.
+  </Card>
+  <Card title="Admin panel" icon="setting">
+    A separate React app on `/survey/admin` with its own admin accounts: dashboard, users, transactions, payouts, networks, fraud and more.
+  </Card>
+  <Card title="REST API" icon="seti:json">
+    Everything the apps do goes through `/wp-json/simpleofferwall/v1`, so you can build your own front-end or integrations.
+  </Card>
+  <Card title="Postback engine" icon="random">
+    A unique, verified postback URL per network with parameter mapping, chargeback handling and an idempotent ledger.
+  </Card>
+</CardGrid>
+
+## Independent of WordPress users
+
+The plugin keeps **its own** accounts, sessions, balances, ledger and admin accounts in its own `wp_sow_*` tables. WordPress only hosts it: routing, the REST API, cron and one settings page in wp-admin.
+
+- Portal users never become WordPress users, so your wp-admin stays clean.
+- Plugin admins log in to `/survey/admin` with plugin credentials. WordPress administrators get a settings page and a button that opens the admin panel.
+
+<Aside type="tip" title="Terminology">
+  - **Network** (or provider): a company that supplies surveys or offers and pays you per completion, e.g. ayeT-Studios.
+  - **Offerwall**: a hosted page from a network, embedded in an iframe or opened in a new tab.
+  - **Postback** (callback, S2S): the server-to-server request a network sends when a user completes something.
+  - **External identifier**: the private ID a network sees for your user, `<prefix>-<user id>`, e.g. `sowpl-42`.
+  - **Reward share**: the percentage of the network payout you pass on to the user as coins.
+</Aside>
+
+## Next steps
+
+1. [Install the plugin](/getting-started/installation/)
+2. [Connect your first network](/getting-started/quick-start/)
+3. [Pick providers](/providers/overview/) and go through the [go-live checklist](/getting-started/go-live-checklist/)

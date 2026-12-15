@@ -1,0 +1,80 @@
+# Builds the installable plugin zip and publishes it as a GitHub Release.
+#
+#   git tag v1.2.1 && git push origin v1.2.1   → tests, build, GitHub Release with simple-offerwall-earn-rewards-1.2.1.zip
+#   Actions → "Release plugin" → Run workflow  → tests + build; the zip is attached to the run as an artifact (no release)
+#
+# The tag must match "Version:" in simple-offerwall.php. What ships is controlled by .distignore:
+# the website/, docs/ (README screenshots), tests, React sources, CI and dev tooling are never included.
+name: Release plugin
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install PHP dependencies (incl. dev)
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: PHPUnit
+        run: vendor/bin/phpunit
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # create the GitHub Release
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: composer:v2
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            resources/react/user/package-lock.json
+            resources/react/admin/package-lock.json
+
+      - name: Build release zip
+        id: build
+        run: |
+          VERSION=""
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then VERSION="${GITHUB_REF_NAME#v}"; fi
+          OUT_DIR="$RUNNER_TEMP/release" .github/scripts/build-release.sh $VERSION
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simple-offerwall-earn-rewards-${{ steps.build.outputs.version }}
+          path: ${{ steps.build.outputs.zip }}
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "${{ steps.build.outputs.zip }}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "SimpleOfferwall ${{ steps.build.outputs.version }}" \
+            --generate-notes \
+            --verify-tag

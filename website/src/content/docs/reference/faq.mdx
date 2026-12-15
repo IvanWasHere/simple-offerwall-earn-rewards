@@ -1,0 +1,31 @@
+---
+title: FAQ
+description: Answers to common questions about running SimpleOfferwall.
+---
+
+### Do my users become WordPress users?
+No. Portal users, sessions, balances and admin accounts live in the plugin's own tables. WordPress only hosts the plugin.
+
+### Which networks can I use?
+Any network with a hosted wall and postbacks works through the generic offerwall adapter. ayeT-Studios, TimeWall and PrimeEarn have presets. See the [provider directory](/providers/directory/).
+
+### How do I decide the coin rate?
+Most GPT sites use 100 to 1,000 coins per USD. Pick one before launch: the ledger is in USD, so changing the rate later changes how every balance looks.
+
+### What reward share should I use?
+The default is 70%. Competitive sites pass on 60–90% depending on traffic costs. You can set it per network, and run a higher share on a new network while it's being promoted.
+
+### A postback arrived but the user wasn't credited. Why?
+Check *Fraud → events* for `postback_ip_blocked`, `postback_signature_failed` or `postback_unknown_user`, then the network's **last postback** status. The endpoint answers `200 OK` to blocked requests on purpose, so it gives nothing away.
+
+### Why is a credit "pending"?
+Installs, optional events, in-app purchases and ad callbacks have a hold period (default 7 days) because networks often reverse them. An hourly job releases them, and admins can approve them early.
+
+### Can I change the look of the portal?
+Yes. Activate another [dashboard theme](/customize/themes/), or [build your own](/customize/building-a-theme/). Themes are ordinary WordPress theme folders.
+
+### Is the plugin GDPR-friendly?
+It stores what's needed for fraud prevention and accounting (email, IPs, device fingerprints, ledger). Users can delete their account from the profile. Document this in your privacy policy, together with the third-party networks you use.
+
+### What happens when I delete the plugin?
+Nothing is deleted unless you armed data deletion under *Settings → Danger zone*.

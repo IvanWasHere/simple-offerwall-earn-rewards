@@ -1,0 +1,203 @@
+/* SimpleOfferwall docs — brand layer on top of Starlight */
+
+:root {
+  --sl-font: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sl-font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --sow-grad: linear-gradient(135deg, #3b82f6 0%, #06b6d4 55%, #22d3ee 100%);
+  --sow-radius: 14px;
+}
+
+/* dark (default) */
+:root {
+  --sl-color-accent-low: #0b2447;
+  --sl-color-accent: #3b82f6;
+  --sl-color-accent-high: #bfdbfe;
+  --sl-color-white: #f5f7fb;
+  --sl-color-gray-1: #e2e8f0;
+  --sl-color-gray-2: #c4ccd9;
+  --sl-color-gray-3: #8e99ad;
+  --sl-color-gray-4: #556178;
+  --sl-color-gray-5: #2a3447;
+  --sl-color-gray-6: #161d2b;
+  --sl-color-black: #0b101a;
+}
+
+/* light */
+:root[data-theme='light'] {
+  --sl-color-accent-low: #dbeafe;
+  --sl-color-accent: #2563eb;
+  --sl-color-accent-high: #1e3a8a;
+  --sl-color-white: #0f172a;
+  --sl-color-gray-1: #1e293b;
+  --sl-color-gray-2: #334155;
+  --sl-color-gray-3: #64748b;
+  --sl-color-gray-4: #94a3b8;
+  --sl-color-gray-5: #e2e8f0;
+  --sl-color-gray-6: #f1f5f9;
+  --sl-color-gray-7: #f8fafc;
+  --sl-color-black: #ffffff;
+}
+
+/* ---------- hero ---------- */
+.hero {
+  padding-block: clamp(2.5rem, 6vw, 5rem) 2rem;
+}
+.hero h1 {
+  font-size: clamp(2.4rem, 5.5vw, 4rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+}
+.hero h1 {
+  background: linear-gradient(180deg, var(--sl-color-white) 30%, var(--sl-color-gray-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hero .tagline {
+  font-size: clamp(1.05rem, 1.6vw, 1.25rem);
+  color: var(--sl-color-gray-2);
+  max-width: 38rem;
+}
+.hero img {
+  border-radius: 24px;
+  box-shadow: 0 30px 80px -24px rgb(37 99 235 / 0.5), 0 0 0 1px var(--sl-color-gray-5);
+}
+[data-has-hero] .page {
+  background:
+    radial-gradient(60rem 30rem at 85% -10%, rgb(59 130 246 / 0.16), transparent 60%),
+    radial-gradient(40rem 25rem at 0% 10%, rgb(6 182 212 / 0.10), transparent 60%);
+}
+
+/* ---------- cards ---------- */
+.card {
+  border-radius: var(--sow-radius);
+  border: 1px solid var(--sl-color-gray-5);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sl-color-gray-6) 70%, transparent), transparent);
+  transition: border-color 0.2s, transform 0.2s;
+}
+.card:hover {
+  border-color: var(--sl-color-accent);
+  transform: translateY(-2px);
+}
+.card .icon {
+  border-radius: 10px;
+}
+.sl-link-card {
+  border-radius: var(--sow-radius);
+}
+
+/* ---------- screenshots ---------- */
+.shot {
+  margin: 1.5rem 0;
+}
+.shot img {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--sl-color-gray-5);
+  box-shadow: 0 18px 50px -24px rgb(0 0 0 / 0.55);
+}
+.shot figcaption {
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+  margin-top: 0.5rem;
+  text-align: center;
+}
+.shots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 1rem;
+}
+.shots .shot {
+  margin: 0;
+}
+
+/* ---------- landing sections ---------- */
+.sow-kicker {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: var(--sow-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.sow-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1rem;
+  margin: 2rem 0;
+}
+.sow-stat {
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: var(--sow-radius);
+  padding: 1.1rem 1.25rem;
+}
+.sow-stat b {
+  display: block;
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: var(--sow-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.sow-stat span {
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-sm);
+}
+.sow-flow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.75rem;
+  counter-reset: flow;
+  margin: 1.5rem 0;
+}
+.sow-flow > div {
+  counter-increment: flow;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: var(--sow-radius);
+  padding: 1rem;
+  position: relative;
+}
+.sow-flow > div::before {
+  content: counter(flow);
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  background: var(--sow-grad);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.85rem;
+  margin-bottom: 0.6rem;
+}
+.sow-flow b {
+  display: block;
+}
+.sow-flow span {
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-sm);
+}
+
+/* ---------- provider directory ---------- */
+.sow-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+table {
+  font-size: var(--sl-text-sm);
+}
+
+/* Starlight adds margin-top to every sibling in markdown content; grid children must not get it */
+.sl-markdown-content :is(.sow-stats, .sow-flow, .shots) > * {
+  margin-top: 0;
+}
+.sl-markdown-content .sow-kicker {
+  margin-top: 3rem;
+}

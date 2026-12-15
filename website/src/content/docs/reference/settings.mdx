@@ -1,0 +1,55 @@
+---
+title: Settings
+description: Every setting in the admin panel, with its default.
+---
+
+Settings live in *Admin → Settings*. WordPress administrators can also reach them in *wp-admin → SimpleOfferwall*.
+
+## General
+
+| Setting | Default | Notes |
+| --- | --- | --- |
+| User portal endpoint | `/surveys` | Rewrite rules are flushed on save |
+| Admin endpoint | `/survey/admin` | |
+| Currency code / coin names | `USD` / `Coin`, `Coins` | |
+| 1 USD = N coins | `100` | Display rate; the ledger is in USD |
+| Default reward share | `70%` | Each network can override it |
+| External identifier prefix | `sowpl` | 5 characters; locked once transactions exist |
+| Hold days per callback type | `installation`, `optional`, `iap`, `iaa`: 7 days | |
+| Session length | 30 days | "Remember me" is off by default |
+| Trusted proxy header | none (`REMOTE_ADDR`) | `HTTP_CF_CONNECTING_IP` or `HTTP_X_FORWARDED_FOR` behind a proxy |
+
+## Payouts
+
+| Method | Enabled | Fee | Min | Max |
+| --- | --- | --- | --- | --- |
+| PayPal | ✓ | 0% | $5 | $250 |
+| Gift cards | ✓ | 0% | $5 | $100 |
+| Crypto | ✓ | 2% | $10 | $250 |
+
+Also here: the minimum account age for payouts (7 days), the gift-card brands (Amazon US, Amazon DE, Google Play, iTunes), the crypto currencies (USDT TRC-20, BTC, ETH), the PayPal Payouts API credentials (sandbox on by default), and images per method and brand.
+
+## Fraud
+
+The rules engine on/off switch, VPN detection (`ipapi` or `ipinfo` with a token), the countries where VPNs are blocked (all by default), and the velocity limits (see [Fraud prevention](/guides/fraud/#velocity-defaults)).
+
+## Integrations
+
+reCAPTCHA v3 site and secret keys (threshold 0.7), and the admin e-mail for notifications.
+
+## Rewards & engagement
+
+| Setting | Default |
+| --- | --- |
+| Referral commission / welcome bonus | 10% / 100 coins |
+| Daily bonus | on; multipliers ×1 → ×2.5; base 10 → 100 coins by level; unlocks at 1,000 coins earned in 30 days |
+| XP level base | 100 (level *n* = 100 × n² XP) |
+| Quests | on; 3 daily (25 coins), 3 weekly (100 coins) |
+| Leaderboard | on, top 25; prizes off |
+| Live feed | on |
+| Chat | on; 7-day account age, $5 lifetime earnings, 10 posts per hour, 280 characters, links blocked |
+
+## Themes & Danger zone
+
+- **Themes**: pick the [dashboard theme](/customize/themes/).
+- **Danger zone**: arm data deletion on uninstall. It is off by default, so deleting the plugin keeps all data.

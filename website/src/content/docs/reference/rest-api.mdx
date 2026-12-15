@@ -1,0 +1,116 @@
+---
+title: REST API
+description: Every endpoint of the SimpleOfferwall REST API, with authentication and error formats.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Base URL: **`/wp-json/simpleofferwall/v1`** (or `?rest_route=/simpleofferwall/v1` with plain permalinks). JSON in, JSON out.
+
+## Authentication
+
+| Area | How |
+| --- | --- |
+| Portal (`/me/*`, `/surveys`, `/offers`, …) | `Authorization: Bearer <token>` from `/auth/login` or `/auth/register`. `X-SOW-Token: <token>` works as a fallback. Send requests with `credentials: 'omit'` |
+| Admin (`/admin/*`) | A plugin admin bearer token (`/admin/auth/login`), **or** a WordPress administrator cookie plus the `X-WP-Nonce` header |
+| Postbacks (`/postback/<hash>`) | Public, verified per network (IP whitelist and/or signature) |
+
+Optional header: `X-Client-Hints: <JSON>`, used by fraud checks and survey targeting.
+
+## Errors
+
+```json
+{ "code": "sow_invalid_amount", "message": "Amount must be between $5.00 and $250.00.", "data": { "status": 422 } }
+```
+
+`message` is translated and safe to show to users. The status codes mean:
+
+| Status | Meaning |
+| --- | --- |
+| `401` | Session invalid or expired |
+| `403` | Account not active |
+| `422` | Validation error |
+| `429` | Rate or velocity limit hit |
+| `410` | Unknown postback hash |
+
+## Portal endpoints
+
+🔓 public · 🔑 bearer token
+
+### Config & auth
+
+| | Method & path | Body / query |
+| --- | --- | --- |
+| 🔓 | `GET /config` | — |
+| 🔓 | `POST /auth/register` | `email`, `password` (min 8), `fingerprint`, `display_name?`, `ref?`, `recaptcha_token?`, `language?` |
+| 🔓 | `POST /auth/login` | `email`, `password`, `fingerprint`, `language?` |
+| 🔑 | `POST /auth/logout` | — |
+
+### Account
+
+| | Method & path | Notes |
+| --- | --- | --- |
+| 🔑 | `GET /me` | User + `needs_profile`, `currency_balance` |
+| 🔑 | `GET` / `PUT /me/profile` | Level, stats, referral; update `display_name`, `profile_public`, `country_code`, `ui_prefs` |
+| 🔑 | `POST /me/delete-account` | `password` |
+| 🔑 | `GET /me/profile-questions` · `POST /me/profile-answers` | Survey profilers: `{ answers: [{ question_id, answer }] }` |
+| 🔑 | `GET /me/transactions` | `page`, `per_page`, `type?` |
+| 🔑 | `GET /me/earnings-chart` | `range = 24h \| 7d \| 30d` |
+| 🔑 | `GET /me/notifications` · `GET /me/achievements` | — |
+
+### Earning
+
+| | Method & path | Notes |
+| --- | --- | --- |
+| 🔑 | `GET /surveys` | `num` (≤ 50), `sort = loi\|payout\|cr\|eepm\|cph`, `min_payout?` |
+| 🔑 | `POST /surveys/open` | `{ token: survey.open_token }` → `{ redirect_url }` |
+| 🔑 | `GET /offers` | `num` (≤ 100), `sort`, `network?`, `category?`, `conversion_type?` |
+| 🔑 | `POST /offers/{id}/open` | → `{ redirect_url }` |
+| 🔑 | `GET /me/walls` | Hosted walls with `action: { type: iframe \| new_tab \| route, url }` |
+| 🔑 | `GET /me/providers` | Logos and bonus badges for native cards |
+
+### Payouts
+
+| | Method & path | Notes |
+| --- | --- | --- |
+| 🔑 | `GET /me/payout-methods` | Methods, limits, fees, gift-card brands, crypto currencies |
+| 🔑 | `POST /me/payouts` | `method`, `amount_usd`, `destination`, `currency?` (crypto) |
+| 🔑 | `GET /me/payouts` | History |
+
+### Rewards & community
+
+| | Method & path | Notes |
+| --- | --- | --- |
+| 🔑 | `GET /me/daily-bonus` · `POST /me/daily-bonus/claim` | Streak, eligibility, next claim |
+| 🔑 | `GET /me/quests` · `POST /me/quests/{key}/claim` | Daily and weekly quests |
+| 🔑 | `POST /me/bonus-code` | `code` |
+| 🔑 | `GET /me/referrals` · `PUT /me/referral-code` | Referral stats and custom code |
+| 🔓 | `GET /leaderboard` | `board = surveys\|offers`, `period = daily\|monthly` |
+| 🔓 | `GET /live-feed` | `limit` (5–50) |
+| 🔑 | `GET` / `POST /me/shoutbox` | Chat feed and posting |
+| 🔑 | `GET` / `POST /me/tickets` · `GET /me/tickets/{id}` | Support tickets |
+
+## Admin endpoints
+
+All under `/admin/*`. Grouped:
+
+| Group | Endpoints |
+| --- | --- |
+| Auth | `POST /admin/auth/login`, `POST /admin/auth/logout`, `GET /admin/auth/me` |
+| Settings | `GET` / `PUT /admin/settings`, `GET /admin/themes`, `PUT /admin/active-theme`, `GET /admin/audit-log`, `POST /admin/danger-zone` |
+| Users | `GET` / `POST /admin/users`, `GET` / `PUT /admin/users/{id}`, grant reward, mute, revoke session, ban device, detail tabs |
+| Stats | `/admin/stats/overview`, `/signups`, `/card`, `/timeseries` |
+| Campaigns | `GET /admin/campaigns`, `GET /admin/campaigns/{network}/{id}/stats` |
+| Tickets | list, show, review, grant reward, reject, close |
+| Transactions | `GET /admin/transactions`, `POST …/{id}/reverse`, `POST …/{id}/approve` |
+| Payouts | list, approve, reject, mark paid, PayPal export, gift cards (list and import) |
+| Rewards | bonus codes (CRUD), leaderboard payouts |
+| Fraud | rules (CRUD and test), events, whitelist IPs, refresh |
+| Offers | `GET /admin/offers`, `GET /admin/offers/{id}` |
+| Networks | CRUD, adapters, archive or unarchive, test postback, regenerate hash, reveal credential, whitelist, refresh catalog or profilers |
+| Media | `GET /admin/media` (image library), `POST /admin/media` (upload, multipart field `file`) |
+| Shoutbox | feed, hide or unhide, settings |
+
+<Aside>
+  The source of truth is `api/simpleofferwall/v1/route.php` in the plugin.
+</Aside>

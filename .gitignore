@@ -12,3 +12,6 @@ scripts/seed-example-providers.php
 
 # PHPUnit result cache
 .phpunit.cache/
+
+# release zips built by .github/scripts/build-release.sh
+/build/

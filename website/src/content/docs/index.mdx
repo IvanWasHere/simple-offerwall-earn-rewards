@@ -1,0 +1,85 @@
+---
+title: SimpleOfferwall
+description: Turn WordPress into a Get-Paid-To rewards portal with surveys, offers, offerwalls, payouts, fraud protection and gamification.
+template: splash
+hero:
+  title: Launch a rewards portal on WordPress
+  tagline: SimpleOfferwall connects your site to survey and offer networks, credits users through verified postbacks, pays them out, and keeps fraud in check, with a modern React portal and admin panel out of the box.
+  image:
+    file: ../../assets/hero.png
+    alt: The SimpleOfferwall user portal showing featured offers and offerwalls
+  actions:
+    - text: Get started
+      link: getting-started/introduction/  # relative: resolves under any base path
+      icon: right-arrow
+    - text: Browse providers
+      link: providers/directory/
+      icon: open-book
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+<div class="sow-stats">
+  <div class="sow-stat"><b>4</b><span>network types: survey API, offerwall API, static catalog, hosted walls</span></div>
+  <div class="sow-stat"><b>3</b><span>payout rails: PayPal, crypto and gift cards</span></div>
+  <div class="sow-stat"><b>4</b><span>layers of fraud protection with a rules engine</span></div>
+  <div class="sow-stat"><b>0</b><span>WordPress user accounts needed: users, sessions and admins are independent</span></div>
+</div>
+
+<span class="sow-kicker">The earning loop</span>
+
+## From click to cash-out
+
+<div class="sow-flow">
+  <div><b>Sign up</b><span>Email, device fingerprint and IP checks run on registration.</span></div>
+  <div><b>Pick a task</b><span>Native survey and offer cards, or a partner offerwall.</span></div>
+  <div><b>Complete it</b><span>The user is sent to the network with a private external ID.</span></div>
+  <div><b>Postback</b><span>The network calls your server. It's verified, mapped, de-duplicated and fraud-checked.</span></div>
+  <div><b>Coins in, cash out</b><span>An append-only ledger credits the user, who withdraws when ready.</span></div>
+</div>
+
+<span class="sow-kicker">Everything included</span>
+
+## Built for running a real GPT site
+
+<CardGrid>
+  <Card title="Native surveys & offers" icon="list-format">
+    Live survey lists per user, offer catalogs that you target by country, device, OS and daily cap, plus hosted offerwalls in an iframe or new tab.
+  </Card>
+  <Card title="Verified postbacks" icon="approve-check">
+    A unique endpoint per network, IP whitelists, HMAC signatures, configurable parameter mapping, chargeback detection and idempotent processing.
+  </Card>
+  <Card title="Payouts" icon="rocket">
+    PayPal (CSV mass payout or API), crypto and encrypted gift-card stock. Escrow on request, refunds on rejection, limits and fee support.
+  </Card>
+  <Card title="Fraud engine" icon="warning">
+    Device fingerprints, VPN/proxy detection, velocity limits and a JSON rules engine with block, flag, review and void actions.
+  </Card>
+  <Card title="Gamification" icon="star">
+    Levels and XP, daily streak bonus, daily and weekly quests, bonus codes, referrals with commission, and leaderboards with prizes.
+  </Card>
+  <Card title="Themeable portal" icon="puzzle">
+    Ship your own dashboard as a WordPress theme. The plugin detects compatible themes and lets admins switch with one click.
+  </Card>
+</CardGrid>
+
+<span class="sow-kicker">See it</span>
+
+## A polished portal and a serious admin panel
+
+<div class="shots">
+  <figure class="shot"><img src="/screenshots/portal-surveys.jpg" alt="Survey list in the user portal" loading="lazy" /><figcaption>Surveys fetched live for each user</figcaption></figure>
+  <figure class="shot"><img src="/screenshots/portal-rewards.jpg" alt="Daily bonus and streak" loading="lazy" /><figcaption>Daily streak bonus and quests</figcaption></figure>
+  <figure class="shot"><img src="/screenshots/admin-dashboard.jpg" alt="Admin dashboard" loading="lazy" /><figcaption>Admin dashboard with period comparisons</figcaption></figure>
+  <figure class="shot"><img src="/screenshots/admin-network-mapping.jpg" alt="Postback mapping editor" loading="lazy" /><figcaption>Postback mapping for any network</figcaption></figure>
+</div>
+
+## Start here
+
+<CardGrid>
+  <LinkCard title="Install the plugin" description="Requirements, activation, default accounts and the encryption key." href="/getting-started/installation/" />
+  <LinkCard title="Connect your first network" description="Add a network, paste its postback URL and test it end to end." href="/getting-started/quick-start/" />
+  <LinkCard title="Choose providers" description="Offerwalls, survey routers and mobile SDKs, and how to pick a mix." href="/providers/overview/" />
+  <LinkCard title="Build a dashboard theme" description="Ship a custom React (or any) front-end against the REST API." href="/customize/building-a-theme/" />
+</CardGrid>

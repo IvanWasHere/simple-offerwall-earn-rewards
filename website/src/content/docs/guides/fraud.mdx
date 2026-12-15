@@ -1,0 +1,66 @@
+---
+title: Fraud prevention
+description: Device fingerprints, VPN detection, velocity limits and the rules engine.
+---
+
+import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+
+GPT sites attract multi-accounting, VPN farms and chargeback abuse. SimpleOfferwall stacks four layers of defence.
+
+<CardGrid>
+  <Card title="1 · Device & IP log" icon="laptop">
+    A fingerprint hash (user agent, screen, time zone, canvas, client hints) and the IP on every sign-up and login. Duplicate fingerprints and IPs across accounts are detected.
+  </Card>
+  <Card title="2 · VPN / proxy detection" icon="setting">
+    ipapi.co (or ipinfo.io with a token), cached 30 days. VPN sign-ups are blocked unless reCAPTCHA v3 passes. Country exceptions are configurable.
+  </Card>
+  <Card title="3 · Velocity limits" icon="seti:clock">
+    Sign-ups per IP and hour, devices per day, survey opens per hour and day, pending USD per day, payout requests, tickets, chat posts.
+  </Card>
+  <Card title="4 · Rules engine" icon="seti:config">
+    JSON expressions per scope with actions block, flag, review and void. Test them against a sample context before saving.
+  </Card>
+</CardGrid>
+
+## Rules engine
+
+Rules have a **scope**, an **expression** and an **action**.
+
+| Scope | Runs on |
+| --- | --- |
+| `signup` | Registration |
+| `login` | Login |
+| `postback` | Every conversion before crediting |
+| `payout` | Every withdrawal request |
+| `ticket` | Every support ticket |
+
+| Action | Effect |
+| --- | --- |
+| `block` | Reject the action |
+| `flag` | Allow, but record a fraud event |
+| `review` | Allow, but hold it (postbacks become `held`) |
+| `void` | Accept the postback but credit nothing |
+
+The seeded defaults cover VPN users, duplicate fingerprints and IPs, high pending balances, banned devices, very young accounts, blacklisted countries and repeat ticket claimers. Review them, then adjust the thresholds and country lists to your traffic.
+
+<figure class="shot"><img src="/screenshots/admin-fraud.jpg" alt="Fraud rules" /></figure>
+
+## Velocity defaults
+
+| Limit | Default |
+| --- | --- |
+| Sign-ups per IP per hour | 3 |
+| Login devices per day | 5 |
+| Survey opens per hour / per day | 20 / 100 |
+| Pending USD per day | $50 |
+| Lifetime pending that triggers review | $200 |
+| Payout requests per day | 1 |
+| Tickets per day / per campaign per day | 3 / 1 |
+
+## Audit trail
+
+Every fraud decision writes a **fraud event**, and every admin action writes to the **audit log**: settings changes, credential reveals, grants, reversals, payouts, theme switches and media uploads.
+
+<Aside type="tip">
+  Combine fraud rules with [hold periods](/guides/money-and-payouts/#holds-pending-vs-confirmed). Most fraud surfaces as chargebacks days after the conversion, and holds keep that money from being withdrawn first.
+</Aside>

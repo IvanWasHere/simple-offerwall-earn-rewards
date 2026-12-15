@@ -1,0 +1,56 @@
+---
+title: 'Quick start: your first network'
+description: Add a network, paste its postback URL, test it and go live in about ten minutes.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+
+This walkthrough connects a hosted **offerwall**, the simplest kind of network. You need a publisher account with the network.
+
+<Steps>
+
+1. **Create a placement at the network.** In the network's publisher dashboard, create an app, site or placement for your domain. Note its **wall URL** and the parameter it expects for the user ID.
+
+2. **Add the network in SimpleOfferwall.** Open *Admin → Networks → + Add network* and choose **Offerwall (iframe)** to embed it in the portal, or **Offerwall (link)** to open it in a new tab. Give it a title and a code.
+
+   <figure class="shot"><img src="/screenshots/admin-add-network.jpg" alt="Add network dialog" /></figure>
+
+3. **Fill in the URL template.** Paste the wall URL and put `{external_identifier}` where the user ID goes, for example:
+
+   ```text
+   https://wall.example-network.com/?app=YOUR_APP_ID&uid={external_identifier}
+   ```
+
+   Then add a logo from the WordPress media library, an optional bonus badge and the "hot" flag.
+
+   <figure class="shot"><img src="/screenshots/admin-network-settings.jpg" alt="Network settings tab" /></figure>
+
+4. **Copy your postback URL.** The *Postback* tab shows this network's private endpoint, for example `https://your-site.com/wp-json/simpleofferwall/v1/postback/p9j05a`. Paste it into the network dashboard as the **postback / callback URL** and add the network's macros as query parameters:
+
+   ```text
+   https://your-site.com/wp-json/simpleofferwall/v1/postback/p9j05a?uid={user_id}&tid={transaction_id}&payout={payout}&status={status}
+   ```
+
+5. **Map the parameters.** On *Postback mapping*, tell the plugin which incoming parameter is the transaction ID, the user (external identifier), the payout in USD and the chargeback flag. Then set the security: the network's **IP whitelist** and/or a **signature** check.
+
+   <figure class="shot"><img src="/screenshots/admin-network-mapping.jpg" alt="Postback mapping tab" /></figure>
+
+6. **Test it.** On *Test postback*, paste a sample callback, or use the network's own "send test postback" button. The dry run shows the parsed fields and the result (`OK`, `USER_NOT_FOUND`, `ALREADY_PROCESSED`, …) without writing anything.
+
+7. **Enable the network.** Switch it on in *Settings*. The wall now appears on the user's Earn page.
+
+</Steps>
+
+<Aside type="tip">
+  For ayeT-Studios, use the built-in adapters instead: the postback map, the IP whitelist and a ready-made callback URL are already set up. See [ayeT-Studios](/providers/ayet-studios/).
+</Aside>
+
+## Verify a real conversion
+
+Complete a cheap offer or a test conversion with a test user, then check:
+
+- *Admin → Transactions*: a `credit` row with the network transaction ID and the raw payload.
+- *Admin → Networks*: **Last postback** shows `ok`.
+- The user's balance, or their pending balance if the callback type has a hold period.
+
+If nothing arrives, check *Admin → Fraud → events* for `postback_ip_blocked` or `postback_signature_failed`. To stay secret, the endpoint answers `200 OK` even when it blocks a request.

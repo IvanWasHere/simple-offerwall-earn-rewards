@@ -1,0 +1,74 @@
+---
+title: ayeT-Studios
+description: Connect ayeT-Studios surveys, offers and hosted walls with the built-in adapters.
+---
+
+import { Steps, Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+[ayeT-Studios](https://www.ayetstudios.com) has the deepest built-in support: four integration paths, preset postback maps, its published postback IPs (refreshed weekly), and a ready-made callback URL.
+
+## Pick your integration
+
+| Path | Adapter | Users see | Best for |
+| --- | --- | --- | --- |
+| **Surveywall API** | `ayetstudios` | Native survey cards, live per user, with profiler questions | A first-class surveys page |
+| **Offerwall API** | `ayetstudios_offerwall` | Native offer cards, targeted per user by ayeT | Featured offers with ayeT's targeting |
+| **Static API** | `ayetstudios_static` | Native offer cards from a cached catalog that **you** target | Full control and fast pages |
+| **Hosted wall** | generic offerwall | ayeT's offer or survey wall in an iframe or tab | The simplest setup |
+
+You can run several at once, each as its own network with its own **ad slot**.
+
+## Set up a Surveywall network
+
+<Steps>
+
+1. In the ayeT-Studios publisher dashboard, create a **Surveywall** placement and ad slot, and set its currency.
+
+2. In SimpleOfferwall, go to *Networks → + Add network*, choose type **Survey API** and adapter **ayeT-Studios (Surveywall)**.
+
+3. On *Settings*, fill in:
+   - **Adslot ID** (required)
+   - **Profiling data validation hash**, so profiler answers can be verified
+   - optional: a profiler questions URL or JSON, default sort (`cr`, `loi`, `payout`, `eepm`, `cph`), minimum payout and surveys per request
+   - **User reward**: `share` (payout × reward share) or `currency` (credit ayeT's coin amount)
+
+4. On *Postback*, copy the **ready-made callback URL**. It already contains every ayeT macro mapped to the plugin's parameters. Paste it into the ad slot's callback setting in ayeT.
+
+5. Leave the IP whitelist on ayeT's published IPs, which are preset and refreshed weekly. Send a test conversion from ayeT, or dry-run one on *Test postback*.
+
+6. Enable the network. Surveys appear on the portal's Surveys page.
+
+</Steps>
+
+## Offerwall API and Static API
+
+<Tabs>
+  <TabItem label="Offerwall API">
+    Settings:
+    - **Adslot ID** of an Offerwall API ad slot
+    - default `offer_sorting` (`payout`, `ecpm`, `epc`, `conversion_rate`)
+    - `num_offers` and `minimum_payout`
+    - toggles: `include_cpe` (multi-step engagement offers), `include_mobile_offers`, `request_live_networks`
+
+    Offers are requested per user, so ayeT does the targeting. Offers that users see are saved as campaigns for stats and tickets.
+  </TabItem>
+  <TabItem label="Static API">
+    Settings:
+    - **Adslot ID** and **Static API key**
+    - optional pre-filters: countries (ISO-2), platforms (`android`, `ios`, `desktop`, `web`) and conversion types (`cpi`, `cpe`, `cpa`, …)
+    - catalog refresh interval (minimum 300 s, default 600 s)
+
+    The whole catalog is downloaded on a schedule. SimpleOfferwall itself matches offers to each user by country, device, OS, browser and daily cap. Offers that drop out of the feed are ended automatically.
+  </TabItem>
+</Tabs>
+
+## Reward modes
+
+- **`share`** (default): `payout_usd × reward share %`. Your margin is constant across offers.
+- **`currency`**: credits the coins ayeT reports (`currency_amount`). Set the ad slot's currency conversion in ayeT to match your *1 USD = N coins* rate.
+
+<Aside type="tip">
+  Chargebacks from ayeT arrive with `is_chargeback=1` and a transaction ID prefixed with `r-`. The preset map handles both, and links the reversal to the original credit.
+</Aside>
+
+<figure class="shot"><img src="/screenshots/admin-network-postback.jpg" alt="Postback tab with the ayeT callback template" /></figure>

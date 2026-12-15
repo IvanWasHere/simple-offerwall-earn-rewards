@@ -1,0 +1,109 @@
+---
+title: Postbacks
+description: How conversions and chargebacks reach your site, and how they are verified, mapped and credited.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+A **postback** (also called a callback or S2S notification) is the HTTP request a network sends to your server when a user completes a survey or offer, or when a past conversion is reversed (chargeback).
+
+## The endpoint
+
+Each network has its own unguessable URL:
+
+```text
+https://your-site.com/wp-json/simpleofferwall/v1/postback/<6-character hash>
+```
+
+Unknown, disabled or archived hashes all answer the same **`410 Gone`**, so nobody can probe which networks you use.
+
+## Processing pipeline
+
+<Steps>
+
+1. **IP whitelist and/or signature.** The sender IP must be on the network's whitelist (ayeT-Studios' published IPs by default, refreshed weekly). Or the request must carry a valid **signature**, or both. A network with an empty whitelist is only accepted when a signature is enforced.
+
+2. **Mapping.** The network's *postback map* turns the incoming query string, form body or JSON body into canonical fields and detects chargebacks.
+
+3. **Idempotency.** `(network, transaction id)` is unique. A retried postback answers `ALREADY_PROCESSED` and is never credited twice.
+
+4. **User lookup and fraud.** The user is found by external identifier. The `postback` fraud rules, the unexpected-device check and the pending-limit check run, and decide `block`, `void`, `review` (held) or allow.
+
+5. **Reward and status.**
+   - `confirmed` for surveys and conversions;
+   - `pending` with a hold window for `installation`, `optional`, `iap` and `iaa` callbacks;
+   - `held` when a rule says review.
+
+6. **Ledger, balance, side effects.** The plugin writes the ledger row, updates the balance, pays referral commission and updates stats and campaign stats.
+
+7. **Chargebacks** reverse the original credit (from the balance or from pending), claw back referral commission and log a fraud event. A resulting negative balance raises a `negative_balance` alert.
+
+8. **Acknowledge.** The network always gets its configured reply (default `200 OK`), so it stops retrying.
+
+</Steps>
+
+## Canonical fields
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `network_transaction_id` | ✓ | The network's unique conversion ID |
+| `external_identifier` | ✓ | Your user, e.g. `sowpl-42` |
+| `payout_usd` | ✓ | What the network pays you, in USD |
+| `currency_amount` | | Coins the network suggests (used in currency mode) |
+| `offer_id`, `offer_name` | | Campaign reference for stats and tickets |
+| `callback_type` | | `conversion`, `installation`, `optional`, `iap`, `iaa`, … (decides the hold) |
+| `ip`, `device_uuid`, `advertising_id`, … | | Evidence stored with the transaction |
+| `custom_1` … `custom_5` | | Pass-through values (`custom_1` can carry the device ID) |
+
+## The postback map
+
+The *Postback mapping* tab edits a JSON map. A typical one:
+
+```json
+{
+  "transport": "get_query",
+  "fields": {
+    "network_transaction_id": "transaction_id",
+    "external_identifier": "uid",
+    "payout_usd": { "param": "payout", "cast": "float" },
+    "offer_name": { "param": "offer_name", "optional": true },
+    "callback_type": { "param": "type", "optional": true }
+  },
+  "chargeback": { "mode": "bool_field", "field": "is_chargeback", "true_values": ["1", "true"] },
+  "signature": { "type": "param_hash", "param": "hash", "algorithm": "hmac_sha256", "secret_ref": "secret" },
+  "ack": { "status": 200, "body": "OK" }
+}
+```
+
+- **`transport`**: `get_query`, `post_form` or `post_json`. JSON fields can use dot paths (`{"json": "offer.id"}`).
+- **`fields`**: each canonical field takes a parameter name, or an object with `param` / `json`, `cast` (`int`, `float`, `bool`), `optional` and `default`.
+- **`chargeback.mode`**:
+  - `bool_field`: a flag parameter is true;
+  - `value_map`: a status parameter's value says which it is, e.g. `{"mode": "value_map", "field": "status", "value_map": {"1": false, "2": true}}`;
+  - `prefix`: the transaction ID starts with e.g. `r-`;
+  - `none`.
+- **`signature`**: `param_hash` with `algorithm` one of:
+  - `hmac_sha256`: `hash_hmac('sha256', payload, secret)`;
+  - `sha256`: `sha256(payload . secret)`;
+  - `md5`: `md5(payload . secret)`.
+
+  The payload is the `include` fields concatenated in order. If `include` is empty, it is the URL-encoded query of all parameters except the hash parameter, sorted by key.
+- **`ack`**: the status and body the network expects (some networks want `1`, `OK` or a JSON body).
+
+## Testing
+
+The **Test postback** tab runs mapping, user lookup, fraud and reward calculation as a **dry run**. Paste a full callback URL, a query string or JSON, and see the parsed fields, the signature result, whether your current IP is whitelisted, and the outcome:
+
+| Result | Meaning |
+| --- | --- |
+| `OK` | Would be credited |
+| `ALREADY_PROCESSED` | Duplicate transaction ID |
+| `USER_NOT_FOUND` | No user with that external identifier |
+| `BLOCKED` / `VOIDED` | A fraud rule stopped it |
+| `CHARGED_BACK` | Chargeback of an existing credit |
+| `NO_ORIGINAL_TX` | Chargeback for a transaction that doesn't exist |
+| `INVALID` | Required fields missing |
+
+<Aside type="tip" title="Debugging live postbacks">
+  The endpoint acknowledges blocked requests with `200 OK` so that it reveals nothing. To see what happened, check *Fraud → events* (`postback_ip_blocked`, `postback_signature_failed`, `postback_unknown_user`), the network's **last postback** status, and *Transactions*.
+</Aside>

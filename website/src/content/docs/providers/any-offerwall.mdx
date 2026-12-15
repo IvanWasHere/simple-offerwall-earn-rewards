@@ -1,0 +1,70 @@
+---
+title: Adding any offerwall
+description: A step-by-step recipe for connecting an offerwall that has no preset, using the generic offerwall adapter.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+
+Almost every offerwall and survey router offers the same two things: a **wall URL** that takes your user ID, and a **postback** with macros. That is all SimpleOfferwall needs.
+
+## What to collect from the network
+
+| You need | Typical name in their dashboard |
+| --- | --- |
+| Wall URL format | "Offerwall URL", "iframe link", "integration URL" |
+| The user ID parameter | `uid`, `user_id`, `subid`, `s1`, `player_id` |
+| Postback macros | `{transaction_id}`, `{user_id}`, `{payout}`, `{reward}`, `{status}`, `{offer_name}`, `{signature}` |
+| Postback security | Their server IPs, and/or a secret key for a hash parameter |
+| Chargeback signalling | A status value (e.g. `2`), a reversal flag, or a negative amount |
+| Expected reply | Usually `200` with `1` or `OK` |
+
+## Recipe
+
+<Steps>
+
+1. **Add the network.** *Networks → + Add network*, then choose **Offerwall (iframe)** (embedded in the portal) or **Offerwall (link)** (opens in a new tab; use this if the wall refuses to be framed). Give it a title and a code.
+
+2. **URL template.** Use their wall URL and put `{external_identifier}` where the user ID goes:
+
+   ```text
+   https://offers.example-network.com/wall?pubid=12345&uid={external_identifier}
+   ```
+
+   If the URL also needs your app or placement ID, store it in **App / placement ID** and write `{app_id}`. You can switch the **open mode** between iframe and new tab later, and adjust the iframe sandbox flags if needed.
+
+3. **Display.** Pick a logo from the media library, and set the category (Offers or Surveys), an optional bonus badge, the hot flag and the sort order.
+
+4. **Postback URL.** Copy yours from the *Postback* tab and append their macros:
+
+   ```text
+   https://your-site.com/wp-json/simpleofferwall/v1/postback/ab12cd?tx={transaction_id}&uid={user_id}&usd={payout}&st={status}&name={offer_name}&sig={signature}
+   ```
+
+5. **Mapping.** On *Postback mapping*:
+   - `network_transaction_id` ← `tx`
+   - `external_identifier` ← `uid`
+   - `payout_usd` ← `usd` (cast `float`). If the network only sends **points**, ask them to add a USD payout macro.
+   - chargeback: `value_map` on `st` (e.g. `{"1": false, "2": true}`), or `bool_field`, or `prefix`
+   - reply: what they expect, e.g. status `200`, body `1`
+
+6. **Security.** Paste their **IP list** into the whitelist, and/or configure a **signature**: the parameter name, algorithm (`hmac_sha256`, `sha256`, `md5`), the fields it covers. Store the key in the network's **Postback secret** setting. The plugin refuses to accept a network with neither.
+
+7. **Test.** Paste a sample callback into *Test postback* and fix the mapping until it shows `OK`. Then trigger the network's own test postback and confirm it appears under *Transactions*.
+
+8. **Enable** the network.
+
+</Steps>
+
+<Aside type="caution" title="Use USD payouts, not points">
+  Map `payout_usd` to the network's **revenue in USD**, not to the points it suggests for the user. SimpleOfferwall calculates the user's coins itself from your reward share. That keeps your margin consistent across all networks.
+</Aside>
+
+## Troubleshooting
+
+| Symptom | Likely cause |
+| --- | --- |
+| Nothing in Transactions, last postback `blocked` | IP not whitelisted (check for a proxy, see *Trusted proxy header*), or a signature mismatch |
+| `USER_NOT_FOUND` | The wall URL doesn't pass `{external_identifier}`, or the network sends a different field as the user ID |
+| `INVALID` | A required field isn't mapped or is empty |
+| Credits but no chargebacks | The chargeback mode or values don't match what the network sends |
+| The wall is blank in the iframe | The network blocks framing, so switch to **new tab** |

@@ -1,0 +1,46 @@
+---
+title: Hooks & filters
+description: Extension points for developers.
+---
+
+| Filter | Purpose | Signature |
+| --- | --- | --- |
+| `simpleofferwall_networks` | Register network adapters | `array $adapters` (`key => AdapterClass`) |
+| `simpleofferwall_offer_parsers` | Override an adapter's offer parser | `array $parsers` |
+| `simpleofferwall_payout_methods` | Register payout methods | `array $methods` (`code => PayoutMethodClass`) |
+| `simpleofferwall_themes` | Add, change or remove dashboard themes | `array $themes` (`slug => definition`) |
+| `simpleofferwall_user_bundle_url` | Replace the built-in portal's JS bundle URL | `string $url` |
+
+## Theme helper functions
+
+| Function | Purpose |
+| --- | --- |
+| `sow_theme_enqueue_app(array $theme, string $script, string $style = '')` | Load a theme's own app with `window.SOW_CONFIG` |
+| `sow_theme_enqueue_default_spa(array $theme)` | Load the built-in app (CSS re-skin) |
+| `sow_theme_config(): array` | The public config object |
+| `sow_dashboard_url(string $path = ''): string` | Absolute dashboard URL |
+
+## Example: register a payout method
+
+```php
+add_filter('simpleofferwall_payout_methods', function (array $methods) {
+  $methods['skrill'] = My\SkrillPayoutMethod::class; // extends AbstractPayoutMethod
+  return $methods;
+});
+```
+
+## Example: add a theme from a plugin
+
+```php
+add_filter('simpleofferwall_themes', function (array $themes) {
+  $themes['acme'] = [
+    'name' => 'Acme',
+    'description' => 'Corporate theme',
+    'template' => __DIR__ . '/acme/simpleofferwall.php',
+    'dir' => __DIR__ . '/acme',
+    'assets_url' => plugins_url('acme/', __FILE__),
+    'screenshot' => plugins_url('acme/screenshot.png', __FILE__),
+  ];
+  return $themes;
+});
+```

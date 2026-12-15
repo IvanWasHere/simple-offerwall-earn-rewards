@@ -1,0 +1,50 @@
+---
+title: Choosing providers
+description: Offerwalls, survey routers and SDK networks, what each is good at, and how to build a provider mix that earns.
+---
+
+import { Card, CardGrid, Aside, LinkCard } from '@astrojs/starlight/components';
+
+Your revenue depends on **which networks you connect** and **how well their inventory fits your users** (country, device, motivation). Most successful GPT sites run **several** networks side by side.
+
+## The three kinds of providers
+
+<CardGrid>
+  <Card title="Offerwalls" icon="list-format">
+    Hosted walls with app installs, game milestones (CPE), sign-ups, trials and surveys. They pay per action, sometimes very well for deep game goals. **SimpleOfferwall: connects as an iframe or new-tab wall in minutes.**
+  </Card>
+  <Card title="Survey routers" icon="document">
+    They aggregate many market-research panels and route each user to a matching survey. They convert steadily, especially in tier-1 countries. **SimpleOfferwall: as a hosted survey wall, or natively with an adapter.**
+  </Card>
+  <Card title="Offer & survey APIs" icon="seti:json">
+    Raw inventory as JSON, so you render native cards, control the UX, and can run your own targeting. **SimpleOfferwall: built in for ayeT-Studios; other APIs need an adapter.**
+  </Card>
+</CardGrid>
+
+## How to evaluate a network
+
+| Criterion | Why it matters | What to ask or check |
+| --- | --- | --- |
+| **Postback quality** | Reliable S2S callbacks with unique transaction IDs are non-negotiable | Is there a signature or hash? Published IPs? Retry policy? Chargeback callbacks? |
+| **Fill in your geos** | A wall with no offers in your users' countries earns nothing | Test with VPN-free devices in your main countries |
+| **Payout terms** | Your cash flow | Net terms, minimum payout, payment methods, hold or reversal window |
+| **Chargeback rate** | Reversals eat your margin | Ask for typical reversal rates per offer type, and watch your campaign stats |
+| **Support** | Missing-reward tickets need answers | Is there a publisher support contact or a ticket API? |
+| **UX** | Users stay where walls load fast and pay fairly | Mobile layout, load time, transparent requirements |
+| **Approval** | Many networks review sites before going live | Have a live portal, privacy policy and terms ready |
+
+## A sensible starting mix
+
+1. **One survey source**, natively (ayeT-Studios Surveywall) or as a survey wall. Surveys are the most consistent earner for desktop users.
+2. **One or two broad offerwalls** for app and game CPE inventory on mobile.
+3. **An offer API with your own targeting** (Static or Offerwall API), so featured offers appear on the Earn page rather than only inside walls.
+4. Add networks gradually and use **Campaigns** and per-network **reward share** to keep the ones that convert.
+
+<Aside type="tip" title="Use reward share and bonus badges">
+  Give a new network a higher reward share for a launch week and a "+20%" badge to drive traffic, then settle it at your normal margin.
+</Aside>
+
+<CardGrid>
+  <LinkCard title="Provider directory" description="Networks you can connect today, grouped by integration path." href="/providers/directory/" />
+  <LinkCard title="Adding any offerwall" description="A step-by-step recipe for connecting a network not in the presets." href="/providers/any-offerwall/" />
+</CardGrid>

@@ -1,0 +1,56 @@
+---
+title: How earning works
+description: The full lifecycle of a reward, from sign-up to payout, and the architecture behind it.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+## Architecture
+
+```text
+            ┌───────────────────── WordPress host ─────────────────────┐
+ Users ───▶ │  /surveys        React user portal (or your theme)        │
+ Admins ──▶ │  /survey/admin   React admin panel (own admin login)      │
+ WP admin ─▶│  wp-admin → SimpleOfferwall   (settings only)             │
+            │                                                           │
+            │  REST API  /wp-json/simpleofferwall/v1/*                  │
+            │      │                                                    │
+            │  Services: auth · surveys · offers · postbacks · payouts  │
+            │            fraud · rewards · stats · tickets · shoutbox   │
+            │      │                                                    │
+            │  wp_sow_* tables (users, ledger, offers, stats, …)        │
+            │      │                                                    │
+            │  Network adapters ──▶ survey APIs, offer APIs, walls      │
+            └───────────────────────────────────────────────────────────┘
+                     ▲
+ Networks ── postback (conversion / chargeback) ──▶ /postback/<hash>
+```
+
+## The earning loop
+
+1. **Sign-up.** A user registers on the portal. Their device fingerprint (user agent, screen, time zone, canvas hash, client hints) and IP are logged, and the `signup` fraud rules run.
+2. **Browse.** They see **surveys** (fetched live from the network for that user), **offers** (campaigns saved from offer APIs) and **offerwalls** (hosted walls in an iframe or new tab).
+3. **Open.** Opening a survey or offer goes through the API, which records the click and returns a redirect URL that contains the user's **external identifier**, `<prefix>-<user id>` (e.g. `sowpl-42`). Survey links are signed, short-lived tokens, so the real URL never sits in the page.
+4. **Complete.** When the user finishes, the network calls that network's **postback URL** server-to-server.
+5. **Verify and credit.** The plugin checks the IP whitelist and/or signature, maps the parameters, rejects duplicates, runs the `postback` fraud rules and writes a **ledger transaction**. The user is credited immediately (`confirmed`) or after a hold period (`pending`).
+6. **Chargebacks.** A chargeback postback reverses the original credit and any referral commission it generated.
+7. **Withdraw.** The user requests a payout. The amount plus fee is held in escrow. An admin approves it and marks it paid, or rejects it, which refunds the balance.
+
+<Aside>
+  Every money movement is a row in the append-only ledger (`wp_sow_transactions`). Balances are updated atomically together with the ledger row, so the two can't drift apart.
+</Aside>
+
+## USD inside, coins outside
+
+The ledger stores **USD**. Users see **coins**: `1 USD = N coins` (default 100) is a display rate set under *Settings → General*. Reward shares, hold periods, payout limits and fees are all applied in USD. Engagement features (daily bonus, quests, codes, referral bonus) are configured in coins.
+
+## Where each kind of content comes from
+
+| Content | Network type | Fetched | Stored |
+| --- | --- | --- | --- |
+| Surveys | `survey_api` | Live per user (browser cache 15 min) | No |
+| Offers | `offerwall_api` | Per user | Yes, as campaigns |
+| Offers | `static_api` | Catalog downloaded on a schedule; **you** target by country, device, OS, browser, daily cap | Yes |
+| Offerwalls | iframe / redirect | The network hosts the wall | n/a |
+
+See [Networks & adapters](/guides/networks/) for details.

@@ -1,0 +1,154 @@
+---
+title: Building a theme
+description: Ship your own dashboard as a WordPress theme, written in React, Vue, Svelte or plain JavaScript, against the REST API.
+---
+
+import { Steps, Aside, FileTree, Tabs, TabItem } from '@astrojs/starlight/components';
+
+A dashboard theme is a WordPress theme with one extra template. It can re-skin the built-in app with CSS, or ship a **completely different app**: the API does the heavy lifting.
+
+<Aside type="tip">
+  The fastest start: copy `sow-arcade` or `sow-ledger`. Both are complete React + Vite apps, and their `src/core/` folder contains a ready-made API client, auth, fingerprint and router.
+</Aside>
+
+## Folder layout
+
+<FileTree>
+- my-rewards-theme/
+  - style.css WP header + `SimpleOfferwall Theme: 1`
+  - index.php required by WordPress; redirect to the dashboard
+  - simpleofferwall.php the dashboard template
+  - screenshot.png 1200×900, shown in the theme picker
+  - build/
+    - app.js
+    - app.css
+  - src/ your sources
+</FileTree>
+
+## 1. Declare compatibility
+
+```css title="style.css"
+/*
+Theme Name: My Rewards Theme
+Version: 1.0.0
+Author: You
+SimpleOfferwall Theme: 1
+*/
+```
+
+The number is the **theme contract**. Raise it only when you rely on features from a newer contract.
+
+## 2. The template
+
+The plugin `include`s `simpleofferwall.php` for every request under the user endpoint (`/surveys`, `/surveys/withdraw`, `/surveys/any/deep/link`). A local `$theme` array holds the active theme (`slug`, `dir`, `assets_url`, `name`, `version`, …). Routing inside the endpoint is up to your app.
+
+```php title="simpleofferwall.php"
+<?php
+if (!defined('ABSPATH')) {
+  exit();
+}
+sow_theme_enqueue_app($theme, 'build/app.js', 'build/app.css');
+?><!DOCTYPE html>
+<html <?php language_attributes(); ?>>
+<head>
+  <meta charset="<?php bloginfo('charset'); ?>">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title><?php echo esc_html(get_bloginfo('name')); ?></title>
+  <?php wp_print_styles(); ?>
+  <?php wp_print_head_scripts(); ?>
+</head>
+<body>
+  <div id="sow-root"></div>
+  <?php wp_print_footer_scripts(); ?>
+</body>
+</html>
+```
+
+Print styles and scripts yourself as shown. Don't call `wp_head()` / `wp_footer()`: the dashboard is a standalone page, and other plugins' assets should stay out of it.
+
+### PHP helpers
+
+| Function | Purpose |
+| --- | --- |
+| `sow_theme_enqueue_app($theme, $script, $style = '')` | Enqueues your app and prints `window.SOW_CONFIG` before it. Also loads reCAPTCHA v3 when configured |
+| `sow_theme_enqueue_default_spa($theme)` | Loads the **built-in** app instead, for CSS-only re-skins |
+| `sow_theme_config()` | The config object, for server-side rendering |
+| `sow_dashboard_url($path = '')` | Absolute dashboard URL, e.g. `sow_dashboard_url('withdraw')` |
+
+## 3. Read the runtime config
+
+```json title="window.SOW_CONFIG"
+{
+  "apiBase": "https://example.com/wp-json/simpleofferwall/v1",
+  "userBaseUrl": "/surveys",
+  "siteName": "My Site",
+  "currencySingular": "Coin",
+  "currencyPlural": "Coins",
+  "usdToCurrency": 100,
+  "rememberMe": false,
+  "recaptchaSiteKey": "",
+  "shoutboxEnabled": true,
+  "theme": "wp:my-rewards-theme",
+  "themeAssetsUrl": "https://example.com/wp-content/themes/my-rewards-theme/",
+  "themeContract": 1
+}
+```
+
+- Use **`userBaseUrl` as your router's basename**: admins can change the endpoint.
+- Fields named `*_usd`, plus `balance`, `pending_balance` and `lifetime_*`, are **USD**. Multiply them by `usdToCurrency` for coins. Fields named `*_coins` are already coins.
+
+## 4. Talk to the API
+
+<Tabs>
+  <TabItem label="Log in">
+    ```js
+    const r = await fetch(`${SOW_CONFIG.apiBase}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, fingerprint }),
+    }).then((r) => r.json());
+    sessionStorage.setItem('sow_token', r.token);
+    ```
+  </TabItem>
+  <TabItem label="Authenticated call">
+    ```js
+    const me = await fetch(`${SOW_CONFIG.apiBase}/me`, {
+      headers: { Authorization: `Bearer ${sessionStorage.getItem('sow_token')}` },
+      credentials: 'omit',
+    }).then((r) => r.json());
+    console.log(me.balance * SOW_CONFIG.usdToCurrency, SOW_CONFIG.currencyPlural);
+    ```
+  </TabItem>
+  <TabItem label="Open a survey">
+    ```js
+    // open the tab synchronously inside the click handler, or popup blockers stop it
+    const tab = window.open('about:blank', '_blank');
+    const { redirect_url } = await api('/surveys/open', { method: 'POST', body: { token: survey.open_token } });
+    tab.location.href = redirect_url;
+    ```
+  </TabItem>
+</Tabs>
+
+The complete endpoint list is in the [REST API reference](/reference/rest-api/).
+
+## 5. Build & ship
+
+<Steps>
+
+1. Bundle your app into **one script and one stylesheet without hashes**, so the template can load fixed paths. For Vite: `format: 'iife'`, `entryFileNames: 'app.js'`, `assetFileNames: 'app.[ext]'`.
+2. Commit the built `build/` folder. WordPress sites won't run `npm` for you.
+3. Add a 1200×900 `screenshot.png`.
+4. Activate it under *Admin → Settings → Themes*.
+
+</Steps>
+
+## Checklist
+
+- [ ] `style.css` has `SimpleOfferwall Theme: 1`
+- [ ] `simpleofferwall.php` calls `sow_theme_enqueue_app()` and prints `<div id="sow-root">`
+- [ ] `index.php` exists
+- [ ] The router uses `userBaseUrl`, and deep links work after a reload
+- [ ] USD fields are converted with `usdToCurrency`
+- [ ] A `401` clears the token and shows the login screen
+- [ ] Popups are opened synchronously in click handlers

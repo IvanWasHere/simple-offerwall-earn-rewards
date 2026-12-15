@@ -1,0 +1,76 @@
+---
+title: Provider directory
+description: Survey and offer networks you can use with SimpleOfferwall, and how each one connects.
+---
+
+import { Aside, Badge } from '@astrojs/starlight/components';
+
+<Aside type="caution" title="Independent list. Verify before you sign up.">
+  SimpleOfferwall is not affiliated with any network listed here. Networks change products, names, terms and acceptance criteria often. Confirm current payout terms, supported countries, postback features and approval requirements directly with each network before integrating.
+</Aside>
+
+**Legend:**
+- <Badge text="Built in" variant="success" /> a dedicated adapter or preset ships with the plugin.
+- <Badge text="Offerwall" variant="note" /> connect it as a hosted wall with the generic offerwall adapter ([recipe](/providers/any-offerwall/)).
+- <Badge text="Adapter" variant="caution" /> native cards need a [custom adapter](/customize/adapters/).
+
+## Built-in
+
+| Network | What it offers | How it connects |
+| --- | --- | --- |
+| [**ayeT-Studios**](https://www.ayetstudios.com) | Surveys (Surveywall API with profilers), offers (Offerwall API and Static API) and hosted offer and survey walls | <Badge text="Built in" variant="success" /> 4 ways: Survey API, Offerwall API, Static API, hosted walls. Postback map, IP whitelist and callback template are preset. [Guide](/providers/ayet-studios/) |
+| [**TimeWall**](https://timewall.io) | Hosted offerwall with tasks, surveys and offers | <Badge text="Built in" variant="success" /> Offerwall preset (`timewall`) |
+| **PrimeEarn** | Hosted offerwall | <Badge text="Built in" variant="success" /> Offerwall preset (`primeearn`) |
+
+## Offerwalls
+
+Broad walls with app installs, game milestones (CPE), sign-ups, trials and often surveys. All of them can be added today as a hosted wall: a URL template with `{external_identifier}`, plus a postback mapping.
+
+| Network | Notes | How it connects |
+| --- | --- | --- |
+| [**Torox**](https://torox.io) (formerly OfferToro) | Long-running offerwall: web wall, mobile SDKs and an API. Rebranded from OfferToro | <Badge text="Offerwall" variant="note" /> |
+| [**AdGem**](https://adgem.com) | Offerwall with web (link or iframe), native SDKs, a Unity plugin and an offer API | <Badge text="Offerwall" variant="note" /> · API via <Badge text="Adapter" variant="caution" /> |
+| [**Lootably**](https://lootably.com) | Rewarded-advertising offerwall popular with GPT sites | <Badge text="Offerwall" variant="note" /> |
+| [**RevU**](https://revenueuniverse.com) (Revenue Universe) | Veteran offerwall used across many reward sites | <Badge text="Offerwall" variant="note" /> |
+| [**AdGate Media**](https://adgatemedia.com) | Offerwall and content-locking network with web walls | <Badge text="Offerwall" variant="note" /> |
+| [**Wannads**](https://wannads.com) | Offerwall with offers and surveys | <Badge text="Offerwall" variant="note" /> |
+| [**MyChips**](https://mychips.io) | Mobile-focused offerwall for apps and games | <Badge text="Offerwall" variant="note" /> |
+| [**KiwiWall**](https://kiwiwall.com) | Offerwall-first platform with custom gamification | <Badge text="Offerwall" variant="note" /> |
+| [**PubScale**](https://pubscale.com) | Offerwall product with an API, used by GPT and app publishers | <Badge text="Offerwall" variant="note" /> · API via <Badge text="Adapter" variant="caution" /> |
+| **Notik** | Offerwall commonly found on GPT sites | <Badge text="Offerwall" variant="note" /> |
+| **Monlix** | Offerwall commonly found on GPT sites | <Badge text="Offerwall" variant="note" /> |
+| **Revlab** | Offerwall commonly found on GPT sites | <Badge text="Offerwall" variant="note" /> |
+
+## Survey routers
+
+These aggregate many research panels and route users to matching surveys. Most offer a **hosted survey wall**, which you can add today as an offerwall with the category set to *Surveys*. Their APIs or SDKs can power native survey cards through a custom adapter.
+
+| Network | Notes | How it connects |
+| --- | --- | --- |
+| [**BitLabs**](https://bitlabs.ai) | Survey aggregation across major providers. Pitched for reward apps, with configurable conversion rate and design | <Badge text="Offerwall" variant="note" /> · native via <Badge text="Adapter" variant="caution" /> |
+| [**CPX Research**](https://cpx-research.com) | Large survey inventory, widely used on GPT sites | <Badge text="Offerwall" variant="note" /> · native via <Badge text="Adapter" variant="caution" /> |
+| [**TheoremReach**](https://theoremreach.com) | Router with documented S2S reward callbacks, dynamic or fixed payout models and a Surveys API | <Badge text="Offerwall" variant="note" /> · native via <Badge text="Adapter" variant="caution" /> |
+| [**inBrain**](https://inbrain.ai) | Curated surveys via SDK, a survey wall link for web, and a monetization API | <Badge text="Offerwall" variant="note" /> · native via <Badge text="Adapter" variant="caution" /> |
+| [**Pollfish**](https://pollfish.com) | Rewarded surveys built for mobile apps. S2S callbacks must be enabled explicitly | SDK-first; web via <Badge text="Adapter" variant="caution" /> |
+
+## SDK-first ad networks
+
+Their offerwalls are built mainly for **native mobile apps** and use SDKs. They fit a web portal only if they also offer a web wall or an S2S-capable API.
+
+| Network | Notes |
+| --- | --- |
+| [**Tapjoy**](https://tapjoy.com) | Long-standing mobile offerwall, focused on games and apps |
+| Mediation-platform offerwalls | Offered inside app-monetization stacks. Check whether a web or S2S option exists |
+
+## Getting approved
+
+Networks review publisher sites before activating them. Have these ready:
+
+- a live portal on your domain with HTTPS, real branding and an FAQ;
+- a privacy policy and terms of service that mention third-party offers and surveys;
+- a short description of your traffic: countries, desktop vs mobile, acquisition channels;
+- your postback URL from SimpleOfferwall (*Networks → Postback*).
+
+<Aside type="tip">
+  Know a network that should be here, or built an adapter for one? Add it to this page. It lives in `website/src/content/docs/providers/directory.mdx`.
+</Aside>
