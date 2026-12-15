@@ -1,0 +1,39 @@
+{
+    "name": "simpleofferwall/simple-offerwall",
+    "type": "wordpress-plugin",
+    "description": "SimpleOfferwall - GPT survey & offerwall portal for WordPress",
+    "keywords": [
+        "wordpress"
+    ],
+    "homepage": "https://wpbones.com/",
+    "license": "GPL-2.0-or-later",
+    "authors": [
+        {
+            "name": "Giovambattista Fazioli",
+            "email": "wpbones.info@gmail.com",
+            "homepage": "https://wpbones.com/"
+        }
+    ],
+    "require": {
+        "php": ">=8.1",
+        "wpbones/wpbones": "^3.5.0",
+        "defuse/php-encryption": "^2.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "SimpleOfferwall\\": "plugin/"
+        },
+        "files": [
+            "functions.php"
+        ]
+    },
+    "scripts": {
+        "post-autoload-dump": [
+            "php -r \"copy('vendor/wpbones/wpbones/src/Console/bin/bones', 'bones');\"",
+            "php bones rename --update"
+        ]
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11"
+    }
+}

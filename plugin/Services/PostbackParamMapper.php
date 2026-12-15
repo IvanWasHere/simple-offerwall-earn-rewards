@@ -1,0 +1,153 @@
+<?php
+
+namespace SimpleOfferwall\Services;
+
+use SimpleOfferwall\Network\AbstractAdapter;
+use SimpleOfferwall\Network\Dto\NormalizedPostback;
+
+/**
+ * Generic per-provider postback mapping (§11.6): raw request params/body → NormalizedPostback,
+ * driven entirely by the provider's postback_param_map. Pure — unit-tested.
+ */
+final class PostbackParamMapper
+{
+  public function __construct(private readonly array $map)
+  {
+  }
+
+  /** Raw params for a transport: query (+form for GET/POST mixes), form body, or JSON body. */
+  public static function extractRaw(\WP_REST_Request $req, string $transport): array
+  {
+    return match ($transport) {
+      'post_json' => (array) ($req->get_json_params() ?? json_decode((string) $req->get_body(), true) ?? []),
+      'post_form' => array_merge((array) $req->get_query_params(), (array) $req->get_body_params()),
+      default => array_merge((array) $req->get_body_params(), (array) $req->get_query_params()),
+    };
+  }
+
+  public function apply(array $raw): NormalizedPostback
+  {
+    $n = new NormalizedPostback();
+    foreach ((array) ($this->map['fields'] ?? []) as $canonical => $spec) {
+      $value = $this->read($raw, $spec);
+      $cast = is_array($spec) ? ($spec['cast'] ?? null) : null;
+      $n->set((string) $canonical, $this->cast($value, $cast));
+    }
+
+    $cb = (array) ($this->map['chargeback'] ?? []);
+    $mode = (string) ($cb['mode'] ?? 'none');
+    $is = false;
+    if ($mode === 'bool_field' && !empty($cb['field'])) {
+      $v = AbstractAdapter::dataGet($raw, (string) $cb['field']);
+      $true = array_map('strval', (array) ($cb['true_values'] ?? ['1', 'true']));
+      $is = $v !== null && in_array(strtolower((string) $v), array_map('strtolower', $true), true);
+    } elseif ($mode === 'value_map' && !empty($cb['field'])) {
+      $v = AbstractAdapter::dataGet($raw, (string) $cb['field']);
+      $vm = (array) ($cb['value_map'] ?? []);
+      if ($v !== null && array_key_exists((string) $v, $vm)) {
+        $is = (bool) $vm[(string) $v];
+      } elseif ($v !== null && $v !== '') {
+        $n->unmappedChargebackValue = (string) $v;
+      }
+    }
+    $prefix = (string) ($cb['prefix'] ?? '');
+    $tid = (string) $n->network_transaction_id;
+    if ($prefix !== '' && $tid !== '' && str_starts_with($tid, $prefix)) {
+      $is = true;
+      $n->originalTransactionId = substr($tid, strlen($prefix));
+    } elseif ($is) {
+      $n->originalTransactionId = $tid;
+    }
+    $n->isChargeback = $is;
+    if ($is) {
+      if (!empty($cb['reason_field'])) {
+        $n->set('chargeback_reason', AbstractAdapter::dataGet($raw, (string) $cb['reason_field']) ?? $n->chargeback_reason);
+      }
+      if (!empty($cb['date_field'])) {
+        $n->set('chargeback_date', AbstractAdapter::dataGet($raw, (string) $cb['date_field']) ?? $n->chargeback_date);
+      }
+    }
+    $n->raw = $raw;
+    return $n;
+  }
+
+  private function read(array $raw, $spec)
+  {
+    if (is_string($spec)) {
+      return AbstractAdapter::dataGet($raw, $spec);
+    }
+    if (!is_array($spec)) {
+      return null;
+    }
+    $path = $spec['json'] ?? $spec['param'] ?? null;
+    $value = $path !== null ? AbstractAdapter::dataGet($raw, (string) $path) : null;
+    if (($value === null || $value === '') && array_key_exists('default', $spec)) {
+      return $spec['default'];
+    }
+    return $value;
+  }
+
+  private function cast($value, ?string $cast)
+  {
+    if ($value === null || $value === '') {
+      return null;
+    }
+    return match ($cast) {
+      'int' => is_numeric($value) ? (int) $value : null,
+      'float' => is_numeric($value) ? (float) $value : null,
+      'bool' => in_array(strtolower((string) $value), ['1', 'true', 'yes'], true) ? '1' : '0',
+      default => $value,
+    };
+  }
+
+  /**
+   * Map validation on save (§11.6.4): required canonical fields must be mapped; unknown
+   * canonical names rejected. @return string[] errors
+   */
+  public static function validateMap($map): array
+  {
+    $errors = [];
+    if (!is_array($map)) {
+      return ['map must be a JSON object'];
+    }
+    if (!in_array($map['transport'] ?? '', ['get_query', 'post_form', 'post_json'], true)) {
+      $errors[] = 'transport must be get_query, post_form or post_json';
+    }
+    $fields = $map['fields'] ?? null;
+    if (!is_array($fields)) {
+      return array_merge($errors, ['fields must be an object']);
+    }
+    foreach ($fields as $canonical => $spec) {
+      if (!in_array($canonical, NormalizedPostback::CANONICAL_FIELDS, true)) {
+        $errors[] = "unknown canonical field '{$canonical}'";
+      }
+      if (!is_string($spec) && !(is_array($spec) && (isset($spec['param']) || isset($spec['json'])))) {
+        $errors[] = "field '{$canonical}' needs a param name or json path";
+      }
+      if (is_array($spec) && isset($spec['cast']) && !in_array($spec['cast'], ['int', 'float', 'bool'], true)) {
+        $errors[] = "field '{$canonical}' has an unknown cast";
+      }
+    }
+    foreach (NormalizedPostback::REQUIRED_FIELDS as $req) {
+      if (!isset($fields[$req])) {
+        $errors[] = "required field '{$req}' is not mapped";
+      }
+    }
+    $cb = $map['chargeback'] ?? [];
+    if ($cb && !in_array($cb['mode'] ?? '', ['bool_field', 'value_map', 'prefix', 'none'], true)) {
+      $errors[] = 'chargeback.mode must be bool_field, value_map, prefix or none';
+    }
+    $sig = $map['signature'] ?? ['type' => 'none'];
+    if (!in_array($sig['type'] ?? 'none', ['none', 'param_hash'], true)) {
+      $errors[] = 'signature.type must be none or param_hash';
+    } elseif (($sig['type'] ?? 'none') === 'param_hash') {
+      if (empty($sig['param'])) {
+        $errors[] = 'signature.param is required';
+      }
+      if (!in_array($sig['algorithm'] ?? 'hmac_sha256', ['hmac_sha256', 'sha256', 'md5'], true)) {
+        $errors[] = 'signature.algorithm must be hmac_sha256, sha256 or md5';
+      }
+    }
+    return $errors;
+  }
+}

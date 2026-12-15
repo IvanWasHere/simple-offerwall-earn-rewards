@@ -1,0 +1,16 @@
+[
+  {
+    "id": 9001, "name": "Install Puzzle Game", "description": "Install and open", "icon": "https://example.com/i.png",
+    "category": "incent", "conversion_type": "cpi", "platforms": ["android"], "devices": ["phone"], "countries": ["DE", "AT"],
+    "payout_usd": 1.2, "currency_amount": 120, "currency_name": "Coins", "epc": 0.05, "daily_cap": 100,
+    "introduction": "Intro", "rules_requirements": "New users only",
+    "tracking_link": "https://www.ayetstudios.com/s2s/go/9001?external_identifier={external_identifier}",
+    "i18n": {"de": {"name": "Puzzle installieren"}}, "min_android_version": "8.0"
+  },
+  {
+    "id": 9002, "name": "Reach level 10", "conversion_type": "cpe", "platforms": [], "devices": [], "countries": [],
+    "payout_usd": 3.5, "currency_amount": 350,
+    "tasks": [{"name": "Level 5", "payout_usd": 1}, {"name": "Level 10", "payout_usd": 2.5}],
+    "tracking_link": "https://www.ayetstudios.com/s2s/go/9002?uid={external_identifier}"
+  }
+]

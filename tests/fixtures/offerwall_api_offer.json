@@ -1,0 +1,25 @@
+{
+  "id": 61, "store_id": "", "landing_page": "https://www.external-campaign.com/redirect?sub1={click_id}",
+  "icon": "https://d1vurj8zt1ctkj.cloudfront.net/custom_icon/5e8f02f3f11bf-61.png", "icon_large": "", "video_url": "", "video_url_vp9": "",
+  "screenshots": ["https://lh3.googleusercontent.com/screen1.png"], "name": "Engagement Test Campaign",
+  "description": "Earn 697 Coins by completing the following task:",
+  "tags": {"tab": "tasks", "tasks": ["install"], "categories": ["games_racing", "games"]},
+  "platform": "web", "platforms": ["android", "ios"], "devices": ["phone", "tablet"], "category": "incent", "conversion_type": "cpe",
+  "conversion_time": 300, "max_conversion_time": 17340, "payout": 697, "payout_base": 697, "payout_name": "697 Coins",
+  "epc": null, "rating": "4.5", "button_text": "+697", "countries": [], "state_targeting": null,
+  "min_android_version": null, "max_android_version": null, "min_ios_version": null, "max_ios_version": null,
+  "browser_requirements": [], "devices_whitelist": [], "devices_blacklist": [], "require_reservation": true,
+  "has_installation_callback": true, "payment_required": false, "offer_owner": 0, "score": 0, "priority": 0, "offer_complexity": "",
+  "offer_status": "new", "offer_status_days_left": null, "start_date": "2020-04-09 00:00:00", "end_date": "2025-04-09 00:00:00",
+  "created_at": "2020-04-09 12:53:57",
+  "tracking_link": "https://www.ayetstudios.com/s2s/go/abc/61/100000085/xyz?pub_id=P-1&sub_id_int=P-10&adslot_id=20",
+  "impression_url": "https://www.ayetstudios.com/offers/shown/abc?external_identifier=YOUR_VALUE",
+  "support_url": "https://support.ayet.io/offers/61?externalIdentifier=EXTERNAL-IDENT-001&placementId=458",
+  "conversion_instructions_short": "Genieße dieses großartige Spiel", "conversion_instructions_long": "<div>long</div>",
+  "i18n": {"en": {"name": "Engagement Test Campaign"}},
+  "cpe_instructions": [
+    {"name": "Register", "uuid": "dff19bdd-1", "event_name": "ev_reg001", "payout_base": 56, "payout": 56, "multi_limit": 1, "currency": "Coins", "completed": false, "type": "normal", "bonus_task": false, "status": "available", "remaining_time": null, "max_conversion_time": null}
+  ],
+  "cpe_total_rewards_currency_name": "Coins", "cpe_progressbar_percentage": "5",
+  "kpi": {"arpu_d1": null}
+}

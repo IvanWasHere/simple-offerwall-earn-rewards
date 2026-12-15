@@ -1,0 +1,513 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { api } from '../api';
+import { useAsync } from '../hooks';
+import type { PayoutMethodCfg, SettingsData, Theme } from '../types';
+import { asObject, safeUrl } from '../format';
+import { CONFIG, standaloneUrl } from '../config';
+import { ENGAGEMENT_KEYS, Engagement, cleanEngagementValue, validateQuests } from './settingsEngagement';
+import { Alert, Badge, Card, CopyButton, ErrorBox, Field, PageHeader, Spinner, Toggle } from '../components/ui';
+import { Tabs } from '../components/Tabs';
+import { useToast } from '../components/Toast';
+import { useDialogs } from '../components/Dialogs';
+
+type Setter = (k: string, v: unknown) => void;
+
+const numVal = (v: unknown) => (v === '' || v === null || v === undefined ? '' : String(v));
+const toNumOrEmpty = (s: string): number | '' => (s === '' ? '' : Number(s));
+
+function NumField({ label, k, d, set, min, max, step, hint }: { label: ReactNode; k: string; d: SettingsData; set: Setter; min?: number; max?: number; step?: string; hint?: ReactNode }) {
+  const v = d[k];
+  const n = typeof v === 'number' ? v : NaN;
+  const invalid = v === '' || (min !== undefined && n < min) || (max !== undefined && n > max);
+  return (
+    <Field label={label} hint={hint ?? (min !== undefined || max !== undefined ? `${min ?? ''}–${max ?? ''}` : undefined)}>
+      <input type="number" min={min} max={max} step={step || 'any'} className={invalid ? 'is-invalid' : ''} value={numVal(v)} onChange={(e) => set(k, toNumOrEmpty(e.target.value))} />
+    </Field>
+  );
+}
+
+function TextField({ label, k, d, set, hint, placeholder, disabled, mono }: { label: ReactNode; k: string; d: SettingsData; set: Setter; hint?: ReactNode; placeholder?: string; disabled?: boolean; mono?: boolean }) {
+  return (
+    <Field label={label} hint={hint}>
+      <input type="text" className={mono ? 'sow-mono' : ''} value={String(d[k] ?? '')} placeholder={placeholder} disabled={disabled} onChange={(e) => set(k, e.target.value)} />
+    </Field>
+  );
+}
+
+function SecretField({ label, k, d, set, hint }: { label: ReactNode; k: string; d: SettingsData; set: Setter; hint?: ReactNode }) {
+  return (
+    <Field label={label} hint={hint || 'Stored encrypted. Leave the masked value to keep the current secret.'}>
+      <input type="text" autoComplete="off" className="sow-mono" value={String(d[k] ?? '')} onFocus={(e) => /\*{4,}/.test(e.target.value) && e.target.select()} onChange={(e) => set(k, e.target.value)} />
+    </Field>
+  );
+}
+
+/** Key → label editor for gift_card_brands / crypto_currencies. */
+function KeyLabelEditor({ value, onChange, keyPlaceholder }: { value: Record<string, string>; onChange: (v: Record<string, string>) => void; keyPlaceholder: string }) {
+  const entries = Object.entries(value);
+  const emit = (e: [string, string][]) => onChange(Object.fromEntries(e));
+  return (
+    <div className="sow-kl">
+      {entries.map(([k, l], i) => (
+        <div key={i} className="sow-row">
+          <input type="text" className="sow-mono" value={k} placeholder={keyPlaceholder} onChange={(ev) => emit(entries.map((en, j) => (j === i ? [ev.target.value, en[1]] : en)))} />
+          <input type="text" value={l} placeholder="Label" onChange={(ev) => emit(entries.map((en, j) => (j === i ? [en[0], ev.target.value] : en)))} />
+          <button className="sow-btn sow-btn--xs" onClick={() => emit(entries.filter((_, j) => j !== i))}>
+            Remove
+          </button>
+        </div>
+      ))}
+      <button className="sow-btn sow-btn--xs" onClick={() => emit([...entries, ['', '']])}>
+        + Add
+      </button>
+    </div>
+  );
+}
+
+function NumberMapEditor({ value, onChange, allowAdd }: { value: Record<string, number | ''>; onChange: (v: Record<string, number | ''>) => void; allowAdd?: boolean }) {
+  const entries = Object.entries(value);
+  const emit = (e: [string, number | ''][]) => onChange(Object.fromEntries(e));
+  return (
+    <div className="sow-form-grid">
+      {entries.map(([k, v], i) => (
+        <Field key={i} label={allowAdd ? <input type="text" className="sow-mono sow-input-label" value={k} onChange={(ev) => emit(entries.map((en, j) => (j === i ? [ev.target.value, en[1]] : en)))} /> : <code>{k}</code>}>
+          <div className="sow-input-group">
+            <input type="number" min={0} value={numVal(v)} onChange={(ev) => emit(entries.map((en, j) => (j === i ? [en[0], toNumOrEmpty(ev.target.value)] : en)))} />
+            {allowAdd && (
+              <button className="sow-btn sow-btn--xs" onClick={() => emit(entries.filter((_, j) => j !== i))}>
+                ×
+              </button>
+            )}
+          </div>
+        </Field>
+      ))}
+      {allowAdd && (
+        <div className="sow-field">
+          <button className="sow-btn sow-btn--xs" onClick={() => emit([...entries, ['', 7]])}>
+            + Add callback type
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function General({ d, set }: { d: SettingsData; set: Setter }) {
+  const locked = d._meta.prefix_locked;
+  return (
+    <div className="sow-stack">
+      <Card title="Endpoints">
+        <div className="sow-form-grid">
+          <TextField label="User portal endpoint" k="user_endpoint" d={d} set={set} mono hint="e.g. /surveys — rewrite rules are flushed on save." />
+          <TextField label="Admin endpoint" k="admin_endpoint" d={d} set={set} mono hint="e.g. /survey/admin" />
+        </div>
+      </Card>
+      <Card title="Currency & rewards">
+        <div className="sow-form-grid">
+          <TextField label="Currency code" k="currency" d={d} set={set} />
+          <TextField label="Coin name (singular)" k="currency_name_singular" d={d} set={set} />
+          <TextField label="Coin name (plural)" k="currency_name_plural" d={d} set={set} />
+          <NumField label="1 USD = N coins" k="usd_to_currency_rate" d={d} set={set} min={0.0001} max={1000000} hint="Display only; the ledger is USD." />
+          <NumField label="Default reward share %" k="reward_share_pct" d={d} set={set} min={0} max={100} hint="Used when a network has no override." />
+          <NumField label="Min payout (USD)" k="min_payout_usd" d={d} set={set} min={0} max={100000} />
+          <NumField label="Max payout (USD)" k="max_payout_usd" d={d} set={set} min={0} max={100000} />
+        </div>
+      </Card>
+      <Card title="Hold periods">
+        <div className="sow-form-grid">
+          <NumField label="Default hold days" k="payout_hold_days" d={d} set={set} min={0} step="1" hint="Pending credits are confirmed after N days." />
+        </div>
+        <h4>Hold days per callback type</h4>
+        <NumberMapEditor allowAdd value={asObject<number | ''>(d.hold_days_by_callback_type)} onChange={(v) => set('hold_days_by_callback_type', v)} />
+      </Card>
+      <Card title="Sessions & network">
+        <div className="sow-form-grid">
+          <NumField label="Session lifetime (days)" k="session_days" d={d} set={set} min={1} max={365} step="1" />
+          <div className="sow-field">
+            <Toggle checked={!!d.remember_me_enabled} onChange={(v) => set('remember_me_enabled', v)} label="Enable “remember me” on login" />
+          </div>
+          <Field label="Trusted proxy header" hint="Only set this when the site is behind that proxy; otherwise clients can spoof their IP.">
+            <select value={d.trusted_proxy_header} onChange={(e) => set('trusted_proxy_header', e.target.value)}>
+              <option value="">REMOTE_ADDR only (no proxy)</option>
+              <option value="HTTP_X_FORWARDED_FOR">HTTP_X_FORWARDED_FOR</option>
+              <option value="HTTP_CF_CONNECTING_IP">HTTP_CF_CONNECTING_IP (Cloudflare)</option>
+              <option value="HTTP_X_REAL_IP">HTTP_X_REAL_IP</option>
+            </select>
+          </Field>
+        </div>
+      </Card>
+      <Card title="External identifier">
+        {locked && <Alert tone="warning">The prefix is locked because transactions exist: changing it would break attribution of conversions networks already know about.</Alert>}
+        <div className="sow-form-grid">
+          <Field label="external_identifier prefix" hint="Exactly 5 letters or digits (default sowpl). User ids become <prefix>-<id>.">
+            <input type="text" maxLength={5} className="sow-mono" disabled={locked} value={d.external_identifier_prefix} onChange={(e) => set('external_identifier_prefix', e.target.value.toLowerCase())} />
+          </Field>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function Payouts({ d, set }: { d: SettingsData; set: Setter }) {
+  const methods = asObject<PayoutMethodCfg>(d.payout_methods);
+  const setMethod = (m: string, patch: Partial<Record<keyof PayoutMethodCfg, unknown>>) => set('payout_methods', { ...methods, [m]: { ...methods[m], ...patch } });
+  return (
+    <div className="sow-stack">
+      <Card title="Payout methods">
+        <table className="sow-table sow-table--compact">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Enabled</th>
+              <th>Fee %</th>
+              <th>Min USD</th>
+              <th>Max USD</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Object.entries(methods).map(([m, c]) => (
+              <tr key={m}>
+                <td>
+                  <code>{m}</code>
+                </td>
+                <td>
+                  <Toggle checked={!!c.enabled} onChange={(v) => setMethod(m, { enabled: v })} />
+                </td>
+                {(['fee_pct', 'min', 'max'] as const).map((k) => (
+                  <td key={k}>
+                    <input type="number" min={0} step="any" className="sow-input-sm" value={numVal(c[k])} onChange={(e) => setMethod(m, { [k]: toNumOrEmpty(e.target.value) })} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="sow-form-grid">
+          <NumField label="Min account age for payouts (days)" k="payout_min_account_age_days" d={d} set={set} min={0} step="1" />
+        </div>
+      </Card>
+      <div className="sow-grid sow-grid--2">
+        <Card title="Gift card brands">
+          <KeyLabelEditor value={asObject<string>(d.gift_card_brands)} onChange={(v) => set('gift_card_brands', v)} keyPlaceholder="amazon_us" />
+          <p className="sow-small sow-muted">The key is used in gift card CSV imports.</p>
+        </Card>
+        <Card title="Crypto currencies">
+          <KeyLabelEditor value={asObject<string>(d.crypto_currencies)} onChange={(v) => set('crypto_currencies', v)} keyPlaceholder="USDT-TRC20" />
+        </Card>
+      </div>
+      <Card title="PayPal Payouts API (optional)">
+        <div className="sow-form-grid">
+          <div className="sow-field">
+            <Toggle checked={!!d.paypal_api_enabled} onChange={(v) => set('paypal_api_enabled', v)} label="Use the PayPal Payouts API" />
+          </div>
+          <div className="sow-field">
+            <Toggle checked={!!d.paypal_sandbox} onChange={(v) => set('paypal_sandbox', v)} label="Sandbox mode" />
+          </div>
+          <TextField label="Client id" k="paypal_client_id" d={d} set={set} mono />
+          <SecretField label="Secret" k="paypal_secret" d={d} set={set} />
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function Fraud({ d, set }: { d: SettingsData; set: Setter }) {
+  const [countries, setCountries] = useState((d.vpn_block_countries || []).join(', '));
+  useEffect(() => setCountries((d.vpn_block_countries || []).join(', ')), [d.vpn_block_countries]);
+  return (
+    <div className="sow-stack">
+      <Card
+        title="Rules & VPN"
+        actions={
+          CONFIG.settingsOnly ? (
+            <a className="sow-btn sow-btn--xs" href={standaloneUrl() + '#/fraud'} target="_blank" rel="noreferrer">
+              Open fraud rules ↗
+            </a>
+          ) : (
+            <Link className="sow-btn sow-btn--xs" to="/fraud">
+              Open fraud rules →
+            </Link>
+          )
+        }
+      >
+        <div className="sow-form-grid">
+          <div className="sow-field">
+            <Toggle checked={!!d.fraud_rules_enabled} onChange={(v) => set('fraud_rules_enabled', v)} label="Fraud rules engine enabled" />
+          </div>
+          <div className="sow-field">
+            <Toggle checked={!!d.vpn_detection_enabled} onChange={(v) => set('vpn_detection_enabled', v)} label="VPN / proxy detection" />
+          </div>
+          <Field label="Block VPN users from countries" hint="ISO2 codes, comma separated; * = everywhere.">
+            <input
+              type="text"
+              value={countries}
+              onChange={(e) => {
+                setCountries(e.target.value);
+                set('vpn_block_countries', e.target.value.split(/[\s,]+/).map((s) => s.trim().toUpperCase()).filter(Boolean));
+              }}
+            />
+          </Field>
+          <Field label="VPN lookup provider">
+            <select value={d.vpn_provider} onChange={(e) => set('vpn_provider', e.target.value)}>
+              <option value="ipapi">ip-api (free)</option>
+              <option value="ipinfo">ipinfo.io</option>
+            </select>
+          </Field>
+          {d.vpn_provider === 'ipinfo' && <SecretField label="ipinfo token" k="ipinfo_token" d={d} set={set} />}
+        </div>
+      </Card>
+      <Card title="Velocity limits">
+        <NumberMapEditor value={asObject<number | ''>(d.velocity)} onChange={(v) => set('velocity', v)} />
+      </Card>
+    </div>
+  );
+}
+
+function Integrations({ d, set }: { d: SettingsData; set: Setter }) {
+  return (
+    <div className="sow-stack">
+      <Card title="reCAPTCHA v3">
+        <div className="sow-form-grid">
+          <TextField label="Site key" k="recaptcha_site_key" d={d} set={set} mono />
+          <SecretField label="Secret key" k="recaptcha_secret_key" d={d} set={set} />
+          <NumField label="Score threshold" k="recaptcha_threshold" d={d} set={set} min={0} max={1} step="0.05" hint="0–1; lower scores are rejected." />
+        </div>
+      </Card>
+      <Card title="Email">
+        <div className="sow-form-grid">
+          <Field label="Admin / support email">
+            <input type="email" value={d.admin_email || ''} onChange={(e) => set('admin_email', e.target.value)} />
+          </Field>
+        </div>
+        <p className="sow-small sow-muted">Emails are sent with wp_mail(); configure an SMTP plugin for reliable delivery.</p>
+      </Card>
+    </div>
+  );
+}
+
+function Themes() {
+  const toast = useToast();
+  const themes = useAsync(() => api.get<Theme[]>('/admin/themes'), []);
+  const [busy, setBusy] = useState('');
+  const activate = async (t: Theme) => {
+    setBusy(t.slug);
+    try {
+      await api.put('/admin/active-theme', { slug: t.slug });
+      toast.success(`Theme “${t.name}” activated.`);
+      themes.setData((l) => (l ? l.map((x) => ({ ...x, active: x.slug === t.slug })) : l));
+    } catch (e) {
+      toast.error(e);
+    } finally {
+      setBusy('');
+    }
+  };
+  return (
+    <>
+      <ErrorBox error={themes.error} onRetry={themes.reload} />
+      {themes.loading && !themes.data && <Spinner />}
+      <div className="sow-themes">
+        {(themes.data || []).map((t) => (
+          <div key={t.slug} className={`sow-theme${t.active ? ' is-active' : ''}`}>
+            <div className="sow-theme__shot">{safeUrl(t.screenshot) ? <img src={safeUrl(t.screenshot)} alt={`${t.name} screenshot`} loading="lazy" /> : <span className="sow-muted">No screenshot</span>}</div>
+            <div className="sow-theme__body">
+              <div className="sow-row sow-row--between">
+                <strong>{t.name}</strong>
+                {t.active && <Badge tone="green">active</Badge>}
+              </div>
+              <p className="sow-small sow-muted">{t.description}</p>
+              <code className="sow-small">{t.slug}</code>
+            </div>
+            <button className="sow-btn sow-btn--primary sow-btn--block" disabled={t.active || !!busy} onClick={() => activate(t)}>
+              {t.active ? 'Active' : busy === t.slug ? 'Activating…' : 'Activate'}
+            </button>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function Danger({ armed, onChange }: { armed: boolean; onChange: (a: boolean) => void }) {
+  const toast = useToast();
+  const { prompt, confirm } = useDialogs();
+  const arm = async () => {
+    const v = await prompt({
+      title: 'Delete all data on uninstall?',
+      message: 'When the plugin is deleted from WordPress, every SimpleOfferwall table (users, transactions, payouts…) and option will be dropped. This cannot be undone.',
+      label: 'Type DELETE to confirm',
+      mustEqual: 'DELETE',
+      danger: true,
+      confirmLabel: 'Arm data deletion',
+    });
+    if (v === null) return;
+    try {
+      const r = await api.post<{ armed: boolean }>('/admin/danger-zone', { arm: true, confirm: v });
+      onChange(r.armed);
+      toast.success('Data deletion on uninstall is armed.');
+    } catch (e) {
+      toast.error(e);
+    }
+  };
+  const disarm = async () => {
+    if (!(await confirm({ title: 'Disarm data deletion?', message: 'Data will be kept when the plugin is uninstalled.', confirmLabel: 'Disarm' }))) return;
+    try {
+      const r = await api.post<{ armed: boolean }>('/admin/danger-zone', { arm: false });
+      onChange(r.armed);
+      toast.success('Data will be kept on uninstall.');
+    } catch (e) {
+      toast.error(e);
+    }
+  };
+  return (
+    <Card title="Danger zone" className="sow-card--danger">
+      <p>
+        Uninstall behaviour: {armed ? <Badge tone="red">all data will be DELETED</Badge> : <Badge tone="green">data is kept</Badge>}
+      </p>
+      <p className="sow-small sow-muted">By default uninstalling keeps every table so a reinstall picks up where you left off.</p>
+      {armed ? (
+        <button className="sow-btn" onClick={disarm}>
+          Disarm (keep data)
+        </button>
+      ) : (
+        <button className="sow-btn sow-btn--danger" onClick={arm}>
+          Delete all data on uninstall…
+        </button>
+      )}
+    </Card>
+  );
+}
+
+const TABS = [
+  { key: 'general', label: 'General' },
+  { key: 'payouts', label: 'Payouts' },
+  { key: 'fraud', label: 'Fraud' },
+  { key: 'integrations', label: 'Integrations' },
+  { key: 'engagement', label: 'Rewards & engagement' },
+  { key: 'themes', label: 'Themes' },
+  { key: 'danger', label: 'Danger zone' },
+];
+
+export function SettingsPage() {
+  const toast = useToast();
+  const res = useAsync(() => api.get<SettingsData>('/admin/settings'), []);
+  const [draft, setDraft] = useState<SettingsData | null>(null);
+  const [dirty, setDirty] = useState<Set<string>>(new Set());
+  const [tab, setTab] = useState('general');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (res.data) {
+      setDraft(res.data);
+      setDirty(new Set());
+    }
+  }, [res.data]);
+
+  const set: Setter = (k, v) => {
+    setDraft((d) => (d ? { ...d, [k]: v } : d));
+    setDirty((s) => new Set(s).add(k));
+  };
+
+  const save = async () => {
+    if (!draft || !res.data) return;
+    const body: Record<string, unknown> = {};
+    dirty.forEach((k) => {
+      let v = draft[k];
+      if (k === 'gift_card_brands' || k === 'crypto_currencies') v = Object.fromEntries(Object.entries(asObject<string>(v)).filter(([kk]) => kk.trim() !== '').map(([kk, l]) => [kk.trim(), l]));
+      if (ENGAGEMENT_KEYS.includes(k)) v = cleanEngagementValue(k, v);
+      if (k === 'hold_days_by_callback_type') v = Object.fromEntries(Object.entries(asObject<number | ''>(v)).filter(([kk]) => kk.trim() !== '').map(([kk, n]) => [kk.trim(), n === '' ? 0 : n]));
+      body[k] = v;
+    });
+    if (dirty.has('quests')) {
+      const qe = validateQuests(draft.quests);
+      if (qe.length) {
+        toast.error('Fix the quests first: ' + qe.join(' · '));
+        return;
+      }
+    }
+    setBusy(true);
+    try {
+      const saved = await api.put<SettingsData>('/admin/settings', body);
+      const merged = { ...saved, _meta: { ...draft._meta, ...(saved._meta || {}) } } as SettingsData;
+      res.setData(merged);
+      toast.success(`Saved ${dirty.size} setting${dirty.size === 1 ? '' : 's'}.`);
+    } catch (e) {
+      toast.error(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const meta = draft?._meta;
+  const savable = !['themes', 'danger'].includes(tab);
+
+  return (
+    <div className="sow-page">
+      <PageHeader
+        title="Settings"
+        subtitle={
+          meta && (
+            <span className="sow-stack sow-stack--tight">
+              <span className="sow-row sow-row--tight">
+                User portal: <a href={meta.user_url} target="_blank" rel="noreferrer">{meta.user_url}</a> <CopyButton text={meta.user_url} />
+              </span>
+              <span className="sow-row sow-row--tight">
+                Standalone admin: <a href={meta.admin_url}>{meta.admin_url}</a> <CopyButton text={meta.admin_url} />
+              </span>
+            </span>
+          )
+        }
+        actions={
+          savable && (
+            <>
+              {dirty.size > 0 && <Badge tone="amber">{dirty.size} unsaved</Badge>}
+              <button className="sow-btn" disabled={busy || dirty.size === 0} onClick={() => res.data && (setDraft(res.data), setDirty(new Set()))}>
+                Discard
+              </button>
+              <button className="sow-btn sow-btn--primary" disabled={busy || dirty.size === 0} onClick={save}>
+                {busy ? 'Saving…' : 'Save changes'}
+              </button>
+            </>
+          )
+        }
+      />
+      <ErrorBox error={res.error} onRetry={res.reload} />
+      {meta?.using_fallback_key && (
+        <Alert tone="warning">
+          Secrets are encrypted with a key stored in the database. Define <code>SOW_ENCRYPTION_KEY</code> in wp-config.php for stronger protection.
+        </Alert>
+      )}
+      {!draft && res.loading && <Spinner />}
+      {draft && (
+        <>
+          <Tabs tabs={TABS} active={tab} onChange={setTab} />
+          <div className="sow-tabpane">
+            {tab === 'general' && <General d={draft} set={set} />}
+            {tab === 'payouts' && <Payouts d={draft} set={set} />}
+            {tab === 'fraud' && <Fraud d={draft} set={set} />}
+            {tab === 'integrations' && <Integrations d={draft} set={set} />}
+            {tab === 'engagement' && <Engagement d={draft} set={set} />}
+            {tab === 'themes' && <Themes />}
+            {tab === 'danger' && meta && (
+              <Danger
+                armed={meta.delete_on_uninstall_armed}
+                onChange={(a) => {
+                  setDraft((d) => (d ? { ...d, _meta: { ...d._meta, delete_on_uninstall_armed: a } } : d));
+                }}
+              />
+            )}
+          </div>
+          {savable && dirty.size > 0 && (
+            <div className="sow-savebar">
+              <span>
+                {dirty.size} unsaved change{dirty.size === 1 ? '' : 's'}: <code className="sow-small">{[...dirty].join(', ')}</code>
+              </span>
+              <button className="sow-btn sow-btn--primary" disabled={busy} onClick={save}>
+                {busy ? 'Saving…' : 'Save changes'}
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

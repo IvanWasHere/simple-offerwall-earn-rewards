@@ -1,0 +1,227 @@
+<?php
+
+namespace SimpleOfferwall\Network;
+
+use SimpleOfferwall\Network\Dto\OfferListRequest;
+use SimpleOfferwall\Network\Dto\SurveyListResponse;
+use SimpleOfferwall\Network\Dto\SurveyRequest;
+use SimpleOfferwall\Support\HttpClient;
+
+/**
+ * Shared adapter behaviour. A concrete adapter is built from its wp_sow_providers row
+ * plus decrypted credentials (§5.12) — nothing provider-specific lives in wp_options.
+ */
+abstract class AbstractAdapter implements NetworkAdapterInterface
+{
+  public function __construct(
+    protected ?object $provider = null,
+    protected array $credentials = [],
+    protected ?HttpClient $http = null,
+  ) {
+    $this->http = $http ?? (class_exists(HttpClient::class) && function_exists('wp_remote_get') ? new HttpClient() : null);
+  }
+
+  public function provider(): ?object
+  {
+    return $this->provider;
+  }
+
+  public function credential(string $key, $default = null)
+  {
+    $v = $this->credentials[$key] ?? null;
+    return $v === null || $v === '' ? $default : $v;
+  }
+
+  public function extra(string $key, $default = null)
+  {
+    $extra = $this->provider->extra_settings ?? [];
+    $extra = is_array($extra) ? $extra : [];
+    return array_key_exists($key, $extra) && $extra[$key] !== '' ? $extra[$key] : $default;
+  }
+
+  public function getAdslot(): int
+  {
+    return (int) $this->credential('adslot_id', 0);
+  }
+
+  public function getSurveyList(SurveyRequest $req): SurveyListResponse
+  {
+    throw new UnsupportedOperation(static::class . ' does not support survey_api');
+  }
+
+  public function validateProfileHash(array $params, string $hash): bool
+  {
+    return false;
+  }
+
+  public function getProfileQuestions(): array
+  {
+    return [];
+  }
+
+  public function getOfferList(object $user, OfferListRequest $req): array
+  {
+    throw new UnsupportedOperation(static::class . ' does not support offerwall_api');
+  }
+
+  public function fetchOfferCatalog(): array
+  {
+    throw new UnsupportedOperation(static::class . ' does not support static_api');
+  }
+
+  /** JSON → canonical offer parser for offer APIs (static_api / offerwall_api); null otherwise. */
+  public function getOfferParser(): ?\SimpleOfferwall\Network\Parsers\OfferParserInterface
+  {
+    return null;
+  }
+
+  public function getCatalogRefreshIntervalSec(): int
+  {
+    return max(300, (int) ($this->provider->catalog_refresh_interval_sec ?? 600) ?: 600);
+  }
+
+  public function buildOfferwallUrl(object $user, array $opts = []): string
+  {
+    throw new UnsupportedOperation(static::class . ' does not support iframe/redirect');
+  }
+
+  public function getDefaultWhitelistIps(): array
+  {
+    return [];
+  }
+
+  public function getPostbackWhitelistIps(): array
+  {
+    $list = $this->provider->ip_whitelist ?? null;
+    return is_array($list) && $list ? array_values($list) : $this->getDefaultWhitelistIps();
+  }
+
+  /** Fetch a fresh whitelist from the network; null = not supported / failed. */
+  public function refreshWhitelistIps(): ?array
+  {
+    return null;
+  }
+
+  public function getPostbackEndpoint(): string
+  {
+    return '/postback/' . ($this->provider->provider_hash ?? '');
+  }
+
+  public function getDefaultPostbackMap(): ?array
+  {
+    return null;
+  }
+
+  public function getSamplePostback(): array
+  {
+    return [];
+  }
+
+  /**
+   * Generic param-hash verification driven by the map's signature block (§11.6.1):
+   *  - include: canonical field names (resolved through the map's field specs) concatenated in order;
+   *    empty → http_build_query of every raw param except the hash param, sorted by key.
+   *  - hmac_sha256: hash_hmac('sha256', payload, secret); sha256/md5: hash(alg, payload . secret).
+   */
+  public function verifyPostbackSignature(array $raw, array $signatureSpec, array $fieldSpecs = []): bool
+  {
+    if (($signatureSpec['type'] ?? 'none') === 'none') {
+      return true;
+    }
+    $param = (string) ($signatureSpec['param'] ?? 'hash');
+    $given = (string) ($raw[$param] ?? '');
+    $secret = (string) $this->credential((string) ($signatureSpec['secret_ref'] ?? 'secret'), '');
+    if ($given === '' || $secret === '') {
+      return false;
+    }
+    $include = (array) ($signatureSpec['include'] ?? []);
+    if ($include) {
+      $payload = '';
+      foreach ($include as $canonical) {
+        $spec = $fieldSpecs[$canonical] ?? $canonical;
+        $source = is_array($spec) ? ($spec['param'] ?? $spec['json'] ?? $canonical) : $spec;
+        $payload .= (string) self::dataGet($raw, (string) $source);
+      }
+    } else {
+      $params = $raw;
+      unset($params[$param]);
+      ksort($params);
+      $payload = http_build_query($params);
+    }
+    $expected = match ($signatureSpec['algorithm'] ?? 'hmac_sha256') {
+      'sha256' => hash('sha256', $payload . $secret),
+      'md5' => md5($payload . $secret),
+      default => hash_hmac('sha256', $payload, $secret),
+    };
+    return hash_equals(strtolower($expected), strtolower($given));
+  }
+
+  /** Dot-path read: dataGet(['offer' => ['id' => 5]], 'offer.id') → 5 */
+  public static function dataGet(array $data, string $path)
+  {
+    if (array_key_exists($path, $data)) {
+      return $data[$path];
+    }
+    $cur = $data;
+    foreach (explode('.', $path) as $seg) {
+      if (!is_array($cur) || !array_key_exists($seg, $cur)) {
+        return null;
+      }
+      $cur = $cur[$seg];
+    }
+    return $cur;
+  }
+
+  /** Map field schema helpers for getAdminSettingsSchema(). */
+  protected static function field(string $key, string $label, string $type = 'text', bool $required = false, string $in = 'credentials', array $extra = []): array
+  {
+    return ['key' => $key, 'label' => $label, 'type' => $type, 'required' => $required, 'in' => $in] + $extra;
+  }
+
+  /** Portal display fields shared by every network (Earn page wall tiles). */
+  public static function displayFields(bool $isWall = true): array
+  {
+    $fields = [
+      self::field('logo_url', $isWall ? 'Wall logo URL (Earn page tile)' : 'Provider logo URL (shown on survey / offer cards)', 'text', false, 'extra'),
+      self::field('bonus_pct', 'Bonus badge % (display only, e.g. 50 → "+50%")', 'number', false, 'extra'),
+    ];
+    // only hosted offerwalls (iframe / redirect) are wall tiles; API providers feed native cards
+    if ($isWall) {
+      $fields[] = self::field('hot', 'Show in "Hot Walls"', 'bool', false, 'extra');
+      $fields[] = self::field('category', 'Tile category', 'select', false, 'extra', ['options' => ['offers', 'surveys']]);
+    }
+    $fields[] = self::field('description', 'Short description', 'text', false, 'extra');
+    return $fields;
+  }
+
+  /** Hosted offerwall (wall tile) vs API provider (native cards). */
+  public function isWall(): bool
+  {
+    return in_array($this->getIntegrationMode(), ['iframe', 'redirect'], true);
+  }
+
+  /** Adapter schema + display fields (deduplicated by key). */
+  public function fullSchema(): array
+  {
+    $out = [];
+    foreach (array_merge($this->getAdminSettingsSchema(), self::displayFields($this->isWall())) as $f) {
+      $out[$f['key']] = $out[$f['key']] ?? $f;
+    }
+    return array_values($out);
+  }
+
+  /** Required credential/extra keys all present → is_configured (§5.12). */
+  public function isConfigured(): bool
+  {
+    foreach ($this->getAdminSettingsSchema() as $f) {
+      if (empty($f['required'])) {
+        continue;
+      }
+      $v = $f['in'] === 'extra' ? $this->extra($f['key']) : $this->credential($f['key']);
+      if ($v === null || $v === '' || $v === []) {
+        return false;
+      }
+    }
+    return true;
+  }
+}

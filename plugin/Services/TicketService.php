@@ -1,0 +1,181 @@
+<?php
+
+namespace SimpleOfferwall\Services;
+
+use SimpleOfferwall\Models\SupportTickets;
+use SimpleOfferwall\Models\Transactions;
+use SimpleOfferwall\Models\Users;
+use SimpleOfferwall\Support\ApiException;
+use SimpleOfferwall\Support\Mailer;
+use SimpleOfferwall\Support\Settings;
+
+if (!defined('ABSPATH')) {
+  exit();
+}
+
+/** Support tickets (§5.16, §14.8). */
+class TicketService
+{
+  public const CATEGORIES = ['missing_reward', 'payout', 'account', 'other'];
+
+  public static function create(object $user, array $input): object
+  {
+    $category = in_array($input['category'] ?? '', self::CATEGORIES, true) ? $input['category'] : 'other';
+    $subject = trim(sanitize_text_field((string) ($input['subject'] ?? '')));
+    $message = trim(sanitize_textarea_field((string) ($input['message'] ?? '')));
+    if ($subject === '' || mb_strlen($subject) > 191) {
+      throw new ApiException('sow_invalid_subject', __('Please enter a subject (max 191 characters).', 'simple-offerwall'), 422);
+    }
+    if (mb_strlen($message) < 10 || mb_strlen($message) > 5000) {
+      throw new ApiException('sow_invalid_message', __('Please describe the problem (10–5000 characters).', 'simple-offerwall'), 422);
+    }
+    $txId = !empty($input['transaction_id']) ? (int) $input['transaction_id'] : null;
+    if ($txId) {
+      $tx = Transactions::findById($txId);
+      if (!$tx || (int) $tx->user_id !== (int) $user->id) {
+        $txId = null;
+      }
+    }
+    $network = !empty($input['network']) ? sanitize_key((string) $input['network']) : null;
+    $campaign = !empty($input['network_campaign_id']) ? (int) $input['network_campaign_id'] : null;
+
+    global $wpdb;
+    $since = sow_now('-1 day');
+    $today = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . SupportTickets::t() . ' WHERE user_id = %d AND created_at >= %s', $user->id, $since));
+    if (FraudService::velocityExceeded('tickets_per_day', $today, (int) Settings::get('velocity.tickets_per_day', 3), (int) $user->id)) {
+      throw new ApiException('sow_velocity', __("You've reached the limit of support tickets for today. Please try again tomorrow.", 'simple-offerwall'), 429);
+    }
+    if ($campaign) {
+      $same = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . SupportTickets::t() . ' WHERE user_id = %d AND network_campaign_id = %d AND created_at >= %s', $user->id, $campaign, $since));
+      if (FraudService::velocityExceeded('tickets_per_campaign_day', $same, (int) Settings::get('velocity.tickets_per_campaign_day', 1), (int) $user->id, ['campaign' => $campaign])) {
+        throw new ApiException('sow_velocity', __("You've already opened a ticket for this offer today.", 'simple-offerwall'), 429);
+      }
+    }
+    $now = current_time('mysql');
+    $id = SupportTickets::insertRow([
+      'user_id' => (int) $user->id,
+      'category' => $category,
+      'subject' => $subject,
+      'message' => $message,
+      'status' => 'open',
+      'transaction_id' => $txId,
+      'network' => $network ? mb_substr($network, 0, 40) : null,
+      'network_campaign_id' => $campaign,
+      'amount_claimed_usd' => isset($input['amount_claimed_usd']) && is_numeric($input['amount_claimed_usd']) ? max(0, round((float) $input['amount_claimed_usd'], 2)) : null,
+      'created_at' => $now,
+      'updated_at' => $now,
+    ]);
+    $decision = FraudService::evaluate('ticket', ['user' => FraudService::userContext($user), 'category' => $category, 'amount_claimed_usd' => (float) ($input['amount_claimed_usd'] ?? 0)]);
+    if ($decision->matches) {
+      FraudService::logEvent('ticket_flagged', (int) $user->id, ['ticket_id' => $id, 'reason' => $decision->reason], 'info', $decision->ruleId);
+    }
+    StatsService::incrementDaily(['tickets_opened' => 1]);
+    Mailer::queue(Mailer::adminEmail(), sprintf('[%s] New support ticket #%d: %s', get_bloginfo('name'), $id, $subject), sprintf("User: %s\nCategory: %s\n\n%s\n\n%s", $user->email, $category, $message, home_url(Settings::adminBase() . '/#/tickets/' . $id)));
+    return SupportTickets::findById($id);
+  }
+
+  public static function toPublic(object $t): array
+  {
+    return [
+      'id' => (int) $t->id,
+      'category' => $t->category,
+      'subject' => $t->subject,
+      'message' => $t->message,
+      'status' => $t->status,
+      'transaction_id' => $t->transaction_id ? (int) $t->transaction_id : null,
+      'network' => $t->network,
+      'network_campaign_id' => $t->network_campaign_id ? (int) $t->network_campaign_id : null,
+      'amount_claimed_usd' => $t->amount_claimed_usd !== null ? (float) $t->amount_claimed_usd : null,
+      'admin_response' => $t->admin_response,
+      'granted_reward_usd' => $t->granted_reward_usd !== null ? (float) $t->granted_reward_usd : null,
+      'resolved_at' => $t->resolved_at,
+      'created_at' => $t->created_at,
+      'updated_at' => $t->updated_at,
+    ];
+  }
+
+  private static function load(int $id, array $statuses): object
+  {
+    $t = SupportTickets::findById($id) ?? throw new ApiException('sow_not_found', 'Ticket not found', 404);
+    if (!in_array($t->status, $statuses, true)) {
+      throw new ApiException('sow_invalid_state', "Ticket is already {$t->status}.", 409);
+    }
+    return $t;
+  }
+
+  /** Atomically move a ticket between states (prevents double resolution). */
+  private static function claim(int $id, array $from, array $set): void
+  {
+    global $wpdb;
+    $set['updated_at'] = current_time('mysql');
+    $cols = [];
+    $args = [];
+    foreach ($set as $k => $v) {
+      $cols[] = $v === null ? "{$k} = NULL" : "{$k} = %s";
+      if ($v !== null) {
+        $args[] = $v;
+      }
+    }
+    $in = implode(',', array_fill(0, count($from), '%s'));
+    $args = array_merge($args, [$id], $from);
+    $n = $wpdb->query($wpdb->prepare('UPDATE ' . SupportTickets::t() . ' SET ' . implode(', ', $cols) . " WHERE id = %d AND status IN ({$in})", ...$args));
+    if ((int) $n !== 1) {
+      throw new ApiException('sow_invalid_state', 'Ticket was already resolved.', 409);
+    }
+  }
+
+  public static function startReview(int $id): object
+  {
+    self::load($id, ['open']);
+    self::claim($id, ['open'], ['status' => 'in_review']);
+    AuditService::log('ticket_review', 'ticket', $id);
+    return SupportTickets::findById($id);
+  }
+
+  public static function resolveAsGranted(int $id, float $amount, string $response): object
+  {
+    $t = self::load($id, ['open', 'in_review']);
+    if (trim($response) === '') {
+      throw new ApiException('sow_response_required', 'A response to the user is required.', 422);
+    }
+    if ($amount <= 0) {
+      throw new ApiException('sow_invalid_amount', 'Amount must be positive.', 422);
+    }
+    self::claim($id, ['open', 'in_review'], ['status' => 'resolved_granted', 'resolved_at' => current_time('mysql'), 'resolved_by' => (string) (\SimpleOfferwall\Support\AdminGate::actorId() ?: 0)]);
+    $txId = UsersService::grantReward((int) $t->user_id, $amount, sprintf('Support ticket #%d: %s', $id, $t->subject), false, 'ticket', true);
+    SupportTickets::updateRow($id, ['granted_reward_usd' => round($amount, 2), 'granted_tx_id' => $txId, 'admin_response' => $response]);
+    StatsService::incrementDaily(['tickets_resolved' => 1, 'tickets_granted_usd' => round($amount, 2)]);
+    AuditService::log('ticket_granted', 'ticket', $id, ['amount_usd' => $amount, 'transaction_id' => $txId]);
+    self::notifyUser($t, sprintf(__("Good news! We credited $%1\$s to your balance.\n\n%2\$s", 'simple-offerwall'), number_format($amount, 2), $response));
+    return SupportTickets::findById($id);
+  }
+
+  public static function reject(int $id, string $response): object
+  {
+    $t = self::load($id, ['open', 'in_review']);
+    if (trim($response) === '') {
+      throw new ApiException('sow_response_required', 'A response is required when rejecting.', 422);
+    }
+    self::claim($id, ['open', 'in_review'], ['status' => 'resolved_rejected', 'admin_response' => $response, 'resolved_at' => current_time('mysql'), 'resolved_by' => (string) (\SimpleOfferwall\Support\AdminGate::actorId() ?: 0)]);
+    StatsService::incrementDaily(['tickets_resolved' => 1]);
+    AuditService::log('ticket_rejected', 'ticket', $id);
+    self::notifyUser($t, $response);
+    return SupportTickets::findById($id);
+  }
+
+  public static function close(int $id, string $response = ''): object
+  {
+    self::load($id, ['open', 'in_review']);
+    self::claim($id, ['open', 'in_review'], ['status' => 'closed', 'admin_response' => $response !== '' ? $response : null, 'resolved_at' => current_time('mysql'), 'resolved_by' => (string) (\SimpleOfferwall\Support\AdminGate::actorId() ?: 0)]);
+    AuditService::log('ticket_closed', 'ticket', $id);
+    return SupportTickets::findById($id);
+  }
+
+  private static function notifyUser(object $t, string $body): void
+  {
+    $user = Users::findById((int) $t->user_id);
+    if ($user) {
+      Mailer::queue($user->email, sprintf(__('Update on your support ticket #%d', 'simple-offerwall'), $t->id), $body);
+    }
+  }
+}
