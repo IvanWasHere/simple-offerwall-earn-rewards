@@ -22,7 +22,7 @@ return new class extends Migration {
       ['signup', 'Soft-block duplicate IP (30d)', ['field' => 'duplicate_ip_30d', 'op' => '==', 'value' => true], 'review'],
       ['postback', 'Hold high pending USD/day', ['field' => 'user.pending_today_usd', 'op' => '>', 'value' => 50], 'review'],
       ['postback', 'Block banned device', ['field' => 'device.is_banned', 'op' => '==', 'value' => true], 'void'],
-      ['payout', 'Block account < 7d old', ['field' => 'user.age_days', 'op' => '<', 'value' => 7], 'block'],
+      // no account-age payout rule: Settings → Payouts → "Min account age for payouts" handles that (one place to change it)
       ['payout', 'Block country blacklist', ['field' => 'user.country_code', 'op' => 'in', 'value' => ['RU', 'IR', 'KP']], 'block'],
       ['ticket', 'Flag repeat reward-grant claimers', ['field' => 'user.tickets_granted_last_30d', 'op' => '>=', 'value' => 2], 'review'],
     ];

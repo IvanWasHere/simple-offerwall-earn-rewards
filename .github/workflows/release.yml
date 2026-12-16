@@ -1,6 +1,6 @@
 # Builds the installable plugin zip and publishes it as a GitHub Release.
 #
-#   git tag v0.0.4 && git push origin v0.0.4   → tests, build, GitHub Release with simple-offerwall-earn-rewards-0.0.4.zip
+#   git tag v0.0.5 && git push origin v0.0.5   → tests, build, GitHub Release with simple-offerwall-earn-rewards-0.0.5.zip
 #   Actions → "Release plugin" → Run workflow  → tests + build; the zip is attached to the run as an artifact (no release)
 #
 # The tag must match "Version:" in simple-offerwall.php. What ships is controlled by .distignore:

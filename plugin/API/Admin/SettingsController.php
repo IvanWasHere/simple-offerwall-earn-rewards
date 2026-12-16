@@ -72,6 +72,29 @@ class SettingsController extends BaseController
       if (array_key_exists('footer_links', $in)) {
         $in['footer_links'] = Settings::sanitizeFooterLinks($in['footer_links']);
       }
+      if (isset($in['velocity'])) {
+        if (!is_array($in['velocity'])) {
+          throw new ApiException('sow_invalid_setting', 'Invalid velocity limits.', 422);
+        }
+        $known = array_keys((array) Settings::defaults()['velocity']);
+        $clean = [];
+        foreach ($in['velocity'] as $k => $v) {
+          if (!in_array($k, $known, true)) {
+            continue;
+          }
+          if (!is_numeric($v) || (int) $v < 0 || (int) $v > 100000) {
+            throw new ApiException('sow_invalid_setting', esc_html("{$k} must be a whole number of 0 or more (0 = no limit)."), 422);
+          }
+          $clean[$k] = (int) $v;
+        }
+        $in['velocity'] = $clean + (array) $old['velocity'];
+      }
+      if (array_key_exists('footer_brand_html', $in)) {
+        if (mb_strlen((string) $in['footer_brand_html']) > Settings::FOOTER_BRAND_MAX) {
+          throw new ApiException('sow_invalid_setting', 'The footer text is too long.', 422);
+        }
+        $in['footer_brand_html'] = Settings::sanitizeFooterBrand($in['footer_brand_html']);
+      }
       if (isset($in['footer_links_title'])) {
         $in['footer_links_title'] = mb_substr(trim(sanitize_text_field((string) $in['footer_links_title'])), 0, 40);
       }

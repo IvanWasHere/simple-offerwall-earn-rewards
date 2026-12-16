@@ -178,6 +178,9 @@ export function Header({ onChat }: { onChat: () => void }) {
                     <Link to="/support" className="sow-dd__item" onClick={close}>
                       <Icon name="info" size={16} /> Support
                     </Link>
+                    <Link to="/faq" className="sow-dd__item" onClick={close}>
+                      <Icon name="info" size={16} /> FAQ
+                    </Link>
                     <button
                       type="button"
                       className="sow-dd__item sow-dd__item--danger"
@@ -227,6 +230,9 @@ export function Header({ onChat }: { onChat: () => void }) {
               </NavLink>
             </>
           )}
+          <NavLink to="/faq" className="sow-mobilenav__link">
+            FAQ
+          </NavLink>
         </nav>
       )}
     </header>

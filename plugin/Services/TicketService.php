@@ -42,6 +42,13 @@ class TicketService
     $campaign = !empty($input['network_campaign_id']) ? (int) $input['network_campaign_id'] : null;
 
     global $wpdb;
+    $hourLimit = (int) Settings::get('velocity.tickets_per_hour', 0);
+    if ($hourLimit > 0) {
+      $lastHour = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE user_id = %d AND created_at >= %s', SupportTickets::t(), $user->id, simpleofferwall_now('-1 hour')));
+      if (FraudService::velocityExceeded('tickets_per_hour', $lastHour, $hourLimit, (int) $user->id)) {
+        throw new ApiException('sow_velocity', esc_html__("You've reached the limit of support tickets for this hour. Please try again later.", 'simple-offerwall-earn-rewards'), 429);
+      }
+    }
     $since = simpleofferwall_now('-1 day');
     $today = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE user_id = %d AND created_at >= %s', SupportTickets::t(), $user->id, $since));
     if (FraudService::velocityExceeded('tickets_per_day', $today, (int) Settings::get('velocity.tickets_per_day', 3), (int) $user->id)) {

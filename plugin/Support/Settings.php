@@ -49,6 +49,7 @@ class Settings
         'pending_usd_per_day' => 50,
         'pending_usd_lifetime_review' => 200,
         'payout_requests_per_day' => 1,
+        'tickets_per_hour' => 0,              // 0 = no hourly limit
         'tickets_per_day' => 3,
         'tickets_per_campaign_day' => 1,
       ],
@@ -109,6 +110,7 @@ class Settings
       'gift_card_brand_images' => [],
       'payout_method_images' => [],
       // portal footer: an extra column of admin-defined links (terms, privacy, social…)
+      'footer_brand_html' => '',             // footer brand block (WYSIWYG); '' = logo + default tagline
       'footer_links_title' => 'Legal',
       'footer_links' => [],                  // [{label, url, new_tab}]
       // offers (§10.5)
@@ -171,6 +173,14 @@ class Settings
   }
 
   public const FOOTER_LINKS_MAX = 20;
+  public const FOOTER_BRAND_MAX = 10000;
+
+  /** Footer brand HTML from the WYSIWYG editor: post-safe HTML only (wp_kses_post), capped in length. */
+  public static function sanitizeFooterBrand($html): string
+  {
+    $html = trim(wp_kses_post((string) $html));
+    return mb_strlen($html) > self::FOOTER_BRAND_MAX ? '' : $html;
+  }
 
   /**
    * Clean footer links from the admin UI: label (plain text, ≤ 60 chars), url (http(s), mailto, tel or a

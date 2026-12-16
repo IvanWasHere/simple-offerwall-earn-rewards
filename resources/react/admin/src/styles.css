@@ -2316,3 +2316,19 @@ body.admin-bar .sow-overlay--drawer {
 .sow-row--center {
   justify-content: center;
 }
+
+/* WYSIWYG field (WordPress editor, components/Wysiwyg.tsx) */
+.sow-wysiwyg {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sow-wysiwyg .wp-editor-wrap,
+.sow-wysiwyg textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+.sow-wysiwyg .wp-editor-tabs button {
+  min-height: 0;
+  box-shadow: none;
+}

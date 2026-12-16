@@ -10,6 +10,8 @@ export interface SowConfig {
   rememberMe: boolean;
   recaptchaSiteKey: string;
   shoutboxEnabled: boolean;
+  /** Footer brand block HTML from the admin's WYSIWYG (sanitized server-side); '' = default logo + tagline. */
+  footerBrandHtml: string;
   /** Heading of the admin-defined footer column (Settings → General → Footer links). */
   footerLinksTitle: string;
   /** Admin-defined footer links, already sanitized server-side. */
@@ -50,7 +52,8 @@ export const config: SowConfig = {
   rememberMe: !!raw.rememberMe,
   recaptchaSiteKey: raw.recaptchaSiteKey || '',
   shoutboxEnabled: raw.shoutboxEnabled !== false,
-  footerLinksTitle: raw.footerLinksTitle || 'Legal',
+  footerBrandHtml: typeof raw.footerBrandHtml === 'string' ? raw.footerBrandHtml : '',
+  footerLinksTitle: typeof raw.footerLinksTitle === 'string' ? raw.footerLinksTitle : 'Legal', // '' = no heading
   footerLinks: Array.isArray(raw.footerLinks) ? raw.footerLinks.filter((l) => l && l.label && /^(https?:\/\/|mailto:|tel:|\/(?![\/\\]))/i.test(l.url)) : [],
   theme: raw.theme || 'default',
 };

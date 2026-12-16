@@ -501,6 +501,7 @@ export interface SettingsData {
   offer_max_age_days: number;
   hidden_offer_categories: string[];
   hidden_conversion_types: string[];
+  footer_brand_html: string;
   footer_links_title: string;
   footer_links: FooterLinkCfg[];
   active_theme: string;

@@ -4,7 +4,7 @@ Tags: offerwall, surveys, rewards, gpt, monetization
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.0.4
+Stable tag: 0.0.5
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -263,6 +263,12 @@ Nothing is deleted unless you armed data deletion under *Settings → Danger zon
 
 All notable changes to SimpleOfferwall.
 
+= 0.0.5 =
+* Footer text: edit the brand block of the user portal footer (logo, description, contact details) with the WordPress editor under Settings → General → Footer text.
+* Support tickets per hour: new velocity limit under Settings → Fraud (0 = no limit, the default). Velocity limits now have readable labels and are validated on save.
+* The user portal footer now shows only the links you define under Settings → General → Footer links; the built-in Explore, Bonus and Support columns were removed (those pages stay in the main menu).
+* Fix: gift card and other payouts were still blocked for new accounts after lowering "Min account age for payouts". A duplicate default fraud rule ("Block account < 7d old") also enforced 7 days; it is no longer created, and the untouched default is turned off on update. The setting under Settings → Payouts is now the only place to change the waiting time.
+
 = 0.0.4 =
 * Footer links: add your own links (Terms of Service, Privacy Policy, social profiles…) to the user portal footer under Settings → General → Footer links. The placeholder Terms and Privacy links were removed.
 * Withdraw page: new accounts see when their first withdrawal unlocks (minimum account age) instead of an error after submitting, and gift card values outside the payout minimum/maximum are shown as unavailable.
@@ -292,6 +298,9 @@ All notable changes to SimpleOfferwall.
 == Upgrade Notice ==
 
 Upgrading is safe: your users, balances and ledger are kept.
+
+= 0.0.5 =
+Fixes payouts staying blocked for new accounts after lowering the minimum account age. Turns off the duplicate default fraud rule "Block account < 7d old" if you never changed it.
 
 = 0.0.4 =
 VPN/proxy detection is now off by default for new installs; existing settings are kept. The readme lists every external service the plugin can contact.

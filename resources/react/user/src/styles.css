@@ -3193,6 +3193,27 @@ body.sow-body {
   color: var(--sow-muted);
   font-size: 16px;
 }
+.sow-footer__brand--custom {
+  gap: 10px;
+  max-width: 420px;
+  color: var(--sow-muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.sow-footer__brand--custom > * {
+  margin: 0;
+}
+.sow-footer__brand--custom img {
+  max-width: 100%;
+  height: auto;
+}
+.sow-footer__brand--custom a {
+  color: var(--sow-accent);
+}
+.sow-footer__brand--custom ul,
+.sow-footer__brand--custom ol {
+  padding-left: 1.2em;
+}
 .sow-footer__cols {
   display: grid;
   grid-template-columns: repeat(var(--sow-footer-cols, 3), minmax(120px, auto));

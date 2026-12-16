@@ -8,6 +8,7 @@ import { CONFIG, standaloneUrl } from '../config';
 import { ENGAGEMENT_KEYS, Engagement, cleanEngagementValue, validateQuests } from './settingsEngagement';
 import { Alert, Badge, Card, CopyButton, ErrorBox, Field, PageHeader, Spinner, Toggle } from '../components/ui';
 import { Tabs } from '../components/Tabs';
+import { Wysiwyg } from '../components/Wysiwyg';
 import { useToast } from '../components/Toast';
 import { useDialogs } from '../components/Dialogs';
 
@@ -65,13 +66,13 @@ function KeyLabelEditor({ value, onChange, keyPlaceholder }: { value: Record<str
   );
 }
 
-function NumberMapEditor({ value, onChange, allowAdd }: { value: Record<string, number | ''>; onChange: (v: Record<string, number | ''>) => void; allowAdd?: boolean }) {
+function NumberMapEditor({ value, onChange, allowAdd, labels }: { value: Record<string, number | ''>; onChange: (v: Record<string, number | ''>) => void; allowAdd?: boolean; labels?: Record<string, string> }) {
   const entries = Object.entries(value);
   const emit = (e: [string, number | ''][]) => onChange(Object.fromEntries(e));
   return (
     <div className="sow-form-grid">
       {entries.map(([k, v], i) => (
-        <Field key={i} label={allowAdd ? <input type="text" className="sow-mono sow-input-label" value={k} onChange={(ev) => emit(entries.map((en, j) => (j === i ? [ev.target.value, en[1]] : en)))} /> : <code>{k}</code>}>
+        <Field key={i} label={allowAdd ? <input type="text" className="sow-mono sow-input-label" value={k} onChange={(ev) => emit(entries.map((en, j) => (j === i ? [ev.target.value, en[1]] : en)))} /> : labels?.[k] ? <span title={k}>{labels[k]}</span> : <code>{k}</code>}>
           <div className="sow-input-group">
             <input type="number" min={0} value={numVal(v)} onChange={(ev) => emit(entries.map((en, j) => (j === i ? [en[0], toNumOrEmpty(ev.target.value)] : en)))} />
             {allowAdd && (
@@ -175,10 +176,14 @@ function General({ d, set }: { d: SettingsData; set: Setter }) {
           </Field>
         </div>
       </Card>
+      <Card title="Footer text">
+        <p className="sow-small sow-muted">The block on the left of the user portal footer: your logo, a short description, contact details… Leave it empty to show the default logo and tagline.</p>
+        <Wysiwyg id="sow-footer-brand" value={String(d.footer_brand_html ?? '')} onChange={(v) => set('footer_brand_html', v)} />
+      </Card>
       <Card title="Footer links">
-        <p className="sow-small sow-muted">Shown as an extra column in the user portal footer, e.g. your Terms of Service, Privacy Policy or social profiles. Rows without a label or a valid URL are not saved.</p>
+        <p className="sow-small sow-muted">The only links in the user portal footer, e.g. your Terms of Service, Privacy Policy or social profiles. With no links, the footer shows just your logo and copyright. Rows without a label or a valid URL are not saved.</p>
         <div className="sow-form-grid">
-          <TextField label="Column heading" k="footer_links_title" d={d} set={set} placeholder="Legal" />
+          <TextField label="Column heading" k="footer_links_title" d={d} set={set} placeholder="Legal" hint="Leave empty for no heading." />
         </div>
         <FooterLinksEditor value={Array.isArray(d.footer_links) ? d.footer_links : []} onChange={(v) => set('footer_links', v)} />
       </Card>
@@ -257,6 +262,19 @@ function Payouts({ d, set }: { d: SettingsData; set: Setter }) {
   );
 }
 
+const VELOCITY_LABELS: Record<string, string> = {
+  signups_per_ip_hour: 'Sign-ups per IP per hour',
+  login_devices_per_day: 'Login devices per day',
+  survey_opens_per_hour: 'Survey opens per hour',
+  survey_opens_per_day: 'Survey opens per day',
+  pending_usd_per_day: 'Pending USD per day',
+  pending_usd_lifetime_review: 'Lifetime pending USD before review',
+  payout_requests_per_day: 'Payout requests per day',
+  tickets_per_hour: 'Support tickets per hour',
+  tickets_per_day: 'Support tickets per day',
+  tickets_per_campaign_day: 'Support tickets per offer per day',
+};
+
 function Fraud({ d, set }: { d: SettingsData; set: Setter }) {
   const [countries, setCountries] = useState((d.vpn_block_countries || []).join(', '));
   useEffect(() => setCountries((d.vpn_block_countries || []).join(', ')), [d.vpn_block_countries]);
@@ -303,7 +321,8 @@ function Fraud({ d, set }: { d: SettingsData; set: Setter }) {
         </div>
       </Card>
       <Card title="Velocity limits">
-        <NumberMapEditor value={asObject<number | ''>(d.velocity)} onChange={(v) => set('velocity', v)} />
+        <p className="sow-small sow-muted">Per user. 0 = no limit.</p>
+        <NumberMapEditor value={asObject<number | ''>(d.velocity)} onChange={(v) => set('velocity', v)} labels={VELOCITY_LABELS} />
       </Card>
     </div>
   );

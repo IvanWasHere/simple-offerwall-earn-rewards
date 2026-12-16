@@ -197,6 +197,7 @@ class ThemeService
       'rememberMe' => (bool) Settings::get('remember_me_enabled'),
       'recaptchaSiteKey' => (string) Settings::get('recaptcha_site_key'),
       'shoutboxEnabled' => (bool) Settings::get('shoutbox_enabled'),
+      'footerBrandHtml' => Settings::sanitizeFooterBrand(Settings::get('footer_brand_html', '')),
       'footerLinksTitle' => (string) Settings::get('footer_links_title', ''),
       'footerLinks' => Settings::sanitizeFooterLinks(Settings::get('footer_links', [])),
       'theme' => self::active()['slug'],
@@ -265,6 +266,8 @@ class ThemeService
   public static function enqueueAdmin(string $page, bool $standalone = false): void
   {
     $ver = self::bundleVersion('admin');
+    // WordPress's own editor (TinyMCE + quicktags) for the WYSIWYG fields; also prints on the standalone admin page
+    wp_enqueue_editor();
     wp_enqueue_style('sow-admin-bundle', self::bundleUrl('admin', 'main.css'), [], $ver);
     wp_enqueue_script('sow-admin-bundle', self::bundleUrl('admin', 'main.js'), ['react', 'react-dom', 'react-jsx-runtime'], $ver, true);
     wp_add_inline_script('sow-admin-bundle', 'window.SOW_ADMIN = ' . wp_json_encode(self::adminConfig($page, $standalone)) . ';', 'before');

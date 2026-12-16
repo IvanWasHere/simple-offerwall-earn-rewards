@@ -1,46 +1,34 @@
 import type { CSSProperties } from 'react';
-import { Link } from 'react-router-dom';
 import { Wordmark } from '../components/brand';
 import { config } from '../config';
 
+/** Portal footer: brand block (default or the admin's WYSIWYG text), the admin's own links (Settings → General → Footer links) and the copyright bar. */
 export function Footer() {
   const links = config.footerLinks;
   return (
     <footer className="sow-footer">
       <div className="sow-footer__inner">
-        <div className="sow-footer__brand">
-          <Wordmark />
-          <p className="sow-footer__tag">Get rewarded for your time: surveys, apps and games that pay out in {config.currencyPlural.toLowerCase()}.</p>
-        </div>
-        <nav className="sow-footer__cols" aria-label="Footer" style={{ '--sow-footer-cols': links.length ? 4 : 3 } as CSSProperties}>
-          <div>
-            <h3>Explore</h3>
-            <Link to="/">Earn</Link>
-            <Link to="/offers">Offers</Link>
-            <Link to="/surveys">Surveys</Link>
-            <Link to="/withdraw">Withdraw</Link>
+        {config.footerBrandHtml ? (
+          // admin-authored HTML from Settings → General → Footer text, sanitized with wp_kses_post on save and on output
+          <div className="sow-footer__brand sow-footer__brand--custom" dangerouslySetInnerHTML={{ __html: config.footerBrandHtml }} />
+        ) : (
+          <div className="sow-footer__brand">
+            <Wordmark />
+            <p className="sow-footer__tag">Get rewarded for your time: surveys, apps and games that pay out in {config.currencyPlural.toLowerCase()}.</p>
           </div>
-          <div>
-            <h3>Bonus</h3>
-            <Link to="/leaderboard">Leaderboard</Link>
-            <Link to="/rewards">Rewards</Link>
-          </div>
-          <div>
-            <h3>Support</h3>
-            <Link to="/support">Contact us</Link>
-            <Link to="/faq">FAQ</Link>
-          </div>
-          {links.length > 0 && (
+        )}
+        {links.length > 0 && (
+          <nav className="sow-footer__cols" aria-label="Footer" style={{ '--sow-footer-cols': 1 } as CSSProperties}>
             <div>
-              <h3>{config.footerLinksTitle}</h3>
+              {config.footerLinksTitle && <h3>{config.footerLinksTitle}</h3>}
               {links.map((l, i) => (
                 <a key={i} href={l.url} {...(l.new_tab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
                   {l.label}
                 </a>
               ))}
             </div>
-          )}
-        </nav>
+          </nav>
+        )}
       </div>
       <div className="sow-footer__bar">
         <span>
