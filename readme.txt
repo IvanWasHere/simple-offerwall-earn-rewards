@@ -4,7 +4,7 @@ Tags: offerwall, surveys, rewards, gpt, monetization
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.0.5
+Stable tag: 0.0.6
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -263,6 +263,9 @@ Nothing is deleted unless you armed data deletion under *Settings → Danger zon
 
 All notable changes to SimpleOfferwall.
 
+= 0.0.6 =
+* Fix: activating the plugin on a fresh site failed with "Unknown column 'referral_code'" while creating the default accounts. The default accounts are now created after all other database updates.
+
 = 0.0.5 =
 * Footer text: edit the brand block of the user portal footer (logo, description, contact details) with the WordPress editor under Settings → General → Footer text.
 * Support tickets per hour: new velocity limit under Settings → Fraud (0 = no limit, the default). Velocity limits now have readable labels and are validated on save.
@@ -298,6 +301,9 @@ All notable changes to SimpleOfferwall.
 == Upgrade Notice ==
 
 Upgrading is safe: your users, balances and ledger are kept.
+
+= 0.0.6 =
+Fixes activation on fresh installs. Existing sites: default accounts that were deleted are created again once.
 
 = 0.0.5 =
 Fixes payouts staying blocked for new accounts after lowering the minimum account age. Turns off the duplicate default fraud rule "Block account < 7d old" if you never changed it.
