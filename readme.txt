@@ -5,7 +5,7 @@ Tags: offerwall, surveys, rewards, gpt, monetization
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.0.2
+Stable tag: 0.0.3
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -229,6 +229,13 @@ An **offerwall** is a page full of paid tasks from advertisers and market-resear
 
 📝 All notable changes to SimpleOfferwall. 🗓️
 
+= 0.0.3 =
+* ✅ WordPress.org Plugin Check compliance: prepared SQL with identifier placeholders, escaped error messages, translator comments, sanitized request headers.
+* ⚛️ The user portal and admin panel now use the React bundled with WordPress instead of shipping their own copy (smaller downloads).
+* 🌐 Text domain is now `simple-offerwall-earn-rewards` (translations load from `/languages`).
+* ⚠️ Requires WordPress 6.6 or later.
+* 🧩 Theme API functions renamed from `sow_*` to `simpleofferwall_*` (`simpleofferwall_theme_enqueue_app`, `simpleofferwall_theme_enqueue_default_spa`, `simpleofferwall_theme_config`, `simpleofferwall_dashboard_url`); the `simple-offerwall_loaded` action is now `simpleofferwall_loaded`.
+
 = 0.0.2 =
 * 🎨 Dashboard themes: WordPress themes with a `SimpleOfferwall Theme` header are detected and can be activated. Two new themes, SOW Arcade and SOW Ledger.
 * 🖼️ Offerwall titles are editable, and network logos can be picked from or uploaded to the WordPress media library.
@@ -245,6 +252,9 @@ An **offerwall** is a page full of paid tasks from advertisers and market-resear
 == Upgrade Notice ==
 
 ⬆️ Upgrading is safe: your users, balances and ledger are kept. 🔒
+
+= 0.0.3 =
+⚠️ Requires WordPress 6.6+. Custom dashboard themes must rename `sow_*` theme functions to `simpleofferwall_*`. Data is unchanged ✅
 
 = 0.0.2 =
 🎉 Adds dashboard themes, the PrimeEarn Offers API adapter and media-library logos for offerwalls. No breaking changes ✅🙌
