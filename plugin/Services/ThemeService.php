@@ -197,6 +197,8 @@ class ThemeService
       'rememberMe' => (bool) Settings::get('remember_me_enabled'),
       'recaptchaSiteKey' => (string) Settings::get('recaptcha_site_key'),
       'shoutboxEnabled' => (bool) Settings::get('shoutbox_enabled'),
+      'footerLinksTitle' => (string) Settings::get('footer_links_title', ''),
+      'footerLinks' => Settings::sanitizeFooterLinks(Settings::get('footer_links', [])),
       'theme' => self::active()['slug'],
       'themeAssetsUrl' => (string) (self::active()['assets_url'] ?? ''),
       'themeContract' => self::CONTRACT,

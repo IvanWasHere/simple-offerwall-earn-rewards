@@ -69,6 +69,12 @@ class SettingsController extends BaseController
       if (isset($in['trusted_proxy_header']) && !in_array($in['trusted_proxy_header'], ['', 'HTTP_X_FORWARDED_FOR', 'HTTP_CF_CONNECTING_IP', 'HTTP_X_REAL_IP'], true)) {
         throw new ApiException('sow_invalid_setting', 'Unsupported proxy header.', 422);
       }
+      if (array_key_exists('footer_links', $in)) {
+        $in['footer_links'] = Settings::sanitizeFooterLinks($in['footer_links']);
+      }
+      if (isset($in['footer_links_title'])) {
+        $in['footer_links_title'] = mb_substr(trim(sanitize_text_field((string) $in['footer_links_title'])), 0, 40);
+      }
       $new = Settings::update($in);
       if ($new['external_identifier_prefix'] !== $old['external_identifier_prefix']) {
         global $wpdb;

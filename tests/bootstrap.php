@@ -21,6 +21,11 @@ function current_time($type) { return $type === 'timestamp' ? time() : gmdate($t
 function apply_filters($tag, $value) { return $value; }
 function is_email($e) { return (bool) filter_var($e, FILTER_VALIDATE_EMAIL); }
 function __($s) { return $s; }
+function sanitize_text_field($s) { return trim(preg_replace('/[\r\n\t ]+/', ' ', strip_tags((string) $s))); }
+function esc_url_raw($url, $protocols = null) {
+  $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+  return ($protocols === null || in_array($scheme, $protocols, true)) ? str_replace([' ', '"', "'", '<', '>'], ['%20', '', '', '', ''], $url) : '';
+}
 
 require __DIR__ . '/../vendor/autoload.php';
 

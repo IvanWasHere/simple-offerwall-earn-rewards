@@ -444,6 +444,12 @@ export interface GiftInventoryRow {
   count: number;
 }
 
+export interface FooterLinkCfg {
+  label: string;
+  url: string;
+  new_tab: boolean;
+}
+
 export interface PayoutMethodCfg {
   enabled: boolean;
   fee_pct: number;
@@ -495,6 +501,8 @@ export interface SettingsData {
   offer_max_age_days: number;
   hidden_offer_categories: string[];
   hidden_conversion_types: string[];
+  footer_links_title: string;
+  footer_links: FooterLinkCfg[];
   active_theme: string;
   _meta: {
     prefix_locked: boolean;

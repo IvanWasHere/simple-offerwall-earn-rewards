@@ -3195,7 +3195,7 @@ body.sow-body {
 }
 .sow-footer__cols {
   display: grid;
-  grid-template-columns: repeat(3, minmax(120px, auto));
+  grid-template-columns: repeat(var(--sow-footer-cols, 3), minmax(120px, auto));
   gap: 32px 56px;
 }
 .sow-footer__cols div {

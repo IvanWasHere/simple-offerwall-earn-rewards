@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useAsync } from '../hooks';
-import type { PayoutMethodCfg, SettingsData, Theme } from '../types';
+import type { FooterLinkCfg, PayoutMethodCfg, SettingsData, Theme } from '../types';
 import { asObject, safeUrl } from '../format';
 import { CONFIG, standaloneUrl } from '../config';
 import { ENGAGEMENT_KEYS, Engagement, cleanEngagementValue, validateQuests } from './settingsEngagement';
@@ -93,6 +93,44 @@ function NumberMapEditor({ value, onChange, allowAdd }: { value: Record<string, 
   );
 }
 
+/** Same rule as Settings::sanitizeLinkUrl() on the server: http(s), mailto, tel or a site path like /terms. */
+const isFooterUrl = (u: string) => /^(https?:\/\/\S+|mailto:\S+|tel:\S+|\/(?![\/\\])\S*)$/i.test(u.trim());
+
+function FooterLinksEditor({ value, onChange }: { value: FooterLinkCfg[]; onChange: (v: FooterLinkCfg[]) => void }) {
+  const patch = (i: number, p: Partial<FooterLinkCfg>) => onChange(value.map((l, j) => (j === i ? { ...l, ...p } : l)));
+  const move = (i: number, by: number) => {
+    const next = [...value];
+    [next[i], next[i + by]] = [next[i + by], next[i]];
+    onChange(next);
+  };
+  return (
+    <div className="sow-kl">
+      {value.map((l, i) => {
+        const badUrl = l.url.trim() !== '' && !isFooterUrl(l.url);
+        return (
+          <div key={i} className="sow-row">
+            <input type="text" value={l.label} maxLength={60} placeholder="Label, e.g. Terms of Service" onChange={(e) => patch(i, { label: e.target.value })} />
+            <input type="text" className={`sow-mono${badUrl ? ' is-invalid' : ''}`} value={l.url} placeholder="/terms or https://…" title={badUrl ? 'Use https://…, mailto:, tel: or a path starting with /' : undefined} onChange={(e) => patch(i, { url: e.target.value })} />
+            <Toggle checked={!!l.new_tab} onChange={(v) => patch(i, { new_tab: v })} label="New tab" />
+            <button className="sow-btn sow-btn--xs" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up">
+              ↑
+            </button>
+            <button className="sow-btn sow-btn--xs" disabled={i === value.length - 1} onClick={() => move(i, 1)} aria-label="Move down">
+              ↓
+            </button>
+            <button className="sow-btn sow-btn--xs" onClick={() => onChange(value.filter((_, j) => j !== i))}>
+              Remove
+            </button>
+          </div>
+        );
+      })}
+      <button className="sow-btn sow-btn--xs" disabled={value.length >= 20} onClick={() => onChange([...value, { label: '', url: '', new_tab: false }])}>
+        + Add link
+      </button>
+    </div>
+  );
+}
+
 function General({ d, set }: { d: SettingsData; set: Setter }) {
   const locked = d._meta.prefix_locked;
   return (
@@ -136,6 +174,13 @@ function General({ d, set }: { d: SettingsData; set: Setter }) {
             </select>
           </Field>
         </div>
+      </Card>
+      <Card title="Footer links">
+        <p className="sow-small sow-muted">Shown as an extra column in the user portal footer, e.g. your Terms of Service, Privacy Policy or social profiles. Rows without a label or a valid URL are not saved.</p>
+        <div className="sow-form-grid">
+          <TextField label="Column heading" k="footer_links_title" d={d} set={set} placeholder="Legal" />
+        </div>
+        <FooterLinksEditor value={Array.isArray(d.footer_links) ? d.footer_links : []} onChange={(v) => set('footer_links', v)} />
       </Card>
       <Card title="External identifier">
         {locked && <Alert tone="warning">The prefix is locked because transactions exist: changing it would break attribution of conversions networks already know about.</Alert>}
@@ -454,8 +499,16 @@ export function SettingsPage() {
       if (k === 'gift_card_brands' || k === 'crypto_currencies') v = Object.fromEntries(Object.entries(asObject<string>(v)).filter(([kk]) => kk.trim() !== '').map(([kk, l]) => [kk.trim(), l]));
       if (ENGAGEMENT_KEYS.includes(k)) v = cleanEngagementValue(k, v);
       if (k === 'hold_days_by_callback_type') v = Object.fromEntries(Object.entries(asObject<number | ''>(v)).filter(([kk]) => kk.trim() !== '').map(([kk, n]) => [kk.trim(), n === '' ? 0 : n]));
+      if (k === 'footer_links') v = (Array.isArray(v) ? (v as FooterLinkCfg[]) : []).map((l) => ({ ...l, label: l.label.trim(), url: l.url.trim() })).filter((l) => l.label !== '' || l.url !== '');
       body[k] = v;
     });
+    if (dirty.has('footer_links')) {
+      const bad = (draft.footer_links || []).filter((l) => (l.label.trim() || l.url.trim()) && (!l.label.trim() || !isFooterUrl(l.url)));
+      if (bad.length) {
+        toast.error('Fix the footer links first: every link needs a label and a URL starting with https://, mailto:, tel: or /.');
+        return;
+      }
+    }
     if (dirty.has('quests')) {
       const qe = validateQuests(draft.quests);
       if (qe.length) {

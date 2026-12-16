@@ -83,7 +83,21 @@ class Users extends BaseModel
       'profile_completed' => !empty($u->profile_completed_at),
       'created_at' => $u->created_at,
       'last_login_at' => $u->last_login_at,
+      'payout_available_at' => self::payoutAvailableAt($u),
     ];
+  }
+
+  /**
+   * When a new account may request its first payout (Settings → Payouts → min account age), in the same
+   * site-local 'Y-m-d H:i:s' format as created_at; null once the account is old enough.
+   */
+  public static function payoutAvailableAt(object $u): ?string
+  {
+    $minAge = (int) \SimpleOfferwall\Support\Settings::get('payout_min_account_age_days', 7);
+    if ($minAge <= 0 || self::ageDays($u) >= $minAge) {
+      return null;
+    }
+    return gmdate('Y-m-d H:i:s', strtotime((string) $u->created_at . ' UTC') + $minAge * DAY_IN_SECONDS);
   }
 
   /** Name shown to other users: display name, else masked email; private profiles stay anonymous. */

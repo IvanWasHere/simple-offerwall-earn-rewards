@@ -10,7 +10,17 @@ export interface SowConfig {
   rememberMe: boolean;
   recaptchaSiteKey: string;
   shoutboxEnabled: boolean;
+  /** Heading of the admin-defined footer column (Settings → General → Footer links). */
+  footerLinksTitle: string;
+  /** Admin-defined footer links, already sanitized server-side. */
+  footerLinks: FooterLink[];
   theme: string;
+}
+
+export interface FooterLink {
+  label: string;
+  url: string;
+  new_tab: boolean;
 }
 
 declare global {
@@ -40,5 +50,7 @@ export const config: SowConfig = {
   rememberMe: !!raw.rememberMe,
   recaptchaSiteKey: raw.recaptchaSiteKey || '',
   shoutboxEnabled: raw.shoutboxEnabled !== false,
+  footerLinksTitle: raw.footerLinksTitle || 'Legal',
+  footerLinks: Array.isArray(raw.footerLinks) ? raw.footerLinks.filter((l) => l && l.label && /^(https?:\/\/|mailto:|tel:|\/(?![\/\\]))/i.test(l.url)) : [],
   theme: raw.theme || 'default',
 };

@@ -18,6 +18,8 @@ export interface PublicUser {
   profile_completed: boolean;
   created_at: string;
   last_login_at: string | null;
+  /** Site-local datetime from which a new account may withdraw (min account age); null when already allowed. */
+  payout_available_at?: string | null;
 }
 
 export interface Me extends PublicUser {

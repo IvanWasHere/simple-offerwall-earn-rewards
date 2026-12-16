@@ -18,7 +18,7 @@ class IpReputation
   public static function lookup(string $ip): array
   {
     $empty = ['country' => null, 'is_vpn' => false, 'org' => null];
-    if (!ClientContext::isPublicIp($ip) || !Settings::get('vpn_detection_enabled', true)) {
+    if (!ClientContext::isPublicIp($ip) || !Settings::get('vpn_detection_enabled', false)) {
       return $empty;
     }
     $key = 'sow_iprep_' . md5($ip);

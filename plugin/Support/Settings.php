@@ -62,7 +62,7 @@ class Settings
       'shoutbox_profanity_list' => [],
       // fraud / integrations
       'fraud_rules_enabled' => true,
-      'vpn_detection_enabled' => true,
+      'vpn_detection_enabled' => false,     // opt-in: sends visitor IPs to ipapi.co / ipinfo.io
       'vpn_block_countries' => ['*'],
       'vpn_provider' => 'ipapi',              // ipapi | ipinfo
       'ipinfo_token' => '',
@@ -108,6 +108,9 @@ class Settings
       ],
       'gift_card_brand_images' => [],
       'payout_method_images' => [],
+      // portal footer: an extra column of admin-defined links (terms, privacy, social…)
+      'footer_links_title' => 'Legal',
+      'footer_links' => [],                  // [{label, url, new_tab}]
       // offers (§10.5)
       'offer_max_age_days' => 14,
       'hidden_offer_categories' => [],
@@ -165,6 +168,50 @@ class Settings
     update_option(self::OPTION, $store, true);
     self::$cache = null;
     return self::all();
+  }
+
+  public const FOOTER_LINKS_MAX = 20;
+
+  /**
+   * Clean footer links from the admin UI: label (plain text, ≤ 60 chars), url (http(s), mailto, tel or a
+   * site-relative path), new_tab flag. Rows without a label or a usable URL are dropped.
+   *
+   * @return list<array{label: string, url: string, new_tab: bool}>
+   */
+  public static function sanitizeFooterLinks($links): array
+  {
+    $out = [];
+    foreach (is_array($links) ? $links : [] as $link) {
+      if (!is_array($link)) {
+        continue;
+      }
+      $label = mb_substr(trim(sanitize_text_field((string) ($link['label'] ?? ''))), 0, 60);
+      $url = self::sanitizeLinkUrl((string) ($link['url'] ?? ''));
+      if ($label === '' || $url === '') {
+        continue;
+      }
+      $out[] = ['label' => $label, 'url' => $url, 'new_tab' => !empty($link['new_tab'])];
+      if (count($out) >= self::FOOTER_LINKS_MAX) {
+        break;
+      }
+    }
+    return $out;
+  }
+
+  /** http(s)://, mailto:, tel: or a path starting with a single "/"; anything else (javascript:, data:, //host) → ''. */
+  public static function sanitizeLinkUrl(string $url): string
+  {
+    $url = trim($url);
+    if ($url === '' || mb_strlen($url) > 500) {
+      return '';
+    }
+    if (str_starts_with($url, '/') && !str_starts_with($url, '//')) {
+      return preg_match('#^/[^\s<>"\'`\\\\]*$#', $url) ? $url : '';
+    }
+    if (!preg_match('#^(https?://|mailto:|tel:)#i', $url)) {
+      return '';
+    }
+    return (string) esc_url_raw($url, ['http', 'https', 'mailto', 'tel']);
   }
 
   public static function masked(): array

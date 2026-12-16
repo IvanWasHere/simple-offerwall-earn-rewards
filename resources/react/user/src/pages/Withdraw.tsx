@@ -8,7 +8,7 @@ import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
 import { Empty, ErrorBox, Notice, SkeletonCards } from '../components/ui';
 import { config } from '../config';
-import { coinsToUsd, num, toCoins, usd } from '../lib/format';
+import { coinsToUsd, formatDate, num, toCoins, usd } from '../lib/format';
 import { buildPayoutBody, calcPayout, validatePayout, type PayoutDraft } from '../lib/payout';
 import { useAsync } from '../lib/useAsync';
 
@@ -26,7 +26,7 @@ export function maxCoins(m: PayoutMethod): number {
 }
 
 /** Withdrawal form for one method/currency/brand. Amounts are entered in coins and sent as USD. */
-export function WithdrawForm({ target, balanceUsd, defaultPaypal = '', onDone }: { target: WithdrawTarget; balanceUsd: number; defaultPaypal?: string; onDone: (p: Payout) => void }) {
+export function WithdrawForm({ target, balanceUsd, defaultPaypal = '', lockedUntil = null, onDone }: { target: WithdrawTarget; balanceUsd: number; defaultPaypal?: string; lockedUntil?: string | null; onDone: (p: Payout) => void }) {
   const m = target.method;
   const [coinsStr, setCoinsStr] = useState('');
   const [dest, setDest] = useState(target.kind === 'paypal' ? defaultPaypal : '');
@@ -48,7 +48,7 @@ export function WithdrawForm({ target, balanceUsd, defaultPaypal = '', onDone }:
     e.preventDefault();
     setTouched(true);
     setServerError(null);
-    if (Object.keys(errors).length) return;
+    if (lockedUntil || Object.keys(errors).length) return;
     setBusy(true);
     try {
       const p = await api<Payout>('/me/payouts', { method: 'POST', body: buildPayoutBody(draft, m) });
@@ -71,14 +71,17 @@ export function WithdrawForm({ target, balanceUsd, defaultPaypal = '', onDone }:
             <div className="sow-denoms">
               {target.brand.denominations.map((d) => {
                 const out = d.available <= 0;
+                // the method's min/max apply to gift cards too: a $1 card under a $5 minimum can never be redeemed
+                const range = d.value < m.min_amount ? 'below the minimum' : d.value > m.max_amount ? 'above the maximum' : '';
+                const off = out || range !== '';
                 return (
-                  <label key={d.value} className={`sow-denom${denom === d.value ? ' is-checked' : ''}${out ? ' is-disabled' : ''}`}>
-                    <input type="radio" name="sow-denom" checked={denom === d.value} disabled={out} onChange={() => setDenom(d.value)} />
+                  <label key={d.value} className={`sow-denom${denom === d.value ? ' is-checked' : ''}${off ? ' is-disabled' : ''}`}>
+                    <input type="radio" name="sow-denom" checked={denom === d.value} disabled={off} onChange={() => setDenom(d.value)} />
                     <span className="sow-denom__coins">
                       <Coin /> {num(toCoins(d.value))}
                     </span>
                     <span className="sow-muted sow-small">
-                      {usd(d.value)} · {out ? 'out of stock' : `${d.available} in stock`}
+                      {usd(d.value)} · {out ? 'out of stock' : range || `${d.available} in stock`}
                     </span>
                   </label>
                 );
@@ -161,12 +164,17 @@ export function WithdrawForm({ target, balanceUsd, defaultPaypal = '', onDone }:
           </div>
         </dl>
       )}
+      {lockedUntil && <Notice tone="warning">{payoutLockText(lockedUntil)}</Notice>}
       {serverError && <Notice tone="error">{serverError}</Notice>}
-      <button type="submit" className="sow-btn sow-btn--primary sow-btn--block" disabled={busy}>
+      <button type="submit" className="sow-btn sow-btn--primary sow-btn--block" disabled={busy || !!lockedUntil}>
         {busy ? 'Submitting…' : 'Withdraw'}
       </button>
     </form>
   );
+}
+
+function payoutLockText(until: string): string {
+  return `New accounts can withdraw after a short waiting period. You can request your first withdrawal from ${formatDate(until)}.`;
 }
 
 function targetTitle(t: WithdrawTarget): string {
@@ -208,6 +216,7 @@ export function WithdrawPage() {
       <div className="sow-balpill">
         <Coin /> <strong>{num(toCoins(me.balance))}</strong> = {usd(me.balance)}
       </div>
+      {me.payout_available_at && <Notice tone="warning">{payoutLockText(me.payout_available_at)}</Notice>}
 
       {methods.loading && !methods.data ? (
         <SkeletonCards count={4} />
@@ -264,6 +273,7 @@ export function WithdrawPage() {
             target={target}
             balanceUsd={me.balance}
             defaultPaypal={me.payout_method === 'paypal' ? me.payout_address || '' : ''}
+            lockedUntil={me.payout_available_at ?? null}
             onDone={(p) => {
               setTarget(null);
               toast(`Withdrawal #${p.id} requested — ${num(toCoins(p.amount_usd + p.fee_usd))} coins deducted.`);
