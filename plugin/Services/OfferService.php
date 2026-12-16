@@ -18,6 +18,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; click caps and targeting need live data
+
 /**
  * GET /offers and POST /offers/{id}/open (§10.5.4, §10.5.5), plus the iframe/redirect network cards.
  */
@@ -28,9 +30,9 @@ class OfferService
     global $wpdb;
     $ua = ClientContext::userAgent($req);
     $hints = ClientContext::clientHints($req);
-    $clicked = array_map('intval', $wpdb->get_col($wpdb->prepare("SELECT DISTINCT offer_id FROM " . OfferImpressions::t() . " WHERE user_id = %d AND event = 'clicked'", $user->id)) ?: []);
+    $clicked = array_map('intval', $wpdb->get_col($wpdb->prepare("SELECT DISTINCT offer_id FROM %i WHERE user_id = %d AND event = 'clicked'", OfferImpressions::t(), $user->id)) ?: []);
     $today = current_time('Y-m-d') . ' 00:00:00';
-    $capRows = $wpdb->get_results($wpdb->prepare("SELECT offer_id, COUNT(*) n FROM " . OfferImpressions::t() . " WHERE event = 'clicked' AND created_at >= %s GROUP BY offer_id", $today)) ?: [];
+    $capRows = $wpdb->get_results($wpdb->prepare("SELECT offer_id, COUNT(*) n FROM %i WHERE event = 'clicked' AND created_at >= %s GROUP BY offer_id", OfferImpressions::t(), $today)) ?: [];
     $clicksToday = [];
     foreach ($capRows as $r) {
       $clicksToday[(int) $r->offer_id] = (int) $r->n;
@@ -66,7 +68,8 @@ class OfferService
     if ($staticCodes) {
       global $wpdb;
       $in = implode(',', array_fill(0, count($staticCodes), '%s'));
-      $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM " . Offers::t() . " WHERE network IN ({$in}) AND offer_status IN ('active','new') AND (end_date IS NULL OR end_date > %s) LIMIT 20000", ...array_merge($staticCodes, [current_time('mysql')]))) ?: [];
+      // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $in is only a list of %s placeholders
+      $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE network IN ({$in}) AND offer_status IN ('active','new') AND (end_date IS NULL OR end_date > %s) LIMIT 20000", Offers::t(), ...array_merge($staticCodes, [current_time('mysql')]))) ?: [];
       foreach ($rows as $row) {
         $o = (array) Offers::hydrate($row);
         if (OfferMatcher::matches($o, $ctx)) {
@@ -105,13 +108,14 @@ class OfferService
           }
           set_transient($key, $ids, 60);
         } catch (\Throwable $e) {
-          SurveyService::recordProviderError($p, $e->getMessage());
+          SurveyService::recordProviderError($p, wp_specialchars_decode($e->getMessage(), ENT_QUOTES));
         }
       }
       if ($ids) {
         global $wpdb;
         $in = implode(',', array_fill(0, count($ids), '%d'));
-        $rows = $wpdb->get_results($wpdb->prepare('SELECT * FROM ' . Offers::t() . " WHERE network = %s AND network_offer_id IN ({$in})", $p->code, ...$ids)) ?: [];
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $in is only a list of %d placeholders, one per spread $ids value
+        $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE network = %s AND network_offer_id IN ({$in})", Offers::t(), $p->code, ...$ids)) ?: [];
         foreach ($rows as $row) {
           $o = (array) Offers::hydrate($row);
           if (!in_array((int) $o['id'], $ctx['clicked_offer_ids'], true)) {
@@ -180,15 +184,15 @@ class OfferService
 
     $offer = ctype_digit($offerId) ? Offers::findById((int) $offerId) : null;
     if (!$offer || !in_array($offer->offer_status, ['active', 'new'], true)) {
-      throw new ApiException('sow_not_found', __('This offer is no longer available.', 'simple-offerwall'), 404);
+      throw new ApiException('sow_not_found', esc_html__('This offer is no longer available.', 'simple-offerwall-earn-rewards'), 404);
     }
     $provider = Providers::findByCode($offer->network);
     if (!$provider || !(int) $provider->is_enabled) {
-      throw new ApiException('sow_not_found', __('This offer is no longer available.', 'simple-offerwall'), 404);
+      throw new ApiException('sow_not_found', esc_html__('This offer is no longer available.', 'simple-offerwall-earn-rewards'), 404);
     }
     $o = (array) $offer;
     if (!OfferMatcher::notCappedToday($o, self::clicksToday((int) $offer->id))) {
-      throw new ApiException('sow_capped', __('This offer reached its daily cap. Try again tomorrow.', 'simple-offerwall'), 410);
+      throw new ApiException('sow_capped', esc_html__('This offer reached its daily cap. Try again tomorrow.', 'simple-offerwall-earn-rewards'), 410);
     }
     $custom = [
       'custom_1' => $deviceId,
@@ -202,8 +206,8 @@ class OfferService
       $adapter = NetworkRegistry::instantiate($provider);
       $url = $adapter ? $adapter->resolveClickUrl($user, $offer, $custom) : null;
     } catch (\Throwable $e) {
-      SurveyService::recordProviderError($provider, $e->getMessage());
-      throw new ApiException('sow_offer_unavailable', __('This offer could not be opened right now. Please try again.', 'simple-offerwall'), 503);
+      SurveyService::recordProviderError($provider, wp_specialchars_decode($e->getMessage(), ENT_QUOTES));
+      throw new ApiException('sow_offer_unavailable', esc_html__('This offer could not be opened right now. Please try again.', 'simple-offerwall-earn-rewards'), 503);
     }
     $url = $url ?? OfferMatcher::buildClickUrl((string) $offer->tracking_link_tpl, $extId, $custom);
     OfferImpressions::insertRow(['user_id' => (int) $user->id, 'offer_id' => (int) $offer->id, 'event' => 'clicked', 'device_id' => $deviceId, 'ip' => ClientContext::ip(), 'created_at' => current_time('mysql')]);
@@ -216,7 +220,7 @@ class OfferService
   private static function clicksToday(int $offerId): int
   {
     global $wpdb;
-    return (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM " . OfferImpressions::t() . " WHERE offer_id = %d AND event = 'clicked' AND created_at >= %s", $offerId, current_time('Y-m-d') . ' 00:00:00'));
+    return (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE offer_id = %d AND event = 'clicked' AND created_at >= %s", OfferImpressions::t(), $offerId, current_time('Y-m-d') . ' 00:00:00'));
   }
 
   /** One card per enabled iframe/redirect network (§9.2). */

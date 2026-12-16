@@ -16,6 +16,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; payout state changes are atomic and must never be cached
+
 /** Payout requests and admin fulfilment (§12). */
 class PayoutService
 {
@@ -66,42 +68,44 @@ class PayoutService
     $code = (string) ($input['method'] ?? '');
     $method = $methods[$code] ?? null;
     if (!$method || !$method->isEnabledForUser($user)) {
-      throw new ApiException('sow_invalid_method', __('This payout method is not available.', 'simple-offerwall'), 422);
+      throw new ApiException('sow_invalid_method', esc_html__('This payout method is not available.', 'simple-offerwall-earn-rewards'), 422);
     }
     $amount = round((float) ($input['amount_usd'] ?? 0), 2);
     if ($amount < $method->getMinAmount() || $amount > $method->getMaxAmount()) {
-      throw new ApiException('sow_invalid_amount', sprintf(__('Amount must be between $%1$s and $%2$s.', 'simple-offerwall'), number_format($method->getMinAmount(), 2), number_format($method->getMaxAmount(), 2)), 422);
+      /* translators: 1: minimum payout amount in USD, 2: maximum payout amount in USD */
+      throw new ApiException('sow_invalid_amount', sprintf(esc_html__('Amount must be between $%1$s and $%2$s.', 'simple-offerwall-earn-rewards'), esc_html(number_format($method->getMinAmount(), 2)), esc_html(number_format($method->getMaxAmount(), 2))), 422);
     }
     $destination = trim(sanitize_text_field((string) ($input['destination'] ?? '')));
     $valid = $method->validateDestination($destination, $input);
     if ($valid !== true) {
-      throw new ApiException('sow_invalid_destination', (string) $valid, 422);
+      throw new ApiException('sow_invalid_destination', esc_html((string) $valid), 422);
     }
     $fee = round($amount * $method->getFeePercent() / 100, 2);
     $total = $amount + $fee;
 
     // velocity: payout requests per 24h
     global $wpdb;
-    $recent = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM " . Payouts::t() . " WHERE user_id = %d AND requested_at >= %s AND status <> 'cancelled'", $user->id, sow_now('-1 day')));
+    $recent = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE user_id = %d AND requested_at >= %s AND status <> 'cancelled'", Payouts::t(), $user->id, simpleofferwall_now('-1 day')));
     if (FraudService::velocityExceeded('payout_requests_per_day', $recent, (int) Settings::get('velocity.payout_requests_per_day', 1), (int) $user->id)) {
-      throw new ApiException('sow_velocity', __('You can request one payout per 24 hours.', 'simple-offerwall'), 429);
+      throw new ApiException('sow_velocity', esc_html__('You can request one payout per 24 hours.', 'simple-offerwall-earn-rewards'), 429);
     }
     $ageDays = Users::ageDays($user);
     $minAge = (int) Settings::get('payout_min_account_age_days', 7);
     if ($ageDays < $minAge) {
       FraudService::logEvent('payout_blocked', (int) $user->id, ['reason' => 'account_age', 'age_days' => $ageDays]);
-      throw new ApiException('sow_too_new', sprintf(__('Your account must be at least %d days old to request a payout.', 'simple-offerwall'), $minAge), 403);
+      /* translators: %d: minimum account age in days */
+      throw new ApiException('sow_too_new', sprintf(esc_html__('Your account must be at least %d days old to request a payout.', 'simple-offerwall-earn-rewards'), esc_html($minAge)), 403);
     }
     $decision = FraudService::evaluate('payout', ['user' => FraudService::userContext($user), 'amount_usd' => $amount, 'method' => $code, 'destination' => $destination]);
     if ($decision->isBlocked()) {
       FraudService::logEvent('payout_blocked', (int) $user->id, ['reason' => $decision->reason, 'rule_id' => $decision->ruleId]);
-      throw new ApiException('sow_payout_blocked', __('Your payout request could not be accepted. Please contact support.', 'simple-offerwall'), 403);
+      throw new ApiException('sow_payout_blocked', esc_html__('Your payout request could not be accepted. Please contact support.', 'simple-offerwall-earn-rewards'), 403);
     }
 
     $wpdb->query('START TRANSACTION');
     try {
       if (!Users::deductIfAvailable((int) $user->id, $total)) {
-        throw new ApiException('sow_insufficient_balance', __('Your balance is too low for this payout.', 'simple-offerwall'), 422);
+        throw new ApiException('sow_insufficient_balance', esc_html__('Your balance is too low for this payout.', 'simple-offerwall-earn-rewards'), 422);
       }
       $now = current_time('mysql');
       $payoutId = Payouts::insertRow([
@@ -162,7 +166,8 @@ class PayoutService
   private static function mustBe(object $p, array $statuses): void
   {
     if (!in_array($p->status, $statuses, true)) {
-      throw new ApiException('sow_invalid_state', "Payout is {$p->status}.", 409);
+      /* translators: %s: current payout status */
+      throw new ApiException('sow_invalid_state', sprintf(esc_html__('Payout is %s.', 'simple-offerwall-earn-rewards'), esc_html($p->status)), 409);
     }
   }
 
@@ -192,7 +197,7 @@ class PayoutService
       throw new ApiException('sow_reason_required', 'A rejection reason is required.', 422);
     }
     global $wpdb;
-    $claimed = $wpdb->query($wpdb->prepare("UPDATE " . Payouts::t() . " SET status = 'rejected', rejection_reason = %s, processed_at = %s WHERE id = %d AND status IN ('requested','approved','processing')", mb_substr($reason, 0, 255), current_time('mysql'), $id));
+    $claimed = $wpdb->query($wpdb->prepare("UPDATE %i SET status = 'rejected', rejection_reason = %s, processed_at = %s WHERE id = %d AND status IN ('requested','approved','processing')", Payouts::t(), mb_substr($reason, 0, 255), current_time('mysql'), $id));
     if ((int) $claimed !== 1) {
       throw new ApiException('sow_invalid_state', 'Payout changed state, reload.', 409);
     }
@@ -203,7 +208,7 @@ class PayoutService
     AuditService::log('payout_rejected', 'payout', $id, ['reason' => $reason]);
     $user = Users::findById((int) $p->user_id);
     if ($user) {
-      Mailer::queue($user->email, __('Your payout request was rejected', 'simple-offerwall'), sprintf(__("Your payout request #%1\$d was rejected and $%2\$s was returned to your balance.\n\nReason: %3\$s", 'simple-offerwall'), $id, number_format((float) $p->amount_usd + (float) $p->fee_usd, 2), $reason));
+      Mailer::queue($user->email, __('Your payout request was rejected', 'simple-offerwall-earn-rewards'), sprintf(__("Your payout request #%1\$d was rejected and $%2\$s was returned to your balance.\n\nReason: %3\$s", 'simple-offerwall-earn-rewards'), $id, number_format((float) $p->amount_usd + (float) $p->fee_usd, 2), $reason));
     }
     return Payouts::findById($id);
   }
@@ -213,7 +218,7 @@ class PayoutService
     $p = Payouts::findById($id) ?? throw new ApiException('sow_not_found', 'Payout not found', 404);
     self::mustBe($p, ['requested', 'approved', 'processing']);
     global $wpdb;
-    $claimed = $wpdb->query($wpdb->prepare("UPDATE " . Payouts::t() . " SET status = 'paid', processed_at = %s, external_payout_id = COALESCE(NULLIF(%s,''), external_payout_id), processor_note = COALESCE(NULLIF(%s,''), processor_note) WHERE id = %d AND status IN ('requested','approved','processing')", current_time('mysql'), (string) $externalId, (string) $note, $id));
+    $claimed = $wpdb->query($wpdb->prepare("UPDATE %i SET status = 'paid', processed_at = %s, external_payout_id = COALESCE(NULLIF(%s,''), external_payout_id), processor_note = COALESCE(NULLIF(%s,''), processor_note) WHERE id = %d AND status IN ('requested','approved','processing')", Payouts::t(), current_time('mysql'), (string) $externalId, (string) $note, $id));
     if ((int) $claimed !== 1) {
       throw new ApiException('sow_invalid_state', 'Payout changed state, reload.', 409);
     }
@@ -228,7 +233,7 @@ class PayoutService
     AuditService::log('payout_paid', 'payout', $id, ['external_payout_id' => $externalId]);
     $user = Users::findById((int) $p->user_id);
     if ($user) {
-      Mailer::queue($user->email, __('Your payout has been sent', 'simple-offerwall'), sprintf(__("Your payout #%1\$d of $%2\$s via %3\$s has been sent.", 'simple-offerwall'), $id, number_format((float) $p->amount_usd, 2), $p->method));
+      Mailer::queue($user->email, __('Your payout has been sent', 'simple-offerwall-earn-rewards'), sprintf(__("Your payout #%1\$d of $%2\$s via %3\$s has been sent.", 'simple-offerwall-earn-rewards'), $id, number_format((float) $p->amount_usd, 2), $p->method));
     }
     return Payouts::findById($id);
   }

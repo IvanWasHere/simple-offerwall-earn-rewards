@@ -4,6 +4,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- the plugin's own custom tables; one-time schema migration
+
 use SimpleOfferwall\WPBones\Database\Migration;
 
 /*
@@ -14,7 +16,7 @@ return new class extends Migration {
   {
     global $wpdb;
     $table = $this->table('sow_users');
-    $has = $wpdb->get_var($wpdb->prepare("SHOW COLUMNS FROM `{$table}` LIKE %s", 'role'));
+    $has = $wpdb->get_var($wpdb->prepare('SHOW COLUMNS FROM %i LIKE %s', $table, 'role'));
     if (!$has) {
       $this->query("ALTER TABLE `{$table}` ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'user' AFTER status, ADD KEY idx_role (role)");
     }

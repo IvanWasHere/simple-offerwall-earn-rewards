@@ -6,6 +6,7 @@
 /docs
 /.wordpress-org
 /README.md
+/theme-docs.md
 
 # CI, tests, tooling
 /.github
@@ -20,17 +21,17 @@
 # sources of the built React apps (the build output in assets/dist ships)
 /resources/react
 
-# WP Bones / Composer development files (vendor/ ships, built with --no-dev)
+# WP Bones development files (vendor/ ships, built with --no-dev; composer.json/.lock ship too, as WordPress.org asks)
 /bones
 /namespace
-/composer.json
-/composer.lock
 /deploy.php
+
+# developer scripts (WP-CLI catalog refresh, example seeding)
+/scripts
 
 # local-only files (never committed, but excluded in case of a local build)
 /release.sh
 /simple-offerwall-plan.md
-/scripts/seed-example-providers.php
 
 # anywhere
 node_modules

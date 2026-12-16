@@ -43,6 +43,6 @@ class UserSessions extends BaseModel
 
   public static function pruneExpired(): int
   {
-    return (int) self::db()->query(self::db()->prepare('DELETE FROM ' . self::t() . ' WHERE expires_at < %s OR (revoked_at IS NOT NULL AND revoked_at < %s)', current_time('mysql'), sow_now('-7 days')));
+    return (int) self::db()->query(self::db()->prepare('DELETE FROM ' . self::t() . ' WHERE expires_at < %s OR (revoked_at IS NOT NULL AND revoked_at < %s)', current_time('mysql'), simpleofferwall_now('-7 days')));
   }
 }

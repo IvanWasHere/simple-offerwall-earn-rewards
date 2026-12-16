@@ -16,6 +16,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; catalog refresh writes in bulk and reads its own fresh state
+
 /** static_api catalog refresh (§10.5.3). */
 class OfferCatalogService
 {
@@ -92,10 +94,10 @@ class OfferCatalogService
       $log(sprintf('Done: %d saved, %d skipped, %d expired in %.2fs', $count, $skipped, $expired, microtime(true) - $started));
       return ['ok' => true, 'count' => $count, 'expired' => $expired, 'error' => null];
     } catch (\Throwable $e) {
-      Providers::updateRow((int) $provider->id, ['last_refresh_at' => current_time('mysql'), 'last_error' => $e->getMessage(), 'last_error_at' => current_time('mysql')]);
+      Providers::updateRow((int) $provider->id, ['last_refresh_at' => current_time('mysql'), 'last_error' => wp_specialchars_decode($e->getMessage(), ENT_QUOTES), 'last_error_at' => current_time('mysql')]);
       Log::error("catalog refresh {$code}: " . $e->getMessage());
-      $log('Failed: ' . $e->getMessage());
-      return ['ok' => false, 'count' => 0, 'expired' => 0, 'error' => $e->getMessage()];
+      $log('Failed: ' . wp_specialchars_decode($e->getMessage(), ENT_QUOTES));
+      return ['ok' => false, 'count' => 0, 'expired' => 0, 'error' => wp_specialchars_decode($e->getMessage(), ENT_QUOTES)];
     }
   }
 
@@ -119,37 +121,41 @@ class OfferCatalogService
     $cols = array_keys($data);
     $insertCols = array_merge($cols, ['first_seen_at']);
     $values = array_merge(array_values($data), [$now]);
-    $updates = implode(', ', array_map(fn($c) => "`{$c}` = VALUES(`{$c}`)", array_diff($cols, ['network', 'network_offer_id'])));
+    $updateCols = array_values(array_diff($cols, ['network', 'network_offer_id']));
+    $colPlaceholders = implode(', ', array_fill(0, count($insertCols), '%i'));
     $placeholders = implode(', ', array_fill(0, count($values), '%s'));
-    $sql = 'INSERT INTO ' . Offers::t() . ' (`' . implode('`, `', $insertCols) . "`) VALUES ({$placeholders}) ON DUPLICATE KEY UPDATE {$updates}";
-    $wpdb->query($wpdb->prepare($sql, ...$values));
+    $updates = implode(', ', array_fill(0, count($updateCols), '%i = VALUES(%i)'));
+    $args = array_merge([Offers::t()], $insertCols, $values);
+    foreach ($updateCols as $c) {
+      $args[] = $c;
+      $args[] = $c;
+    }
+    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $colPlaceholders / $placeholders / $updates contain only %i and %s placeholders
+    $wpdb->query($wpdb->prepare("INSERT INTO %i ({$colPlaceholders}) VALUES ({$placeholders}) ON DUPLICATE KEY UPDATE {$updates}", ...$args));
   }
 
   public static function markGoneAsExpired(string $network, int $adslot, array $seenIds): int
   {
     global $wpdb;
-    $sql = "UPDATE " . Offers::t() . " SET offer_status = 'expired' WHERE network = %s AND adslot_id = %d AND offer_status IN ('active','new')";
-    $args = [$network, $adslot];
-    if ($seenIds) {
-      $sql .= ' AND network_offer_id NOT IN (' . implode(',', array_fill(0, count($seenIds), '%d')) . ')';
-      $args = array_merge($args, $seenIds);
-    }
-    return (int) $wpdb->query($wpdb->prepare($sql, ...$args));
+    $notIn = $seenIds ? ' AND network_offer_id NOT IN (' . implode(',', array_fill(0, count($seenIds), '%d')) . ')' : '';
+    $args = array_merge([Offers::t(), $network, $adslot], array_values($seenIds));
+    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $notIn is empty or a fixed NOT IN list of %d placeholders
+    return (int) $wpdb->query($wpdb->prepare("UPDATE %i SET offer_status = 'expired' WHERE network = %s AND adslot_id = %d AND offer_status IN ('active','new'){$notIn}", ...$args));
   }
 
   /** Daily: end_date passed → ended; not refreshed for N days → deleted. */
   public static function expireOld(): array
   {
     global $wpdb;
-    $ended = (int) $wpdb->query($wpdb->prepare("UPDATE " . Offers::t() . " SET offer_status = 'ended' WHERE end_date IS NOT NULL AND end_date < %s AND offer_status <> 'ended'", current_time('mysql')));
+    $ended = (int) $wpdb->query($wpdb->prepare("UPDATE %i SET offer_status = 'ended' WHERE end_date IS NOT NULL AND end_date < %s AND offer_status <> 'ended'", Offers::t(), current_time('mysql')));
     $days = (int) Settings::get('offer_max_age_days', 14);
-    $deleted = (int) $wpdb->query($wpdb->prepare('DELETE FROM ' . Offers::t() . ' WHERE last_refreshed_at < %s', sow_now("-{$days} days")));
+    $deleted = (int) $wpdb->query($wpdb->prepare('DELETE FROM %i WHERE last_refreshed_at < %s', Offers::t(), simpleofferwall_now("-{$days} days")));
     return ['ended' => $ended, 'deleted' => $deleted];
   }
 
   public static function pruneImpressions(): int
   {
     global $wpdb;
-    return (int) $wpdb->query($wpdb->prepare('DELETE FROM ' . OfferImpressions::t() . ' WHERE created_at < %s', sow_now('-90 days')));
+    return (int) $wpdb->query($wpdb->prepare('DELETE FROM %i WHERE created_at < %s', OfferImpressions::t(), simpleofferwall_now('-90 days')));
   }
 }

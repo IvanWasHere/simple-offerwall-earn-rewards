@@ -15,12 +15,12 @@ class ClientContext
   {
     $header = (string) Settings::get('trusted_proxy_header', '');
     if ($header !== '' && !empty($_SERVER[$header])) {
-      $ip = trim(explode(',', (string) $_SERVER[$header])[0]);
+      $ip = trim(explode(',', sanitize_text_field(wp_unslash((string) $_SERVER[$header])))[0]);
       if (filter_var($ip, FILTER_VALIDATE_IP)) {
         return $ip;
       }
     }
-    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+    $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REMOTE_ADDR'])) : '0.0.0.0';
     return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '0.0.0.0';
   }
 
@@ -28,7 +28,7 @@ class ClientContext
   {
     $ua = $req ? (string) $req->get_header('user_agent') : '';
     if ($ua === '') {
-      $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+      $ua = isset($_SERVER['HTTP_USER_AGENT']) ? sanitize_text_field(wp_unslash((string) $_SERVER['HTTP_USER_AGENT'])) : '';
     }
     return mb_substr(sanitize_text_field($ua), 0, 255);
   }
@@ -37,7 +37,7 @@ class ClientContext
   {
     $lang = $req ? (string) $req->get_header('accept_language') : '';
     if ($lang === '') {
-      $lang = (string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? '');
+      $lang = isset($_SERVER['HTTP_ACCEPT_LANGUAGE']) ? sanitize_text_field(wp_unslash((string) $_SERVER['HTTP_ACCEPT_LANGUAGE'])) : '';
     }
     return mb_substr(sanitize_text_field($lang), 0, 64);
   }

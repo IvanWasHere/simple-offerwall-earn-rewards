@@ -5,6 +5,8 @@ namespace SimpleOfferwall\Payout;
 use SimpleOfferwall\Models\GiftCardCodes;
 use SimpleOfferwall\Support\Settings;
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; available gift card stock must be read live
+
 /** Gift cards: a code is reserved atomically at request time and revealed on approval (§12.3/§12.4). */
 class GiftCardPayoutMethod extends AbstractPayoutMethod
 {
@@ -21,7 +23,7 @@ class GiftCardPayoutMethod extends AbstractPayoutMethod
   public function validateDestination(string $destination, array $input = []): bool|string
   {
     $brands = (array) Settings::get('gift_card_brands', []);
-    return isset($brands[$destination]) ? true : __('Please choose a gift card brand.', 'simple-offerwall');
+    return isset($brands[$destination]) ? true : __('Please choose a gift card brand.', 'simple-offerwall-earn-rewards');
   }
 
   public function initiate(object $payout): PayoutResult
@@ -34,7 +36,7 @@ class GiftCardPayoutMethod extends AbstractPayoutMethod
   {
     global $wpdb;
     $brands = (array) Settings::get('gift_card_brands', []);
-    $rows = $wpdb->get_results("SELECT brand, face_value_usd, COUNT(*) n FROM " . GiftCardCodes::t() . " WHERE status = 'available' GROUP BY brand, face_value_usd ORDER BY brand, face_value_usd") ?: [];
+    $rows = $wpdb->get_results($wpdb->prepare("SELECT brand, face_value_usd, COUNT(*) n FROM %i WHERE status = 'available' GROUP BY brand, face_value_usd ORDER BY brand, face_value_usd", GiftCardCodes::t())) ?: [];
     $out = [];
     foreach ($rows as $r) {
       if (!isset($brands[$r->brand])) {

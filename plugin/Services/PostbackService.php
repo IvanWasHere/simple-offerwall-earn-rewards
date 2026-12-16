@@ -15,6 +15,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; atomic ledger status transitions must never be served from a cache
+
 /**
  * Provider-independent postback business logic (§11.3–§11.5). Always ends in a HandleResult;
  * the controller always answers HTTP 200 (with the provider's ack) so networks stop retrying.
@@ -124,7 +126,7 @@ class PostbackService
     $holdReason = null;
     if ($status === 'pending') {
       $days = (int) ($holdDays[$type] ?? Settings::get('payout_hold_days', 7));
-      $confirmAfter = sow_now("+{$days} days");
+      $confirmAfter = simpleofferwall_now("+{$days} days");
     }
     if ($decision->action === 'review') {
       $status = 'held';
@@ -238,7 +240,7 @@ class PostbackService
     }
     global $wpdb;
     // claim the original atomically so two concurrent chargebacks can't both reverse it
-    $claimed = $wpdb->query($wpdb->prepare("UPDATE " . Transactions::t() . " SET status = 'reversed' WHERE id = %d AND status <> 'reversed'", $orig->id));
+    $claimed = $wpdb->query($wpdb->prepare("UPDATE %i SET status = 'reversed' WHERE id = %d AND status <> 'reversed'", Transactions::t(), $orig->id));
     if ((int) $claimed !== 1) {
       return false;
     }
@@ -268,7 +270,7 @@ class PostbackService
         'created_at' => current_time('mysql'),
       ]);
     } catch (\RuntimeException $e) {
-      $wpdb->query($wpdb->prepare('UPDATE ' . Transactions::t() . ' SET status = %s WHERE id = %d', $orig->status, $orig->id));
+      $wpdb->query($wpdb->prepare('UPDATE %i SET status = %s WHERE id = %d', Transactions::t(), $orig->status, $orig->id));
       return false;
     }
 
@@ -353,10 +355,10 @@ class PostbackService
   public static function promotePending(): int
   {
     global $wpdb;
-    $rows = $wpdb->get_results($wpdb->prepare("SELECT id, user_id, reward_usd FROM " . Transactions::t() . " WHERE status = 'pending' AND confirm_after IS NOT NULL AND confirm_after <= %s LIMIT 500", current_time('mysql'))) ?: [];
+    $rows = $wpdb->get_results($wpdb->prepare("SELECT id, user_id, reward_usd FROM %i WHERE status = 'pending' AND confirm_after IS NOT NULL AND confirm_after <= %s LIMIT 500", Transactions::t(), current_time('mysql'))) ?: [];
     $n = 0;
     foreach ($rows as $r) {
-      if ((int) $wpdb->query($wpdb->prepare("UPDATE " . Transactions::t() . " SET status = 'confirmed' WHERE id = %d AND status = 'pending'", $r->id)) === 1) {
+      if ((int) $wpdb->query($wpdb->prepare("UPDATE %i SET status = 'confirmed' WHERE id = %d AND status = 'pending'", Transactions::t(), $r->id)) === 1) {
         Users::adjust((int) $r->user_id, ['pending_balance' => -(float) $r->reward_usd, 'balance' => (float) $r->reward_usd]);
         ReferralService::commission(Transactions::findById((int) $r->id));
         $n++;
@@ -369,7 +371,7 @@ class PostbackService
   public static function approve(object $tx): bool
   {
     global $wpdb;
-    if ((int) $wpdb->query($wpdb->prepare("UPDATE " . Transactions::t() . " SET status = 'confirmed', hold_reason = NULL WHERE id = %d AND status IN ('held','pending')", $tx->id)) !== 1) {
+    if ((int) $wpdb->query($wpdb->prepare("UPDATE %i SET status = 'confirmed', hold_reason = NULL WHERE id = %d AND status IN ('held','pending')", Transactions::t(), $tx->id)) !== 1) {
       return false;
     }
     Users::adjust((int) $tx->user_id, ['pending_balance' => -(float) $tx->reward_usd, 'balance' => (float) $tx->reward_usd]);

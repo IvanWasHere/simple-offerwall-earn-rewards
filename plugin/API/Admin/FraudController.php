@@ -49,7 +49,7 @@ class FraudController extends BaseController
         $expr = json_decode($expr, true);
       }
       if ($err = RuleEvaluator::validate($expr)) {
-        throw new ApiException('sow_invalid_rule', 'Invalid expression: ' . $err, 422);
+        throw new ApiException('sow_invalid_rule', esc_html('Invalid expression: ' . $err), 422);
       }
       $data['expression'] = $expr;
     }
@@ -100,7 +100,7 @@ class FraudController extends BaseController
       $in = $this->body();
       $expr = is_string($in['expression'] ?? null) ? json_decode($in['expression'], true) : ($in['expression'] ?? null);
       if ($err = RuleEvaluator::validate($expr)) {
-        throw new ApiException('sow_invalid_rule', $err, 422);
+        throw new ApiException('sow_invalid_rule', esc_html($err), 422);
       }
       return ['matches' => RuleEvaluator::evaluate($expr, (array) ($in['context'] ?? []))];
     });

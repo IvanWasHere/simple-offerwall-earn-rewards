@@ -9,6 +9,6 @@ if (!defined('ABSPATH')) {
 ?>
 <div class="wrap sow-admin-wrap">
   <div id="sow-admin-root" data-page="<?php echo esc_attr($page); ?>">
-    <p><?php esc_html_e('Loading SimpleOfferwall…', 'simple-offerwall'); ?></p>
+    <p><?php esc_html_e('Loading SimpleOfferwall…', 'simple-offerwall-earn-rewards'); ?></p>
   </div>
 </div>

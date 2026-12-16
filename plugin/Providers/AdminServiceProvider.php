@@ -34,9 +34,9 @@ class AdminServiceProvider extends ServiceProvider
     add_filter('plugin_action_links_' . plugin_basename(SOW_PLUGIN_FILE), function ($links) {
       array_unshift(
         $links,
-        '<a href="' . esc_url(admin_url('admin.php?page=simple-offerwall')) . '">' . esc_html__('Settings', 'simple-offerwall') . '</a>',
-        '<a href="' . esc_url(home_url(Settings::adminBase() . '/')) . '" target="_blank">' . esc_html__('Admin panel', 'simple-offerwall') . '</a>',
-        '<a href="' . esc_url(home_url(Settings::userBase())) . '" target="_blank">' . esc_html__('Open portal', 'simple-offerwall') . '</a>'
+        '<a href="' . esc_url(admin_url('admin.php?page=simple-offerwall')) . '">' . esc_html__('Settings', 'simple-offerwall-earn-rewards') . '</a>',
+        '<a href="' . esc_url(home_url(Settings::adminBase() . '/')) . '" target="_blank">' . esc_html__('Admin panel', 'simple-offerwall-earn-rewards') . '</a>',
+        '<a href="' . esc_url(home_url(Settings::userBase())) . '" target="_blank">' . esc_html__('Open portal', 'simple-offerwall-earn-rewards') . '</a>'
       );
       return $links;
     });

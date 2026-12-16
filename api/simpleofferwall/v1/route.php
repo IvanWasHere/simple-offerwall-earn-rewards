@@ -18,157 +18,157 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
-$public = ['permission_callback' => '__return_true'];
-$admin = ['permission_callback' => [\SimpleOfferwall\Support\AdminGate::class, 'check']];
-$wpAdmin = ['permission_callback' => [\SimpleOfferwall\Support\AdminGate::class, 'wpOnly']];
-$c = fn(string $class, string $method) => '\\SimpleOfferwall\\API\\' . $class . '@' . $method;
+$simpleofferwall_public = ['permission_callback' => '__return_true'];
+$simpleofferwall_admin = ['permission_callback' => [\SimpleOfferwall\Support\AdminGate::class, 'check']];
+$simpleofferwall_wp_admin = ['permission_callback' => [\SimpleOfferwall\Support\AdminGate::class, 'wpOnly']];
+$simpleofferwall_c = fn(string $class, string $method) => '\\SimpleOfferwall\\API\\' . $class . '@' . $method;
 
 // ---- user-facing (§6.1) ----------------------------------------------------
-Route::get('/config', $c('MeController', 'config'), $public);
-Route::post('/auth/register', $c('AuthController', 'register'), $public);
-Route::post('/auth/login', $c('AuthController', 'login'), $public);
-Route::post('/auth/logout', $c('AuthController', 'logout'), $public);
-Route::get('/me', $c('MeController', 'me'), $public);
-Route::get('/me/profile-questions', $c('MeController', 'profileQuestions'), $public);
-Route::post('/me/profile-answers', $c('MeController', 'profileAnswers'), $public);
-Route::get('/me/transactions', $c('MeController', 'transactions'), $public);
-Route::get('/me/networks', $c('MeController', 'networks'), $public);
-Route::get('/me/payouts', $c('PayoutsController', 'list'), $public);
-Route::post('/me/payouts', $c('PayoutsController', 'create'), $public);
-Route::get('/me/payout-methods', $c('PayoutsController', 'methods'), $public);
-Route::get('/me/tickets', $c('TicketsController', 'list'), $public);
-Route::post('/me/tickets', $c('TicketsController', 'create'), $public);
-Route::get('/me/tickets/(?P<id>\d+)', $c('TicketsController', 'show'), $public);
-Route::get('/me/shoutbox', $c('ShoutboxController', 'feed'), $public);
-Route::post('/me/shoutbox', $c('ShoutboxController', 'post'), $public);
-Route::get('/surveys', $c('SurveysController', 'list'), $public);
-Route::post('/surveys/open', $c('SurveysController', 'open'), $public);
-Route::get('/offers', $c('OffersController', 'list'), $public);
-Route::post('/offers/(?P<id>[A-Za-z0-9_-]+)/open', $c('OffersController', 'open'), $public);
+Route::get('/config', $simpleofferwall_c('MeController', 'config'), $simpleofferwall_public);
+Route::post('/auth/register', $simpleofferwall_c('AuthController', 'register'), $simpleofferwall_public);
+Route::post('/auth/login', $simpleofferwall_c('AuthController', 'login'), $simpleofferwall_public);
+Route::post('/auth/logout', $simpleofferwall_c('AuthController', 'logout'), $simpleofferwall_public);
+Route::get('/me', $simpleofferwall_c('MeController', 'me'), $simpleofferwall_public);
+Route::get('/me/profile-questions', $simpleofferwall_c('MeController', 'profileQuestions'), $simpleofferwall_public);
+Route::post('/me/profile-answers', $simpleofferwall_c('MeController', 'profileAnswers'), $simpleofferwall_public);
+Route::get('/me/transactions', $simpleofferwall_c('MeController', 'transactions'), $simpleofferwall_public);
+Route::get('/me/networks', $simpleofferwall_c('MeController', 'networks'), $simpleofferwall_public);
+Route::get('/me/payouts', $simpleofferwall_c('PayoutsController', 'list'), $simpleofferwall_public);
+Route::post('/me/payouts', $simpleofferwall_c('PayoutsController', 'create'), $simpleofferwall_public);
+Route::get('/me/payout-methods', $simpleofferwall_c('PayoutsController', 'methods'), $simpleofferwall_public);
+Route::get('/me/tickets', $simpleofferwall_c('TicketsController', 'list'), $simpleofferwall_public);
+Route::post('/me/tickets', $simpleofferwall_c('TicketsController', 'create'), $simpleofferwall_public);
+Route::get('/me/tickets/(?P<id>\d+)', $simpleofferwall_c('TicketsController', 'show'), $simpleofferwall_public);
+Route::get('/me/shoutbox', $simpleofferwall_c('ShoutboxController', 'feed'), $simpleofferwall_public);
+Route::post('/me/shoutbox', $simpleofferwall_c('ShoutboxController', 'post'), $simpleofferwall_public);
+Route::get('/surveys', $simpleofferwall_c('SurveysController', 'list'), $simpleofferwall_public);
+Route::post('/surveys/open', $simpleofferwall_c('SurveysController', 'open'), $simpleofferwall_public);
+Route::get('/offers', $simpleofferwall_c('OffersController', 'list'), $simpleofferwall_public);
+Route::post('/offers/(?P<id>[A-Za-z0-9_-]+)/open', $simpleofferwall_c('OffersController', 'open'), $simpleofferwall_public);
 
 // ---- portal redesign: profile, rewards, leaderboard, live feed -------------------
-$pc = fn(string $m) => $c('PortalController', $m);
-Route::get('/live-feed', $pc('liveFeed'), $public);
-Route::get('/leaderboard', $pc('leaderboard'), $public);
-Route::get('/me/profile', $pc('profile'), $public);
-Route::put('/me/profile', $pc('updateProfile'), $public);
-Route::post('/me/delete-account', $pc('deleteAccount'), $public);
-Route::get('/me/earnings-chart', $pc('earningsChart'), $public);
-Route::get('/me/achievements', $pc('achievements'), $public);
-Route::get('/me/notifications', $pc('notifications'), $public);
-Route::get('/me/walls', $pc('walls'), $public);
-Route::get('/me/providers', $pc('providers'), $public);
-Route::get('/me/referrals', $pc('referrals'), $public);
-Route::put('/me/referral-code', $pc('changeReferralCode'), $public);
-Route::get('/me/daily-bonus', $pc('dailyBonus'), $public);
-Route::post('/me/daily-bonus/claim', $pc('claimDailyBonus'), $public);
-Route::get('/me/quests', $pc('quests'), $public);
-Route::post('/me/quests/(?P<key>[A-Za-z0-9_-]+)/claim', $pc('claimQuest'), $public);
-Route::post('/me/bonus-code', $pc('redeemCode'), $public);
+$simpleofferwall_pc = fn(string $m) => $simpleofferwall_c('PortalController', $m);
+Route::get('/live-feed', $simpleofferwall_pc('liveFeed'), $simpleofferwall_public);
+Route::get('/leaderboard', $simpleofferwall_pc('leaderboard'), $simpleofferwall_public);
+Route::get('/me/profile', $simpleofferwall_pc('profile'), $simpleofferwall_public);
+Route::put('/me/profile', $simpleofferwall_pc('updateProfile'), $simpleofferwall_public);
+Route::post('/me/delete-account', $simpleofferwall_pc('deleteAccount'), $simpleofferwall_public);
+Route::get('/me/earnings-chart', $simpleofferwall_pc('earningsChart'), $simpleofferwall_public);
+Route::get('/me/achievements', $simpleofferwall_pc('achievements'), $simpleofferwall_public);
+Route::get('/me/notifications', $simpleofferwall_pc('notifications'), $simpleofferwall_public);
+Route::get('/me/walls', $simpleofferwall_pc('walls'), $simpleofferwall_public);
+Route::get('/me/providers', $simpleofferwall_pc('providers'), $simpleofferwall_public);
+Route::get('/me/referrals', $simpleofferwall_pc('referrals'), $simpleofferwall_public);
+Route::put('/me/referral-code', $simpleofferwall_pc('changeReferralCode'), $simpleofferwall_public);
+Route::get('/me/daily-bonus', $simpleofferwall_pc('dailyBonus'), $simpleofferwall_public);
+Route::post('/me/daily-bonus/claim', $simpleofferwall_pc('claimDailyBonus'), $simpleofferwall_public);
+Route::get('/me/quests', $simpleofferwall_pc('quests'), $simpleofferwall_public);
+Route::post('/me/quests/(?P<key>[A-Za-z0-9_-]+)/claim', $simpleofferwall_pc('claimQuest'), $simpleofferwall_public);
+Route::post('/me/bonus-code', $simpleofferwall_pc('redeemCode'), $simpleofferwall_public);
 
 // ---- postbacks (§6.3) — one dispatcher keyed on the provider hash ------------
-Route::request(['GET', 'POST'], '/postback/(?P<hash>[A-Za-z0-9_-]{1,64})', $c('PostbackController', 'dispatch'), $public);
+Route::request(['GET', 'POST'], '/postback/(?P<hash>[A-Za-z0-9_-]{1,64})', $simpleofferwall_c('PostbackController', 'dispatch'), $simpleofferwall_public);
 
 // ---- admin (§6.2) -------------------------------------------------------------
-$a = fn(string $class, string $method) => $c('Admin\\' . $class, $method);
+$simpleofferwall_a = fn(string $class, string $method) => $simpleofferwall_c('Admin\\' . $class, $method);
 
-Route::post('/admin/auth/login', $a('AdminAuthController', 'login'), $public);
-Route::post('/admin/auth/logout', $a('AdminAuthController', 'logout'), $public);
-Route::get('/admin/auth/me', $a('AdminAuthController', 'me'), $admin);
-Route::get('/admin/seeded-credentials', $a('AdminAuthController', 'seededCredentials'), $wpAdmin);
-Route::post('/admin/seeded-credentials/dismiss', $a('AdminAuthController', 'dismissSeededCredentials'), $wpAdmin);
+Route::post('/admin/auth/login', $simpleofferwall_a('AdminAuthController', 'login'), $simpleofferwall_public);
+Route::post('/admin/auth/logout', $simpleofferwall_a('AdminAuthController', 'logout'), $simpleofferwall_public);
+Route::get('/admin/auth/me', $simpleofferwall_a('AdminAuthController', 'me'), $simpleofferwall_admin);
+Route::get('/admin/seeded-credentials', $simpleofferwall_a('AdminAuthController', 'seededCredentials'), $simpleofferwall_wp_admin);
+Route::post('/admin/seeded-credentials/dismiss', $simpleofferwall_a('AdminAuthController', 'dismissSeededCredentials'), $simpleofferwall_wp_admin);
 
-Route::get('/admin/settings', $a('SettingsController', 'show'), $admin);
-Route::put('/admin/settings', $a('SettingsController', 'update'), $admin);
-Route::get('/admin/themes', $a('SettingsController', 'themes'), $admin);
-Route::put('/admin/active-theme', $a('SettingsController', 'activateTheme'), $admin);
-Route::get('/admin/shoutbox/settings', $a('SettingsController', 'shoutboxSettings'), $admin);
-Route::put('/admin/shoutbox/settings', $a('SettingsController', 'updateShoutboxSettings'), $admin);
-Route::post('/admin/danger-zone', $a('SettingsController', 'dangerZone'), $admin);
-Route::get('/admin/audit-log', $a('SettingsController', 'audit'), $admin);
+Route::get('/admin/settings', $simpleofferwall_a('SettingsController', 'show'), $simpleofferwall_admin);
+Route::put('/admin/settings', $simpleofferwall_a('SettingsController', 'update'), $simpleofferwall_admin);
+Route::get('/admin/themes', $simpleofferwall_a('SettingsController', 'themes'), $simpleofferwall_admin);
+Route::put('/admin/active-theme', $simpleofferwall_a('SettingsController', 'activateTheme'), $simpleofferwall_admin);
+Route::get('/admin/shoutbox/settings', $simpleofferwall_a('SettingsController', 'shoutboxSettings'), $simpleofferwall_admin);
+Route::put('/admin/shoutbox/settings', $simpleofferwall_a('SettingsController', 'updateShoutboxSettings'), $simpleofferwall_admin);
+Route::post('/admin/danger-zone', $simpleofferwall_a('SettingsController', 'dangerZone'), $simpleofferwall_admin);
+Route::get('/admin/audit-log', $simpleofferwall_a('SettingsController', 'audit'), $simpleofferwall_admin);
 
-Route::get('/admin/users', $a('UsersController', 'index'), $admin);
-Route::post('/admin/users', $a('UsersController', 'create'), $admin);
-Route::get('/admin/users/(?P<id>\d+)', $a('UsersController', 'show'), $admin);
-Route::put('/admin/users/(?P<id>\d+)', $a('UsersController', 'update'), $admin);
-Route::post('/admin/users/(?P<id>\d+)/grant-reward', $a('UsersController', 'grantReward'), $admin);
-Route::post('/admin/users/(?P<id>\d+)/mute-shoutbox', $a('UsersController', 'mute'), $admin);
-Route::post('/admin/users/(?P<id>\d+)/sessions/(?P<session_id>\d+)/revoke', $a('UsersController', 'revokeSession'), $admin);
-Route::post('/admin/users/(?P<id>\d+)/devices/(?P<device_id>\d+)/ban', $a('UsersController', 'banDevice'), $admin);
-Route::get('/admin/users/(?P<id>\d+)/tab/(?P<tab>[a-z-]+)', $a('UsersController', 'tab'), $admin);
+Route::get('/admin/users', $simpleofferwall_a('UsersController', 'index'), $simpleofferwall_admin);
+Route::post('/admin/users', $simpleofferwall_a('UsersController', 'create'), $simpleofferwall_admin);
+Route::get('/admin/users/(?P<id>\d+)', $simpleofferwall_a('UsersController', 'show'), $simpleofferwall_admin);
+Route::put('/admin/users/(?P<id>\d+)', $simpleofferwall_a('UsersController', 'update'), $simpleofferwall_admin);
+Route::post('/admin/users/(?P<id>\d+)/grant-reward', $simpleofferwall_a('UsersController', 'grantReward'), $simpleofferwall_admin);
+Route::post('/admin/users/(?P<id>\d+)/mute-shoutbox', $simpleofferwall_a('UsersController', 'mute'), $simpleofferwall_admin);
+Route::post('/admin/users/(?P<id>\d+)/sessions/(?P<session_id>\d+)/revoke', $simpleofferwall_a('UsersController', 'revokeSession'), $simpleofferwall_admin);
+Route::post('/admin/users/(?P<id>\d+)/devices/(?P<device_id>\d+)/ban', $simpleofferwall_a('UsersController', 'banDevice'), $simpleofferwall_admin);
+Route::get('/admin/users/(?P<id>\d+)/tab/(?P<tab>[a-z-]+)', $simpleofferwall_a('UsersController', 'tab'), $simpleofferwall_admin);
 
-Route::get('/admin/stats/signups', $a('StatsController', 'signups'), $admin);
-Route::get('/admin/stats/card', $a('StatsController', 'card'), $admin);
-Route::get('/admin/stats/timeseries', $a('StatsController', 'timeseries'), $admin);
-Route::get('/admin/stats/overview', $a('StatsController', 'overview'), $admin);
+Route::get('/admin/stats/signups', $simpleofferwall_a('StatsController', 'signups'), $simpleofferwall_admin);
+Route::get('/admin/stats/card', $simpleofferwall_a('StatsController', 'card'), $simpleofferwall_admin);
+Route::get('/admin/stats/timeseries', $simpleofferwall_a('StatsController', 'timeseries'), $simpleofferwall_admin);
+Route::get('/admin/stats/overview', $simpleofferwall_a('StatsController', 'overview'), $simpleofferwall_admin);
 
-Route::get('/admin/campaigns', $a('CampaignsController', 'index'), $admin);
-Route::get('/admin/campaigns/(?P<network>[a-z0-9_]+)/(?P<campaign_id>\d+)/stats', $a('CampaignsController', 'stats'), $admin);
+Route::get('/admin/campaigns', $simpleofferwall_a('CampaignsController', 'index'), $simpleofferwall_admin);
+Route::get('/admin/campaigns/(?P<network>[a-z0-9_]+)/(?P<campaign_id>\d+)/stats', $simpleofferwall_a('CampaignsController', 'stats'), $simpleofferwall_admin);
 
-Route::get('/admin/tickets', $a('TicketsController', 'index'), $admin);
-Route::get('/admin/tickets/(?P<id>\d+)', $a('TicketsController', 'show'), $admin);
-Route::post('/admin/tickets/(?P<id>\d+)/review', $a('TicketsController', 'review'), $admin);
-Route::post('/admin/tickets/(?P<id>\d+)/grant-reward', $a('TicketsController', 'grant'), $admin);
-Route::post('/admin/tickets/(?P<id>\d+)/reject', $a('TicketsController', 'reject'), $admin);
-Route::post('/admin/tickets/(?P<id>\d+)/close', $a('TicketsController', 'close'), $admin);
+Route::get('/admin/tickets', $simpleofferwall_a('TicketsController', 'index'), $simpleofferwall_admin);
+Route::get('/admin/tickets/(?P<id>\d+)', $simpleofferwall_a('TicketsController', 'show'), $simpleofferwall_admin);
+Route::post('/admin/tickets/(?P<id>\d+)/review', $simpleofferwall_a('TicketsController', 'review'), $simpleofferwall_admin);
+Route::post('/admin/tickets/(?P<id>\d+)/grant-reward', $simpleofferwall_a('TicketsController', 'grant'), $simpleofferwall_admin);
+Route::post('/admin/tickets/(?P<id>\d+)/reject', $simpleofferwall_a('TicketsController', 'reject'), $simpleofferwall_admin);
+Route::post('/admin/tickets/(?P<id>\d+)/close', $simpleofferwall_a('TicketsController', 'close'), $simpleofferwall_admin);
 
-Route::get('/admin/shoutbox', $a('ShoutboxController', 'feed'), $admin);
-Route::post('/admin/shoutbox/(?P<id>\d+)/hide', $a('ShoutboxController', 'hide'), $admin);
-Route::post('/admin/shoutbox/(?P<id>\d+)/unhide', $a('ShoutboxController', 'unhide'), $admin);
+Route::get('/admin/shoutbox', $simpleofferwall_a('ShoutboxController', 'feed'), $simpleofferwall_admin);
+Route::post('/admin/shoutbox/(?P<id>\d+)/hide', $simpleofferwall_a('ShoutboxController', 'hide'), $simpleofferwall_admin);
+Route::post('/admin/shoutbox/(?P<id>\d+)/unhide', $simpleofferwall_a('ShoutboxController', 'unhide'), $simpleofferwall_admin);
 
-Route::get('/admin/transactions', $a('TransactionsController', 'index'), $admin);
-Route::post('/admin/transactions/(?P<id>\d+)/reverse', $a('TransactionsController', 'reverse'), $admin);
-Route::post('/admin/transactions/(?P<id>\d+)/approve', $a('TransactionsController', 'approve'), $admin);
+Route::get('/admin/transactions', $simpleofferwall_a('TransactionsController', 'index'), $simpleofferwall_admin);
+Route::post('/admin/transactions/(?P<id>\d+)/reverse', $simpleofferwall_a('TransactionsController', 'reverse'), $simpleofferwall_admin);
+Route::post('/admin/transactions/(?P<id>\d+)/approve', $simpleofferwall_a('TransactionsController', 'approve'), $simpleofferwall_admin);
 
-Route::get('/admin/payouts', $a('PayoutsController', 'index'), $admin);
-Route::post('/admin/payouts/(?P<id>\d+)/approve', $a('PayoutsController', 'approve'), $admin);
-Route::post('/admin/payouts/(?P<id>\d+)/reject', $a('PayoutsController', 'reject'), $admin);
-Route::post('/admin/payouts/(?P<id>\d+)/mark-paid', $a('PayoutsController', 'markPaid'), $admin);
-Route::post('/admin/payouts/paypal-export', $a('PayoutsController', 'paypalExport'), $admin);
-Route::get('/admin/gift-cards', $a('PayoutsController', 'giftCards'), $admin);
-Route::post('/admin/gift-cards/import', $a('PayoutsController', 'importGiftCards'), $admin);
+Route::get('/admin/payouts', $simpleofferwall_a('PayoutsController', 'index'), $simpleofferwall_admin);
+Route::post('/admin/payouts/(?P<id>\d+)/approve', $simpleofferwall_a('PayoutsController', 'approve'), $simpleofferwall_admin);
+Route::post('/admin/payouts/(?P<id>\d+)/reject', $simpleofferwall_a('PayoutsController', 'reject'), $simpleofferwall_admin);
+Route::post('/admin/payouts/(?P<id>\d+)/mark-paid', $simpleofferwall_a('PayoutsController', 'markPaid'), $simpleofferwall_admin);
+Route::post('/admin/payouts/paypal-export', $simpleofferwall_a('PayoutsController', 'paypalExport'), $simpleofferwall_admin);
+Route::get('/admin/gift-cards', $simpleofferwall_a('PayoutsController', 'giftCards'), $simpleofferwall_admin);
+Route::post('/admin/gift-cards/import', $simpleofferwall_a('PayoutsController', 'importGiftCards'), $simpleofferwall_admin);
 
-Route::get('/admin/bonus-codes', $a('BonusCodesController', 'index'), $admin);
-Route::post('/admin/bonus-codes', $a('BonusCodesController', 'create'), $admin);
-Route::put('/admin/bonus-codes/(?P<id>\d+)', $a('BonusCodesController', 'update'), $admin);
-Route::delete('/admin/bonus-codes/(?P<id>\d+)', $a('BonusCodesController', 'delete'), $admin);
-Route::get('/admin/leaderboard-payouts', $a('BonusCodesController', 'leaderboardPayouts'), $admin);
+Route::get('/admin/bonus-codes', $simpleofferwall_a('BonusCodesController', 'index'), $simpleofferwall_admin);
+Route::post('/admin/bonus-codes', $simpleofferwall_a('BonusCodesController', 'create'), $simpleofferwall_admin);
+Route::put('/admin/bonus-codes/(?P<id>\d+)', $simpleofferwall_a('BonusCodesController', 'update'), $simpleofferwall_admin);
+Route::delete('/admin/bonus-codes/(?P<id>\d+)', $simpleofferwall_a('BonusCodesController', 'delete'), $simpleofferwall_admin);
+Route::get('/admin/leaderboard-payouts', $simpleofferwall_a('BonusCodesController', 'leaderboardPayouts'), $simpleofferwall_admin);
 
-Route::get('/admin/fraud/rules', $a('FraudController', 'rules'), $admin);
-Route::post('/admin/fraud/rules', $a('FraudController', 'createRule'), $admin);
-Route::post('/admin/fraud/rules/test', $a('FraudController', 'testRule'), $admin);
-Route::put('/admin/fraud/rules/(?P<id>\d+)', $a('FraudController', 'updateRule'), $admin);
-Route::delete('/admin/fraud/rules/(?P<id>\d+)', $a('FraudController', 'deleteRule'), $admin);
-Route::get('/admin/fraud/events', $a('FraudController', 'events'), $admin);
-Route::get('/admin/fraud/whitelist-ips', $a('FraudController', 'whitelistIps'), $admin);
-Route::post('/admin/fraud/refresh-whitelist', $a('FraudController', 'refreshWhitelist'), $admin);
+Route::get('/admin/fraud/rules', $simpleofferwall_a('FraudController', 'rules'), $simpleofferwall_admin);
+Route::post('/admin/fraud/rules', $simpleofferwall_a('FraudController', 'createRule'), $simpleofferwall_admin);
+Route::post('/admin/fraud/rules/test', $simpleofferwall_a('FraudController', 'testRule'), $simpleofferwall_admin);
+Route::put('/admin/fraud/rules/(?P<id>\d+)', $simpleofferwall_a('FraudController', 'updateRule'), $simpleofferwall_admin);
+Route::delete('/admin/fraud/rules/(?P<id>\d+)', $simpleofferwall_a('FraudController', 'deleteRule'), $simpleofferwall_admin);
+Route::get('/admin/fraud/events', $simpleofferwall_a('FraudController', 'events'), $simpleofferwall_admin);
+Route::get('/admin/fraud/whitelist-ips', $simpleofferwall_a('FraudController', 'whitelistIps'), $simpleofferwall_admin);
+Route::post('/admin/fraud/refresh-whitelist', $simpleofferwall_a('FraudController', 'refreshWhitelist'), $simpleofferwall_admin);
 
-Route::get('/admin/media', $a('MediaController', 'index'), $admin);
-Route::post('/admin/media', $a('MediaController', 'upload'), $admin);
+Route::get('/admin/media', $simpleofferwall_a('MediaController', 'index'), $simpleofferwall_admin);
+Route::post('/admin/media', $simpleofferwall_a('MediaController', 'upload'), $simpleofferwall_admin);
 
-Route::get('/admin/offers', $a('OffersController', 'index'), $admin);
-Route::get('/admin/offers/(?P<id>\d+)', $a('OffersController', 'show'), $admin);
+Route::get('/admin/offers', $simpleofferwall_a('OffersController', 'index'), $simpleofferwall_admin);
+Route::get('/admin/offers/(?P<id>\d+)', $simpleofferwall_a('OffersController', 'show'), $simpleofferwall_admin);
 
-Route::get('/admin/networks', $a('NetworksController', 'index'), $admin);
-Route::post('/admin/networks', $a('NetworksController', 'create'), $admin);
-Route::get('/admin/network-adapters', $a('NetworksController', 'adapters'), $admin);
-Route::delete('/admin/networks/(?P<code>[a-z0-9_]+)', $a('NetworksController', 'delete'), $admin);
-Route::post('/admin/networks/(?P<code>[a-z0-9_]+)/archive', $a('NetworksController', 'archive'), $admin);
-Route::post('/admin/networks/(?P<code>[a-z0-9_]+)/unarchive', $a('NetworksController', 'unarchive'), $admin);
-Route::get('/admin/networks/(?P<code>[a-z0-9_]+)', $a('NetworksController', 'show'), $admin);
-Route::put('/admin/networks/(?P<code>[a-z0-9_]+)', $a('NetworksController', 'update'), $admin);
-Route::post('/admin/networks/(?P<code>[a-z0-9_]+)/test-postback', $a('NetworksController', 'testPostback'), $admin);
-Route::post('/admin/networks/(?P<code>[a-z0-9_]+)/regenerate-hash', $a('NetworksController', 'regenerateHash'), $admin);
-Route::post('/admin/networks/(?P<code>[a-z0-9_]+)/reveal', $a('NetworksController', 'reveal'), $admin);
-Route::post('/admin/networks/(?P<code>[a-z0-9_]+)/clear-error', $a('NetworksController', 'clearError'), $admin);
-Route::get('/admin/networks/(?P<code>[a-z0-9_]+)/whitelist-ips', $a('NetworksController', 'whitelistIps'), $admin);
-Route::post('/admin/networks/(?P<code>[a-z0-9_]+)/refresh-whitelist', $a('NetworksController', 'refreshWhitelist'), $admin);
-Route::post('/admin/networks/(?P<code>[a-z0-9_]+)/refresh-catalog', $a('NetworksController', 'refreshCatalog'), $admin);
-Route::post('/admin/networks/(?P<code>[a-z0-9_]+)/refresh-profilers', $a('NetworksController', 'refreshProfilers'), $admin);
+Route::get('/admin/networks', $simpleofferwall_a('NetworksController', 'index'), $simpleofferwall_admin);
+Route::post('/admin/networks', $simpleofferwall_a('NetworksController', 'create'), $simpleofferwall_admin);
+Route::get('/admin/network-adapters', $simpleofferwall_a('NetworksController', 'adapters'), $simpleofferwall_admin);
+Route::delete('/admin/networks/(?P<code>[a-z0-9_]+)', $simpleofferwall_a('NetworksController', 'delete'), $simpleofferwall_admin);
+Route::post('/admin/networks/(?P<code>[a-z0-9_]+)/archive', $simpleofferwall_a('NetworksController', 'archive'), $simpleofferwall_admin);
+Route::post('/admin/networks/(?P<code>[a-z0-9_]+)/unarchive', $simpleofferwall_a('NetworksController', 'unarchive'), $simpleofferwall_admin);
+Route::get('/admin/networks/(?P<code>[a-z0-9_]+)', $simpleofferwall_a('NetworksController', 'show'), $simpleofferwall_admin);
+Route::put('/admin/networks/(?P<code>[a-z0-9_]+)', $simpleofferwall_a('NetworksController', 'update'), $simpleofferwall_admin);
+Route::post('/admin/networks/(?P<code>[a-z0-9_]+)/test-postback', $simpleofferwall_a('NetworksController', 'testPostback'), $simpleofferwall_admin);
+Route::post('/admin/networks/(?P<code>[a-z0-9_]+)/regenerate-hash', $simpleofferwall_a('NetworksController', 'regenerateHash'), $simpleofferwall_admin);
+Route::post('/admin/networks/(?P<code>[a-z0-9_]+)/reveal', $simpleofferwall_a('NetworksController', 'reveal'), $simpleofferwall_admin);
+Route::post('/admin/networks/(?P<code>[a-z0-9_]+)/clear-error', $simpleofferwall_a('NetworksController', 'clearError'), $simpleofferwall_admin);
+Route::get('/admin/networks/(?P<code>[a-z0-9_]+)/whitelist-ips', $simpleofferwall_a('NetworksController', 'whitelistIps'), $simpleofferwall_admin);
+Route::post('/admin/networks/(?P<code>[a-z0-9_]+)/refresh-whitelist', $simpleofferwall_a('NetworksController', 'refreshWhitelist'), $simpleofferwall_admin);
+Route::post('/admin/networks/(?P<code>[a-z0-9_]+)/refresh-catalog', $simpleofferwall_a('NetworksController', 'refreshCatalog'), $simpleofferwall_admin);
+Route::post('/admin/networks/(?P<code>[a-z0-9_]+)/refresh-profilers', $simpleofferwall_a('NetworksController', 'refreshProfilers'), $simpleofferwall_admin);
 
 // §17.4 dev dry-run: payload against a provider's map without writing anything
 Route::post('/admin/postback/dry-run', function ($request) {
   $code = sanitize_key((string) $request->get_param('network'));
   $request->set_param('code', $code ?: 'ayetstudios');
   return (new \SimpleOfferwall\API\Admin\NetworksController($request, 'simpleofferwall/v1'))->testPostback();
-}, $admin);
+}, $simpleofferwall_admin);

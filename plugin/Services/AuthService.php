@@ -15,6 +15,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; signup velocity counts must be live, never cached
+
 /**
  * Registration, login, sessions (§7). Completely independent of wp_users.
  */
@@ -40,7 +42,7 @@ class AuthService
     $key = 'sow_rl_' . $action . '_' . md5($ip);
     $count = (int) get_transient($key);
     if ($count >= $max) {
-      throw new ApiException('sow_rate_limited', __('Too many attempts. Please wait a minute and try again.', 'simple-offerwall'), 429);
+      throw new ApiException('sow_rate_limited', esc_html__('Too many attempts. Please wait a minute and try again.', 'simple-offerwall-earn-rewards'), 429);
     }
     set_transient($key, $count + 1, 60);
   }
@@ -48,10 +50,10 @@ class AuthService
   public static function validateCredentials(string $email, string $password): void
   {
     if (!is_email($email)) {
-      throw new ApiException('sow_invalid_email', __('Please enter a valid email address.', 'simple-offerwall'), 422);
+      throw new ApiException('sow_invalid_email', esc_html__('Please enter a valid email address.', 'simple-offerwall-earn-rewards'), 422);
     }
     if (strlen($password) < 8) {
-      throw new ApiException('sow_weak_password', __('Password must be at least 8 characters.', 'simple-offerwall'), 422);
+      throw new ApiException('sow_weak_password', esc_html__('Password must be at least 8 characters.', 'simple-offerwall-earn-rewards'), 422);
     }
   }
 
@@ -67,15 +69,15 @@ class AuthService
     $password = (string) ($input['password'] ?? '');
     self::validateCredentials($email, $password);
     if (Users::findByEmail($email)) {
-      throw new ApiException('sow_email_taken', __('An account with this email already exists.', 'simple-offerwall'), 409);
+      throw new ApiException('sow_email_taken', esc_html__('An account with this email already exists.', 'simple-offerwall-earn-rewards'), 409);
     }
 
     // velocity: signups per IP per hour
     global $wpdb;
-    $recent = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . Users::t() . ' WHERE signup_ip = %s AND created_at >= %s', $ip, sow_now('-1 hour')));
+    $recent = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE signup_ip = %s AND created_at >= %s', Users::t(), $ip, simpleofferwall_now('-1 hour')));
     if (FraudService::velocityExceeded('signups_per_ip_hour', $recent, (int) Settings::get('velocity.signups_per_ip_hour', 3), null, ['ip' => $ip])) {
       FraudService::logEvent('signup_blocked', null, ['reason' => 'velocity', 'email' => $email]);
-      throw new ApiException('sow_signup_blocked', __('Too many signups from your network. Please try again later.', 'simple-offerwall'), 403);
+      throw new ApiException('sow_signup_blocked', esc_html__('Too many signups from your network. Please try again later.', 'simple-offerwall-earn-rewards'), 403);
     }
 
     $fp = is_array($input['fingerprint'] ?? null) ? $input['fingerprint'] : [];
@@ -113,7 +115,8 @@ class AuthService
     if ($decision->isBlocked()) {
       FraudService::logEvent('signup_blocked', null, ['email' => $email, 'reason' => $decision->reason, 'rule_id' => $decision->ruleId]);
       $data = $rep['is_vpn'] && Recaptcha::enabled() ? ['recaptcha_required' => true] : [];
-      throw new ApiException('sow_signup_blocked', __('Signup is not possible from this device or network.', 'simple-offerwall'), 403, $data);
+      // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- $data is a structured array of booleans for the JSON error payload, not output
+      throw new ApiException('sow_signup_blocked', esc_html__('Signup is not possible from this device or network.', 'simple-offerwall-earn-rewards'), 403, $data);
     }
 
     $user = self::createUser($email, $password, $ip, $rep['country'], false);
@@ -165,14 +168,14 @@ class AuthService
     $password = (string) ($input['password'] ?? '');
     $user = $email ? Users::findByEmail($email) : null;
     if (!$user || !password_verify($password, $user->password_hash)) {
-      throw new ApiException('sow_invalid_credentials', __('Invalid email or password.', 'simple-offerwall'), 401);
+      throw new ApiException('sow_invalid_credentials', esc_html__('Invalid email or password.', 'simple-offerwall-earn-rewards'), 401);
     }
     if (($user->role ?? 'user') === 'admin') {
-      throw new ApiException('sow_admin_account', __('Admin accounts log in at the admin panel.', 'simple-offerwall'), 403);
+      throw new ApiException('sow_admin_account', esc_html__('Admin accounts log in at the admin panel.', 'simple-offerwall-earn-rewards'), 403);
     }
     if ($user->status !== 'active') {
       FraudService::logEvent('login_blocked', (int) $user->id, ['reason' => 'status_' . $user->status]);
-      throw new ApiException('sow_account_inactive', $user->status === 'banned' ? __('This account has been banned.', 'simple-offerwall') : __('This account is not active.', 'simple-offerwall'), 403);
+      throw new ApiException('sow_account_inactive', $user->status === 'banned' ? esc_html__('This account has been banned.', 'simple-offerwall-earn-rewards') : esc_html__('This account is not active.', 'simple-offerwall-earn-rewards'), 403);
     }
     [$algo, $algoName, $opts] = self::passwordAlgo();
     if (password_needs_rehash($user->password_hash, $algo, $opts)) {
@@ -196,13 +199,13 @@ class AuthService
     ]);
     if ($decision->isBlocked()) {
       FraudService::logEvent('login_blocked', (int) $user->id, ['reason' => $decision->reason, 'rule_id' => $decision->ruleId]);
-      throw new ApiException('sow_login_blocked', __('Login is not possible from this device or network.', 'simple-offerwall'), 403);
+      throw new ApiException('sow_login_blocked', esc_html__('Login is not possible from this device or network.', 'simple-offerwall-earn-rewards'), 403);
     }
 
     [$device, $newDevice, $newIp] = DeviceService::record((int) $user->id, $fpHash, $ip, $ua, $hints, $language, $rep['country'], $rep['is_vpn']);
     if ((int) $device->is_banned === 1) {
       FraudService::logEvent('login_blocked', (int) $user->id, ['reason' => 'banned_device', 'device_id' => (int) $device->id]);
-      throw new ApiException('sow_device_banned', __('This device has been blocked.', 'simple-offerwall'), 403);
+      throw new ApiException('sow_device_banned', esc_html__('This device has been blocked.', 'simple-offerwall-earn-rewards'), 403);
     }
     if ($newDevice) {
       FraudService::velocityExceeded('login_devices_per_day', DeviceService::devicesLast24h((int) $user->id), (int) Settings::get('velocity.login_devices_per_day', 5) + 1, (int) $user->id);
@@ -238,7 +241,7 @@ class AuthService
   {
     $hdr = (string) $req->get_header('authorization');
     if ($hdr === '' && isset($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])) {
-      $hdr = (string) $_SERVER['REDIRECT_HTTP_AUTHORIZATION'];
+      $hdr = sanitize_text_field(wp_unslash($_SERVER['REDIRECT_HTTP_AUTHORIZATION']));
     }
     return preg_match('#^Bearer\s+([a-f0-9]{64})$#i', $hdr, $m) ? strtolower($m[1]) : null;
   }
@@ -251,10 +254,10 @@ class AuthService
     $email = sanitize_email((string) ($input['email'] ?? ''));
     $user = $email ? Users::findByEmail($email) : null;
     if (!$user || !password_verify((string) ($input['password'] ?? ''), $user->password_hash)) {
-      throw new ApiException('sow_invalid_credentials', __('Invalid email or password.', 'simple-offerwall'), 401);
+      throw new ApiException('sow_invalid_credentials', esc_html__('Invalid email or password.', 'simple-offerwall-earn-rewards'), 401);
     }
     if (($user->role ?? 'user') !== 'admin' || $user->status !== 'active') {
-      throw new ApiException('sow_not_admin', __('This account cannot access the admin panel.', 'simple-offerwall'), 403);
+      throw new ApiException('sow_not_admin', esc_html__('This account cannot access the admin panel.', 'simple-offerwall-earn-rewards'), 403);
     }
     $token = self::createSession((int) $user->id, null, $ip, ClientContext::userAgent());
     Users::updateRow((int) $user->id, ['last_login_at' => current_time('mysql')]);
@@ -282,22 +285,22 @@ class AuthService
   {
     $hdr = (string) $req->get_header('authorization');
     if ($hdr === '' && isset($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])) {
-      $hdr = (string) $_SERVER['REDIRECT_HTTP_AUTHORIZATION'];
+      $hdr = sanitize_text_field(wp_unslash($_SERVER['REDIRECT_HTTP_AUTHORIZATION']));
     }
     if ($hdr === '') {
       $hdr = (string) $req->get_header('x_sow_token');
       $hdr = $hdr !== '' ? 'Bearer ' . $hdr : '';
     }
     if (!preg_match('#^Bearer\s+([a-f0-9]{64})$#i', $hdr, $m)) {
-      throw new ApiException('sow_unauthorized', __('Please log in.', 'simple-offerwall'), 401);
+      throw new ApiException('sow_unauthorized', esc_html__('Please log in.', 'simple-offerwall-earn-rewards'), 401);
     }
     $sess = UserSessions::findActiveByTokenHash(hash('sha256', strtolower($m[1])));
     if (!$sess) {
-      throw new ApiException('sow_unauthorized', __('Session expired. Please log in again.', 'simple-offerwall'), 401);
+      throw new ApiException('sow_unauthorized', esc_html__('Session expired. Please log in again.', 'simple-offerwall-earn-rewards'), 401);
     }
     $user = Users::findById((int) $sess->user_id);
     if (!$user || $user->status !== 'active' || ($user->role ?? 'user') === 'admin') {
-      throw new ApiException('sow_forbidden', __('Account not active.', 'simple-offerwall'), 403);
+      throw new ApiException('sow_forbidden', esc_html__('Account not active.', 'simple-offerwall-earn-rewards'), 403);
     }
     UserSessions::touch((int) $sess->id, (int) Settings::get('session_days', 30));
     if (empty($user->last_seen_at) || strtotime($user->last_seen_at) < current_time('timestamp') - 300) {
@@ -321,7 +324,7 @@ class AuthService
     }
     self::validateCredentials($email, $password);
     if (Users::findByEmail($email)) {
-      throw new ApiException('sow_email_taken', 'An account with this email already exists.', 409);
+      throw new ApiException('sow_email_taken', esc_html__('An account with this email already exists.', 'simple-offerwall-earn-rewards'), 409);
     }
     $country = !empty($input['country_code']) ? strtoupper(substr(sanitize_text_field($input['country_code']), 0, 2)) : null;
     $method = in_array($input['payout_method'] ?? '', ['paypal', 'giftcard', 'crypto'], true) ? $input['payout_method'] : 'paypal';
@@ -334,7 +337,13 @@ class AuthService
     Users::updateRow((int) $user->id, ['signup_device_id' => (int) $device->id]);
     AuditService::log('created_by_admin', 'user', (int) $user->id, ['email' => $email]);
     if (!empty($input['email_credentials'])) {
-      \SimpleOfferwall\Support\Mailer::queue($email, sprintf(__('Your %s account', 'simple-offerwall'), get_bloginfo('name')), sprintf(__("An account was created for you.\n\nEmail: %s\nPassword: %s\n\nLog in at %s", 'simple-offerwall'), $email, $password, home_url(Settings::userBase())));
+      \SimpleOfferwall\Support\Mailer::queue(
+        $email,
+        /* translators: %s: site name */
+        sprintf(__('Your %s account', 'simple-offerwall-earn-rewards'), get_bloginfo('name')),
+        /* translators: 1: account email address, 2: generated password, 3: login URL */
+        sprintf(__("An account was created for you.\n\nEmail: %1\$s\nPassword: %2\$s\n\nLog in at %3\$s", 'simple-offerwall-earn-rewards'), $email, $password, home_url(Settings::userBase()))
+      );
     }
     return Users::findById((int) $user->id);
   }

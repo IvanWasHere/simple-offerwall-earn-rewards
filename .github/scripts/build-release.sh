@@ -51,13 +51,16 @@ log "Installing production PHP dependencies"
 log "Assembling package (excluding .distignore)"
 rsync -a --exclude-from="$ROOT/.distignore" "$SRC/" "$PKG/"
 
+# WordPress.org / Plugin Check reject hidden files anywhere (vendor packages can ship .gitignore, .editorconfig, …)
+find "$PKG" -mindepth 1 -name '.*' -prune -exec rm -rf {} +
+
 log "Verifying package"
-for must in simple-offerwall.php uninstall.php readme.txt LICENSE vendor/autoload.php \
+for must in simple-offerwall.php uninstall.php readme.txt LICENSE languages vendor/autoload.php \
             assets/dist/user/main.js assets/dist/user/main.css assets/dist/admin/main.js assets/dist/admin/main.css \
             assets/themes/default/index.php resources/views/admin/app.php; do
   [ -e "$PKG/$must" ] || fail "Missing from package: $must"
 done
-for never in website docs tests resources/react .github node_modules bones composer.json; do
+for never in website docs tests scripts theme-docs.md simple-offerwall-plan.md deploy.php phpunit.xml.dist .gitignore .distignore resources/react .github node_modules bones; do
   [ ! -e "$PKG/$never" ] || fail "Must not be in package: $never"
 done
 if find "$PKG" -name node_modules -o -name '*.jpg' -path '*screenshots*' | grep -q .; then fail "Package contains node_modules or screenshots"; fi

@@ -10,19 +10,21 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; admin CRUD must always read fresh rows
+
 /** Admin CRUD for bonus codes + leaderboard payout history. */
 class BonusCodesController extends BaseController
 {
   private function t(): string
   {
-    return sow_table('bonus_codes');
+    return simpleofferwall_table('bonus_codes');
   }
 
   public function index()
   {
     return $this->run(function () {
       global $wpdb;
-      return ['items' => $wpdb->get_results('SELECT * FROM ' . $this->t() . ' ORDER BY id DESC LIMIT 500') ?: []];
+      return ['items' => $wpdb->get_results($wpdb->prepare('SELECT * FROM %i ORDER BY id DESC LIMIT 500', $this->t())) ?: []];
     });
   }
 
@@ -66,12 +68,12 @@ class BonusCodesController extends BaseController
     return $this->run(function () {
       global $wpdb;
       $d = $this->validated($this->body(), true) + ['is_active' => 1, 'created_at' => current_time('mysql')];
-      if ($wpdb->get_var($wpdb->prepare('SELECT 1 FROM ' . $this->t() . ' WHERE code = %s', $d['code']))) {
+      if ($wpdb->get_var($wpdb->prepare('SELECT 1 FROM %i WHERE code = %s', $this->t(), $d['code']))) {
         throw new ApiException('sow_code_exists', 'That code already exists.', 409);
       }
       $wpdb->insert($this->t(), $d);
       AuditService::log('bonus_code_created', 'bonus_code', (int) $wpdb->insert_id, $d);
-      return $this->response($wpdb->get_row($wpdb->prepare('SELECT * FROM ' . $this->t() . ' WHERE id = %d', $wpdb->insert_id)), 201);
+      return $this->response($wpdb->get_row($wpdb->prepare('SELECT * FROM %i WHERE id = %d', $this->t(), $wpdb->insert_id)), 201);
     });
   }
 
@@ -80,7 +82,7 @@ class BonusCodesController extends BaseController
     return $this->run(function () {
       global $wpdb;
       $id = $this->int('id');
-      if (!$wpdb->get_var($wpdb->prepare('SELECT 1 FROM ' . $this->t() . ' WHERE id = %d', $id))) {
+      if (!$wpdb->get_var($wpdb->prepare('SELECT 1 FROM %i WHERE id = %d', $this->t(), $id))) {
         throw new ApiException('sow_not_found', 'Code not found', 404);
       }
       $d = $this->validated($this->body(), false);
@@ -89,7 +91,7 @@ class BonusCodesController extends BaseController
         $wpdb->update($this->t(), $d, ['id' => $id]);
       }
       AuditService::log('bonus_code_updated', 'bonus_code', $id, $d);
-      return $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . $this->t() . ' WHERE id = %d', $id));
+      return $wpdb->get_row($wpdb->prepare('SELECT * FROM %i WHERE id = %d', $this->t(), $id));
     });
   }
 
@@ -108,7 +110,7 @@ class BonusCodesController extends BaseController
   {
     return $this->run(function () {
       global $wpdb;
-      return ['items' => $wpdb->get_results('SELECT p.*, u.email FROM ' . sow_table('leaderboard_payouts') . ' p LEFT JOIN ' . sow_table('users') . ' u ON u.id = p.user_id ORDER BY p.id DESC LIMIT 300') ?: []];
+      return ['items' => $wpdb->get_results($wpdb->prepare('SELECT p.*, u.email FROM %i p LEFT JOIN %i u ON u.id = p.user_id ORDER BY p.id DESC LIMIT 300', simpleofferwall_table('leaderboard_payouts'), simpleofferwall_table('users'))) ?: []];
     });
   }
 }

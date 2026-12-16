@@ -10,6 +10,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; admin dashboard shows live figures
+
 class StatsController extends BaseController
 {
   private function period(): string
@@ -51,8 +53,10 @@ class StatsController extends BaseController
       $pTo = gmdate('Y-m-d', strtotime($from) - DAY_IN_SECONDS);
       $pFrom = gmdate('Y-m-d', strtotime($pTo) - ($days - 1) * DAY_IN_SECONDS);
       $cols = StatsService::DAILY_COLUMNS;
-      $t = sow_table('daily_stats');
-      $rows = $wpdb->get_results($wpdb->prepare('SELECT day, ' . implode(', ', $cols) . " FROM {$t} WHERE day BETWEEN %s AND %s", $from, $to), OBJECT_K) ?: [];
+      $t = simpleofferwall_table('daily_stats');
+      $colList = implode(', ', $cols);
+      // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $colList only holds the StatsService::DAILY_COLUMNS constant
+      $rows = $wpdb->get_results($wpdb->prepare("SELECT day, {$colList} FROM %i WHERE day BETWEEN %s AND %s", $t, $from, $to), OBJECT_K) ?: [];
       $out = [];
       $totals = array_fill_keys($cols, 0.0);
       for ($ts = strtotime($from); $ts <= strtotime($to); $ts += DAY_IN_SECONDS) {
@@ -67,7 +71,8 @@ class StatsController extends BaseController
         $out[] = $row;
       }
       $sums = implode(', ', array_map(fn($c) => "COALESCE(SUM({$c}),0) AS {$c}", $cols));
-      $prev = (array) $wpdb->get_row($wpdb->prepare("SELECT {$sums} FROM {$t} WHERE day BETWEEN %s AND %s", $pFrom, $pTo));
+      // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $sums is built only from the StatsService::DAILY_COLUMNS constant
+      $prev = (array) $wpdb->get_row($wpdb->prepare("SELECT {$sums} FROM %i WHERE day BETWEEN %s AND %s", $t, $pFrom, $pTo));
       $fmt = function (array $a) use ($cols) {
         $r = [];
         foreach ($cols as $c) {
@@ -84,14 +89,14 @@ class StatsController extends BaseController
   {
     return $this->run(function () {
       global $wpdb;
-      $u = sow_table('users');
+      $u = simpleofferwall_table('users');
       $today = current_time('Y-m-d');
-      $users = $wpdb->get_row("SELECT COUNT(*) total, SUM(status='active') active, SUM(status='banned') banned FROM {$u} WHERE role = 'user'");
-      $pending = $wpdb->get_row("SELECT COUNT(*) n, COALESCE(SUM(amount_usd),0) total FROM " . sow_table('payouts') . " WHERE status IN ('requested','approved','processing')");
-      $held = (int) $wpdb->get_var("SELECT COUNT(*) FROM " . sow_table('transactions') . " WHERE status = 'held'");
-      $openTickets = (int) $wpdb->get_var("SELECT COUNT(*) FROM " . sow_table('support_tickets') . " WHERE status IN ('open','in_review')");
-      $criticalToday = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . FraudEvents::t() . " WHERE severity IN ('warning','critical') AND created_at >= %s", $today . ' 00:00:00'));
-      $reconciled = $wpdb->get_row($wpdb->prepare("SELECT detail, created_at FROM " . sow_table('audit_log') . " WHERE action = 'stats_reconciled' AND created_at >= %s ORDER BY id DESC LIMIT 1", sow_now('-2 days')));
+      $users = $wpdb->get_row($wpdb->prepare("SELECT COUNT(*) total, SUM(status='active') active, SUM(status='banned') banned FROM %i WHERE role = 'user'", $u));
+      $pending = $wpdb->get_row($wpdb->prepare("SELECT COUNT(*) n, COALESCE(SUM(amount_usd),0) total FROM %i WHERE status IN ('requested','approved','processing')", simpleofferwall_table('payouts')));
+      $held = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE status = 'held'", simpleofferwall_table('transactions')));
+      $openTickets = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE status IN ('open','in_review')", simpleofferwall_table('support_tickets')));
+      $criticalToday = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE severity IN ('warning','critical') AND created_at >= %s", FraudEvents::t(), $today . ' 00:00:00'));
+      $reconciled = $wpdb->get_row($wpdb->prepare("SELECT detail, created_at FROM %i WHERE action = 'stats_reconciled' AND created_at >= %s ORDER BY id DESC LIMIT 1", simpleofferwall_table('audit_log'), simpleofferwall_now('-2 days')));
       return [
         'users' => ['total' => (int) $users->total, 'active' => (int) $users->active, 'banned' => (int) $users->banned],
         'conversions_today' => StatsService::periodCard('conversions', 'today'),

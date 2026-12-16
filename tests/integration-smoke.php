@@ -62,7 +62,7 @@ try {
   // --- user -----------------------------------------------------------------------
   $email = 'smoke-' . time() . '@example.com';
   $user = AuthService::createUser($email, 'secret123', '127.0.0.1', 'DE', false);
-  Users::updateRow((int) $user->id, ['created_at' => sow_now('-30 days')]);
+  Users::updateRow((int) $user->id, ['created_at' => simpleofferwall_now('-30 days')]);
   [$device] = DeviceService::record((int) $user->id, hash('sha256', 'smoke' . $user->id), '127.0.0.1', 'Mozilla/5.0 (Linux; Android 13; Pixel 7) Mobile', null, 'en', 'DE', false, true);
   $token = AuthService::createSession((int) $user->id, (int) $device->id, '127.0.0.1', 'smoke');
   $ext = $user->external_identifier;

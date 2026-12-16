@@ -70,7 +70,7 @@ class MediaController extends BaseController
       require_once ABSPATH . 'wp-admin/includes/image.php';
       $id = media_handle_upload('file', 0, [], ['test_form' => false, 'mimes' => self::MIMES]);
       if (is_wp_error($id)) {
-        throw new ApiException('sow_upload_failed', $id->get_error_message(), 422);
+        throw new ApiException('sow_upload_failed', esc_html($id->get_error_message()), 422);
       }
       AuditService::log('media_uploaded', 'attachment', (int) $id, ['name' => sanitize_file_name((string) $file['name'])]);
       return $this->response(self::toPublic(get_post($id)), 201);

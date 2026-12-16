@@ -9,6 +9,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; analytics and reconciliation need live, uncached figures
+
 /**
  * Campaign analytics (§14.7) + reconciliation (§5.15.6).
  */
@@ -65,17 +67,21 @@ class CampaignStatsService
       $args[] = '%' . $wpdb->esc_like($search) . '%';
       $args[] = (int) $search;
     }
-    $total = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM (SELECT 1 FROM {$t} WHERE {$where} GROUP BY network, network_campaign_id) x", ...$args));
+    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $where is built from fixed SQL with %s/%d placeholders only (one $args value each)
+    $total = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM (SELECT 1 FROM %i WHERE {$where} GROUP BY network, network_campaign_id) x", $t, ...$args));
     $order = $sort === 'margin' ? '(SUM(payout_usd) - SUM(reward_usd))' : "SUM({$sort})";
+    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $where is built from fixed SQL with %s/%d placeholders only; $order is built from the $sort whitelist above
     $rows = $wpdb->get_results($wpdb->prepare(
       "SELECT network, campaign_type, network_campaign_id, MAX(campaign_name) AS campaign_name,
               SUM(clicks) clicks, SUM(conversions) conversions, SUM(chargebacks) chargebacks,
               SUM(reward_usd) reward_usd, SUM(payout_usd) payout_usd
-         FROM {$t} WHERE {$where}
+         FROM %i WHERE {$where}
         GROUP BY network, campaign_type, network_campaign_id
         ORDER BY {$order} DESC LIMIT %d OFFSET %d",
+      $t,
       ...array_merge($args, [$perPage, (max(1, $page) - 1) * $perPage])
     )) ?: [];
+    // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter
     $items = [];
     foreach ($rows as $r) {
       $payout = (float) $r->payout_usd;
@@ -111,7 +117,8 @@ class CampaignStatsService
     global $wpdb;
     $from = self::rangeStart((string) $days);
     $rows = $wpdb->get_results($wpdb->prepare(
-      'SELECT day, clicks, conversions, chargebacks, reward_usd, payout_usd FROM ' . CampaignDailyStats::t() . ' WHERE network = %s AND network_campaign_id = %d AND day >= %s',
+      'SELECT day, clicks, conversions, chargebacks, reward_usd, payout_usd FROM %i WHERE network = %s AND network_campaign_id = %d AND day >= %s',
+      CampaignDailyStats::t(),
       $network,
       $campaignId,
       $from
@@ -148,7 +155,7 @@ class CampaignStatsService
       $sparks[$m] = array_map(fn($r) => $r[$m], $rows);
     }
     global $wpdb;
-    $name = $wpdb->get_var($wpdb->prepare('SELECT MAX(campaign_name) FROM ' . CampaignDailyStats::t() . ' WHERE network = %s AND network_campaign_id = %d', $network, $campaignId));
+    $name = $wpdb->get_var($wpdb->prepare('SELECT MAX(campaign_name) FROM %i WHERE network = %s AND network_campaign_id = %d', CampaignDailyStats::t(), $network, $campaignId));
     return ['network' => $network, 'campaign_id' => $campaignId, 'campaign_name' => $name, 'metric' => $metric, 'window' => $window, 'rows' => $rows, 'sparklines' => $sparks];
   }
 
@@ -164,12 +171,12 @@ class CampaignStatsService
     $diffs = [];
 
     $truth = [
-      'signups' => (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . sow_table('users') . " WHERE role = 'user' AND created_at BETWEEN %s AND %s", $start, $end)),
-      'conversions' => (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM " . sow_table('transactions') . " WHERE type = 'credit' AND created_at BETWEEN %s AND %s", $start, $end)),
-      'chargebacks' => (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM " . sow_table('transactions') . " WHERE type = 'chargeback' AND created_at BETWEEN %s AND %s", $start, $end)),
-      'payout_requests' => (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . sow_table('payouts') . ' WHERE requested_at BETWEEN %s AND %s', $start, $end)),
+      'signups' => (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE role = 'user' AND created_at BETWEEN %s AND %s", simpleofferwall_table('users'), $start, $end)),
+      'conversions' => (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE type = 'credit' AND created_at BETWEEN %s AND %s", simpleofferwall_table('transactions'), $start, $end)),
+      'chargebacks' => (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE type = 'chargeback' AND created_at BETWEEN %s AND %s", simpleofferwall_table('transactions'), $start, $end)),
+      'payout_requests' => (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE requested_at BETWEEN %s AND %s', simpleofferwall_table('payouts'), $start, $end)),
     ];
-    $current = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . DailyStats::t() . ' WHERE day = %s', $day), ARRAY_A) ?: [];
+    $current = $wpdb->get_row($wpdb->prepare('SELECT * FROM %i WHERE day = %s', DailyStats::t(), $day), ARRAY_A) ?: [];
     $fix = [];
     foreach ($truth as $col => $val) {
       $have = (int) ($current[$col] ?? 0);
@@ -184,13 +191,14 @@ class CampaignStatsService
 
     // campaign conversions/chargebacks by (network, offer_id)
     $rows = $wpdb->get_results($wpdb->prepare(
-      "SELECT network, offer_id, MAX(offer_name) name, SUM(type='credit') conv, SUM(type='chargeback') cb FROM " . sow_table('transactions') . "
+      "SELECT network, offer_id, MAX(offer_name) name, SUM(type='credit') conv, SUM(type='chargeback') cb FROM %i
         WHERE type IN ('credit','chargeback') AND offer_id IS NOT NULL AND offer_id > 0 AND created_at BETWEEN %s AND %s GROUP BY network, offer_id",
+      simpleofferwall_table('transactions'),
       $start,
       $end
     )) ?: [];
     foreach ($rows as $r) {
-      $cur = $wpdb->get_row($wpdb->prepare('SELECT conversions, chargebacks, campaign_type FROM ' . CampaignDailyStats::t() . ' WHERE network = %s AND network_campaign_id = %d AND day = %s', $r->network, $r->offer_id, $day));
+      $cur = $wpdb->get_row($wpdb->prepare('SELECT conversions, chargebacks, campaign_type FROM %i WHERE network = %s AND network_campaign_id = %d AND day = %s', CampaignDailyStats::t(), $r->network, $r->offer_id, $day));
       $dc = (int) $r->conv - (int) ($cur->conversions ?? 0);
       $db = (int) $r->cb - (int) ($cur->chargebacks ?? 0);
       if ($dc || $db) {

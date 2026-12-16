@@ -21,9 +21,9 @@ class CryptoPayoutMethod extends AbstractPayoutMethod
   {
     $coins = (array) Settings::get('crypto_currencies', []);
     if (empty($input['currency']) || !isset($coins[$input['currency']])) {
-      return __('Please choose a cryptocurrency.', 'simple-offerwall');
+      return __('Please choose a cryptocurrency.', 'simple-offerwall-earn-rewards');
     }
-    return preg_match('/^[A-Za-z0-9:_-]{26,100}$/', $destination) ? true : __('Please enter a valid wallet address.', 'simple-offerwall');
+    return preg_match('/^[A-Za-z0-9:_-]{26,100}$/', $destination) ? true : __('Please enter a valid wallet address.', 'simple-offerwall-earn-rewards');
   }
 
   public function describe(): array

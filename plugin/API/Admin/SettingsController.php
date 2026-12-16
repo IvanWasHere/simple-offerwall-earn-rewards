@@ -15,6 +15,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; one-off bulk rewrite of external identifiers
+
 class SettingsController extends BaseController
 {
   public function show()
@@ -51,14 +53,14 @@ class SettingsController extends BaseController
         if (isset($in[$ep])) {
           $v = '/' . trim(preg_replace('#[^a-z0-9/_-]#i', '', (string) $in[$ep]), '/');
           if ($v === '/' || str_starts_with($v, '/wp-')) {
-            throw new ApiException('sow_invalid_endpoint', "Invalid {$ep}.", 422);
+            throw new ApiException('sow_invalid_endpoint', esc_html("Invalid {$ep}."), 422);
           }
           $in[$ep] = $v;
         }
       }
       foreach (['reward_share_pct' => [0, 100], 'min_payout_usd' => [0, 100000], 'max_payout_usd' => [0, 100000], 'shoutbox_min_days' => [0, 365], 'shoutbox_rate_per_hour' => [1, 100], 'shoutbox_max_length' => [1, 280], 'session_days' => [1, 365], 'usd_to_currency_rate' => [0.0001, 1000000]] as $k => [$min, $max]) {
         if (isset($in[$k]) && (!is_numeric($in[$k]) || $in[$k] < $min || $in[$k] > $max)) {
-          throw new ApiException('sow_invalid_setting', "{$k} must be between {$min} and {$max}.", 422);
+          throw new ApiException('sow_invalid_setting', esc_html("{$k} must be between {$min} and {$max}."), 422);
         }
       }
       if (isset($in['shoutbox_min_lifetime_earned_usd']) && (float) $in['shoutbox_min_lifetime_earned_usd'] < 0) {
@@ -70,7 +72,7 @@ class SettingsController extends BaseController
       $new = Settings::update($in);
       if ($new['external_identifier_prefix'] !== $old['external_identifier_prefix']) {
         global $wpdb;
-        $wpdb->query($wpdb->prepare('UPDATE ' . Users::t() . " SET external_identifier = CONCAT(%s, '-', id)", $new['external_identifier_prefix']));
+        $wpdb->query($wpdb->prepare("UPDATE %i SET external_identifier = CONCAT(%s, '-', id)", Users::t(), $new['external_identifier_prefix']));
       }
       if ($new['user_endpoint'] !== $old['user_endpoint'] || $new['admin_endpoint'] !== $old['admin_endpoint']) {
         update_option('simpleofferwall_flush_rewrite', 1);
@@ -106,7 +108,7 @@ class SettingsController extends BaseController
       $checks = ['shoutbox_min_days' => [0, 365], 'shoutbox_rate_per_hour' => [1, 100], 'shoutbox_max_length' => [1, 500]];
       foreach ($checks as $k => [$min, $max]) {
         if (isset($in[$k]) && (!is_numeric($in[$k]) || $in[$k] < $min || $in[$k] > $max)) {
-          throw new ApiException('sow_invalid_setting', "{$k} must be between {$min} and {$max}.", 422);
+          throw new ApiException('sow_invalid_setting', esc_html("{$k} must be between {$min} and {$max}."), 422);
         }
       }
       if (isset($in['shoutbox_max_length'])) {

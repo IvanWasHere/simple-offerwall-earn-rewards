@@ -47,7 +47,7 @@ The plugin `include`s `simpleofferwall.php` for every request under the user end
 if (!defined('ABSPATH')) {
   exit();
 }
-sow_theme_enqueue_app($theme, 'build/app.js', 'build/app.css');
+simpleofferwall_theme_enqueue_app($theme, 'build/app.js', 'build/app.css');
 ?><!DOCTYPE html>
 <html <?php language_attributes(); ?>>
 <head>
@@ -71,10 +71,10 @@ Print styles and scripts yourself as shown. Don't call `wp_head()` / `wp_footer(
 
 | Function | Purpose |
 | --- | --- |
-| `sow_theme_enqueue_app($theme, $script, $style = '')` | Enqueues your app and prints `window.SOW_CONFIG` before it. Also loads reCAPTCHA v3 when configured |
-| `sow_theme_enqueue_default_spa($theme)` | Loads the **built-in** app instead, for CSS-only re-skins |
-| `sow_theme_config()` | The config object, for server-side rendering |
-| `sow_dashboard_url($path = '')` | Absolute dashboard URL, e.g. `sow_dashboard_url('withdraw')` |
+| `simpleofferwall_theme_enqueue_app($theme, $script, $style = '')` | Enqueues your app and prints `window.SOW_CONFIG` before it. Also loads reCAPTCHA v3 when configured |
+| `simpleofferwall_theme_enqueue_default_spa($theme)` | Loads the **built-in** app instead, for CSS-only re-skins |
+| `simpleofferwall_theme_config()` | The config object, for server-side rendering |
+| `simpleofferwall_dashboard_url($path = '')` | Absolute dashboard URL, e.g. `simpleofferwall_dashboard_url('withdraw')` |
 
 ## 3. Read the runtime config
 
@@ -146,7 +146,7 @@ The complete endpoint list is in the [REST API reference](/reference/rest-api/).
 ## Checklist
 
 - [ ] `style.css` has `SimpleOfferwall Theme: 1`
-- [ ] `simpleofferwall.php` calls `sow_theme_enqueue_app()` and prints `<div id="sow-root">`
+- [ ] `simpleofferwall.php` calls `simpleofferwall_theme_enqueue_app()` and prints `<div id="sow-root">`
 - [ ] `index.php` exists
 - [ ] The router uses `userBaseUrl`, and deep links work after a reload
 - [ ] USD fields are converted with `usdToCurrency`

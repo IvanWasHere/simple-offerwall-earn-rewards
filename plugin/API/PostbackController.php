@@ -97,7 +97,7 @@ class PostbackController extends BaseController
         if (!headers_sent()) {
           header('Content-Type: ' . $type . '; charset=utf-8');
         }
-        echo $body; // phpcs:ignore — plain ack body defined by the admin map
+        echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- raw plain-text/JSON ack for the network's server (not HTML), body defined by the admin's ack map
         return true;
       }
       return $served;

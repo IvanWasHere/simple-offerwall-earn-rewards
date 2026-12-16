@@ -29,13 +29,11 @@ require_once __DIR__ . '/../vendor/autoload.php';
 
 final class SimpleOfferwall
 {
-    public const TEXTDOMAIN = 'simple-offerwall';
+    public const TEXTDOMAIN = 'simple-offerwall-earn-rewards';
     public static $plugin;
-    public static $start;
 }
 
 SimpleOfferwall::$plugin = require_once __DIR__ . '/plugin.php';
-SimpleOfferwall::$start = microtime(true);
 
 // Commodity function to get the plugin instance
 if (!function_exists('SimpleOfferwall')) {

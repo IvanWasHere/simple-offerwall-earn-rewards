@@ -11,6 +11,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; the chat feed and rate limits must be read live
+
 /** Public chat with earned posting privileges (§5.17, §14.9). */
 class ShoutboxService
 {
@@ -64,21 +66,21 @@ class ShoutboxService
   {
     global $wpdb;
     $limit = max(1, min(100, $limit));
-    $where = '1=1';
-    $args = [];
-    if (!$admin || !$includeHidden) {
-      $where .= ' AND m.is_hidden = 0';
-    }
-    if ($before) {
-      $where .= ' AND m.id < %d';
-      $args[] = $before;
-    }
-    if ($admin && $userId) {
-      $where .= ' AND m.user_id = %d';
-      $args[] = $userId;
-    }
-    $args[] = $limit;
-    $rows = $wpdb->get_results($wpdb->prepare('SELECT m.*, u.email, u.display_name FROM ' . ShoutboxMessages::t() . ' m LEFT JOIN ' . Users::t() . " u ON u.id = m.user_id WHERE {$where} ORDER BY m.id DESC LIMIT %d", ...$args)) ?: [];
+    // optional filters are folded into constant conditions so the whole statement stays a single prepared query
+    $showHidden = $admin && $includeHidden ? 1 : 0;
+    $before = (int) $before;
+    $filterUser = $admin && $userId ? (int) $userId : 0;
+    $rows = $wpdb->get_results($wpdb->prepare(
+      'SELECT m.*, u.email, u.display_name FROM %i m LEFT JOIN %i u ON u.id = m.user_id WHERE (%d = 1 OR m.is_hidden = 0) AND (%d = 0 OR m.id < %d) AND (%d = 0 OR m.user_id = %d) ORDER BY m.id DESC LIMIT %d',
+      ShoutboxMessages::t(),
+      Users::t(),
+      $showHidden,
+      $before,
+      $before,
+      $filterUser,
+      $filterUser,
+      $limit
+    )) ?: [];
     $out = [];
     foreach ($rows as $r) {
       $item = [
@@ -101,30 +103,32 @@ class ShoutboxService
   public static function post(object $user, string $message): array
   {
     if (!Settings::get('shoutbox_enabled', true)) {
-      throw new ApiException('sow_shoutbox_disabled', __('The chat is disabled.', 'simple-offerwall'), 403);
+      throw new ApiException('sow_shoutbox_disabled', esc_html__('The chat is disabled.', 'simple-offerwall-earn-rewards'), 403);
     }
     $elig = self::canPost($user);
     if (!$elig['ok']) {
       if ($elig['reason'] === 'muted') {
         FraudService::logEvent('shoutbox_muted', (int) $user->id, ['attempt' => true], 'info');
       }
-      throw new ApiException('sow_not_eligible', $elig['reason'] === 'muted' ? __('You are muted in the chat.', 'simple-offerwall') : __('You cannot post in the chat yet.', 'simple-offerwall'), 403, ['eligibility' => $elig]);
+      // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the 4th argument is structured eligibility data for the JSON error payload, not output
+      throw new ApiException('sow_not_eligible', $elig['reason'] === 'muted' ? esc_html__('You are muted in the chat.', 'simple-offerwall-earn-rewards') : esc_html__('You cannot post in the chat yet.', 'simple-offerwall-earn-rewards'), 403, ['eligibility' => $elig]);
     }
     $max = (int) Settings::get('shoutbox_max_length', 280);
     $raw = trim($message);
     if ($raw === '' || mb_strlen($raw) > $max) {
-      throw new ApiException('sow_invalid_message', sprintf(__('Messages must be 1–%d characters.', 'simple-offerwall'), $max), 422);
+      /* translators: %d: maximum message length in characters */
+      throw new ApiException('sow_invalid_message', sprintf(esc_html__('Messages must be 1–%d characters.', 'simple-offerwall-earn-rewards'), (int) $max), 422);
     }
     $clean = self::filter($raw, (bool) Settings::get('shoutbox_block_urls', true), (array) Settings::get('shoutbox_profanity_list', []));
     if ($clean === '' || $clean === '[link removed]') {
-      throw new ApiException('sow_invalid_message', __('Links are not allowed in the chat.', 'simple-offerwall'), 422);
+      throw new ApiException('sow_invalid_message', esc_html__('Links are not allowed in the chat.', 'simple-offerwall-earn-rewards'), 422);
     }
     global $wpdb;
-    $count = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . ShoutboxMessages::t() . ' WHERE user_id = %d AND created_at >= %s', $user->id, sow_now('-1 hour')));
+    $count = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE user_id = %d AND created_at >= %s', ShoutboxMessages::t(), $user->id, simpleofferwall_now('-1 hour')));
     $rate = (int) Settings::get('shoutbox_rate_per_hour', 10);
     if ($count >= $rate) {
       FraudService::logEvent('shoutbox_rate_limited', (int) $user->id, ['count' => $count, 'limit' => $rate], 'info');
-      throw new ApiException('sow_rate_limited', __('You are posting too fast. Please wait a bit.', 'simple-offerwall'), 429);
+      throw new ApiException('sow_rate_limited', esc_html__('You are posting too fast. Please wait a bit.', 'simple-offerwall-earn-rewards'), 429);
     }
     $id = ShoutboxMessages::insertRow(['user_id' => (int) $user->id, 'message' => mb_substr($clean, 0, 280), 'is_hidden' => 0, 'created_at' => current_time('mysql')]);
     StatsService::incrementDaily(['shoutbox_messages' => 1]);
@@ -144,6 +148,6 @@ class ShoutboxService
   public static function prune(): int
   {
     global $wpdb;
-    return (int) $wpdb->query($wpdb->prepare('DELETE FROM ' . ShoutboxMessages::t() . ' WHERE created_at < %s', sow_now('-12 months')));
+    return (int) $wpdb->query($wpdb->prepare('DELETE FROM %i WHERE created_at < %s', ShoutboxMessages::t(), simpleofferwall_now('-12 months')));
   }
 }

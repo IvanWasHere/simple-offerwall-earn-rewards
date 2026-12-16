@@ -95,7 +95,7 @@ class AyetstudiosOfferwallAdapter extends AbstractAdapter
     $r = $this->http->get(self::API_BASE . rawurlencode((string) $this->getAdslot()), $this->buildOfferParams($user, $req), [], 20);
     if ($r['error'] || $r['status'] !== 200) {
       $msg = $r['error'] ?: (is_array($r['json']) ? (string) ($r['json']['error'] ?? $r['json']['message'] ?? '') : '');
-      throw new \RuntimeException('offerwall_api HTTP ' . $r['status'] . ($msg !== '' ? ': ' . $msg : ''));
+      throw new \RuntimeException(esc_html('offerwall_api HTTP ' . $r['status'] . ($msg !== '' ? ': ' . $msg : '')));
     }
     $offers = is_array($r['json']['offers'] ?? null) ? $r['json']['offers'] : [];
     $parser = $this->getOfferParser();

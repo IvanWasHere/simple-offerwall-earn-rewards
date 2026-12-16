@@ -20,6 +20,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; admin network lifecycle changes must act on live rows
+
 /**
  * Adapter registration (simpleofferwall_networks filter, §9.2) and its sync into
  * wp_sow_providers (§5.12). Also instantiates adapters from provider rows.
@@ -128,7 +130,7 @@ class NetworkRegistry
       }
       $probe = new $reg[$key]();
       if ($probe->getIntegrationMode() !== $type) {
-        throw new ApiException('sow_invalid_adapter', 'That adapter handles ' . $probe->getIntegrationMode() . ', not ' . $type . '.', 422);
+        throw new ApiException('sow_invalid_adapter', esc_html('That adapter handles ' . $probe->getIntegrationMode() . ', not ' . $type . '.'), 422);
       }
     }
     $name = trim(sanitize_text_field((string) ($in['name'] ?? '')));
@@ -169,7 +171,7 @@ class NetworkRegistry
   public static function hasTransactions(object $provider): bool
   {
     global $wpdb;
-    return (bool) $wpdb->get_var($wpdb->prepare('SELECT 1 FROM ' . sow_table('transactions') . ' WHERE network = %s LIMIT 1', $provider->code));
+    return (bool) $wpdb->get_var($wpdb->prepare('SELECT 1 FROM %i WHERE network = %s LIMIT 1', simpleofferwall_table('transactions'), $provider->code));
   }
 
   /**
@@ -180,7 +182,7 @@ class NetworkRegistry
   {
     global $wpdb;
     Providers::updateRow((int) $provider->id, ['is_enabled' => 0, 'archived_at' => current_time('mysql')]);
-    $wpdb->query($wpdb->prepare("UPDATE " . sow_table('offers') . " SET offer_status = 'archived' WHERE network = %s AND offer_status <> 'archived'", $provider->code));
+    $wpdb->query($wpdb->prepare("UPDATE %i SET offer_status = 'archived' WHERE network = %s AND offer_status <> 'archived'", simpleofferwall_table('offers'), $provider->code));
     AuditService::log('network_archived', 'provider', (int) $provider->id, ['code' => $provider->code]);
   }
 
@@ -189,7 +191,7 @@ class NetworkRegistry
   {
     global $wpdb;
     Providers::updateRow((int) $provider->id, ['archived_at' => null]);
-    $wpdb->query($wpdb->prepare("UPDATE " . sow_table('offers') . " SET offer_status = 'active' WHERE network = %s AND offer_status = 'archived'", $provider->code));
+    $wpdb->query($wpdb->prepare("UPDATE %i SET offer_status = 'active' WHERE network = %s AND offer_status = 'archived'", simpleofferwall_table('offers'), $provider->code));
     AuditService::log('network_unarchived', 'provider', (int) $provider->id, ['code' => $provider->code]);
   }
 
@@ -200,7 +202,7 @@ class NetworkRegistry
     if (self::hasTransactions($provider)) {
       throw new ApiException('sow_has_history', 'This network has transactions, so it can only be archived (its history must keep a valid reference).', 409);
     }
-    $wpdb->delete(sow_table('offers'), ['network' => $provider->code]);
+    $wpdb->delete(simpleofferwall_table('offers'), ['network' => $provider->code]);
     Providers::deleteRow((int) $provider->id);
     Providers::flushCache();
     AuditService::log('network_deleted', 'provider', (int) $provider->id, ['code' => $provider->code]);

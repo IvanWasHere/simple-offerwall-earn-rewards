@@ -32,7 +32,7 @@ abstract class BaseController extends RestController
       return $e->toWpError();
     } catch (\Throwable $e) {
       Log::error(static::class . ': ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
-      return new \WP_Error('sow_server_error', defined('WP_DEBUG') && WP_DEBUG ? $e->getMessage() : __('Something went wrong. Please try again.', 'simple-offerwall'), ['status' => 500]);
+      return new \WP_Error('sow_server_error', defined('WP_DEBUG') && WP_DEBUG ? wp_specialchars_decode($e->getMessage(), ENT_QUOTES) : __('Something went wrong. Please try again.', 'simple-offerwall-earn-rewards'), ['status' => 500]);
     }
   }
 

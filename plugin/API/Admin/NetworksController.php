@@ -19,6 +19,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; admin network stats are aggregated on demand
+
 /** Networks management (§14.4) over wp_sow_providers. */
 class NetworksController extends BaseController
 {
@@ -67,7 +69,8 @@ class NetworksController extends BaseController
         "SELECT network, SUM(type='credit') conversions, SUM(type='chargeback') chargebacks,
                 SUM(CASE WHEN type IN ('credit','chargeback') THEN payout_usd ELSE 0 END) payout_usd,
                 SUM(CASE WHEN type IN ('credit','chargeback') THEN reward_usd ELSE 0 END) reward_usd
-           FROM " . sow_table('transactions') . " WHERE created_at >= %s AND network <> 'admin' GROUP BY network",
+           FROM %i WHERE created_at >= %s AND network <> 'admin' GROUP BY network",
+        simpleofferwall_table('transactions'),
         $from
       ), OBJECT_K) ?: [];
       $byNetwork = [];
@@ -210,7 +213,7 @@ class NetworksController extends BaseController
           if ($schema[$k]['type'] === 'json' && is_string($v) && trim($v) !== '') {
             $decoded = json_decode($v, true);
             if (!is_array($decoded)) {
-              throw new ApiException('sow_invalid_json', "{$schema[$k]['label']} must be valid JSON.", 422);
+              throw new ApiException('sow_invalid_json', esc_html("{$schema[$k]['label']} must be valid JSON."), 422);
             }
             $v = $decoded;
           }
@@ -230,7 +233,8 @@ class NetworksController extends BaseController
         }
         if ($map !== null) {
           if ($errors = PostbackParamMapper::validateMap($map)) {
-            throw new ApiException('sow_invalid_map', implode('; ', $errors), 422, ['errors' => $errors]);
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- message is escaped; $errors is structured JSON data for the REST response, not HTML output
+            throw new ApiException('sow_invalid_map', esc_html(implode('; ', $errors)), 422, ['errors' => $errors]);
           }
         }
         $data['postback_param_map'] = $map;
@@ -295,7 +299,8 @@ class NetworksController extends BaseController
         $map = json_decode($map, true);
       }
       if ($errors = PostbackParamMapper::validateMap($map)) {
-        throw new ApiException('sow_invalid_map', implode('; ', $errors), 422, ['errors' => $errors]);
+        // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- message is escaped; $errors is structured JSON data for the REST response, not HTML output
+        throw new ApiException('sow_invalid_map', esc_html(implode('; ', $errors)), 422, ['errors' => $errors]);
       }
       $payload = $in['payload'] ?? $adapter->getSamplePostback();
       if (is_string($payload)) {
@@ -303,7 +308,7 @@ class NetworksController extends BaseController
         if (is_array($decoded)) {
           $payload = $decoded;
         } else {
-          parse_str(ltrim(parse_url($payload, PHP_URL_QUERY) ?: $payload, '?'), $payload);
+          parse_str(ltrim(wp_parse_url($payload, PHP_URL_QUERY) ?: $payload, '?'), $payload);
         }
       }
       $payload = (array) $payload;

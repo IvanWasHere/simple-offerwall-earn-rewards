@@ -15,6 +15,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; session revocation must take effect immediately
+
 class MeController extends BaseController
 {
   /** Public SPA config (no auth). */
@@ -45,7 +47,7 @@ class MeController extends BaseController
     return $this->run(function () {
       $u = $this->requireUser();
       $body = $this->body();
-      $answers = $body['answers'] ?? (array_is_list($body) ? $body : []);
+      $answers = $body['answers'] ?? ($body === array_values($body) ? $body : []);
       if (!is_array($answers)) {
         throw new ApiException('sow_invalid_answers', 'answers must be an array', 422);
       }
@@ -94,14 +96,14 @@ class MeController extends BaseController
       $u = $this->requireUser();
       $d = UserDevices::findById($this->int('id'));
       if (!$d || (int) $d->user_id !== (int) $u->id) {
-        throw new ApiException('sow_not_found', __('Device not found.', 'simple-offerwall'), 404);
+        throw new ApiException('sow_not_found', esc_html__('Device not found.', 'simple-offerwall-earn-rewards'), 404);
       }
       if ($this->session && (int) $this->session->device_id === (int) $d->id) {
-        throw new ApiException('sow_current_device', __('You cannot revoke the device you are using. Log out instead.', 'simple-offerwall'), 409);
+        throw new ApiException('sow_current_device', esc_html__('You cannot revoke the device you are using. Log out instead.', 'simple-offerwall-earn-rewards'), 409);
       }
       UserDevices::updateRow((int) $d->id, ['is_banned' => 1]);
       global $wpdb;
-      $wpdb->query($wpdb->prepare('UPDATE ' . sow_table('user_sessions') . ' SET revoked_at = %s WHERE user_id = %d AND device_id = %d AND revoked_at IS NULL', current_time('mysql'), $u->id, $d->id));
+      $wpdb->query($wpdb->prepare('UPDATE %i SET revoked_at = %s WHERE user_id = %d AND device_id = %d AND revoked_at IS NULL', simpleofferwall_table('user_sessions'), current_time('mysql'), $u->id, $d->id));
       return new \WP_REST_Response(null, 204);
     });
   }

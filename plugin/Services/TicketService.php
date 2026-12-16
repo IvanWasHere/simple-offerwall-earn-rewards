@@ -13,6 +13,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; ticket velocity counts and atomic state claims must be live
+
 /** Support tickets (§5.16, §14.8). */
 class TicketService
 {
@@ -24,10 +26,10 @@ class TicketService
     $subject = trim(sanitize_text_field((string) ($input['subject'] ?? '')));
     $message = trim(sanitize_textarea_field((string) ($input['message'] ?? '')));
     if ($subject === '' || mb_strlen($subject) > 191) {
-      throw new ApiException('sow_invalid_subject', __('Please enter a subject (max 191 characters).', 'simple-offerwall'), 422);
+      throw new ApiException('sow_invalid_subject', esc_html__('Please enter a subject (max 191 characters).', 'simple-offerwall-earn-rewards'), 422);
     }
     if (mb_strlen($message) < 10 || mb_strlen($message) > 5000) {
-      throw new ApiException('sow_invalid_message', __('Please describe the problem (10–5000 characters).', 'simple-offerwall'), 422);
+      throw new ApiException('sow_invalid_message', esc_html__('Please describe the problem (10–5000 characters).', 'simple-offerwall-earn-rewards'), 422);
     }
     $txId = !empty($input['transaction_id']) ? (int) $input['transaction_id'] : null;
     if ($txId) {
@@ -40,15 +42,15 @@ class TicketService
     $campaign = !empty($input['network_campaign_id']) ? (int) $input['network_campaign_id'] : null;
 
     global $wpdb;
-    $since = sow_now('-1 day');
-    $today = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . SupportTickets::t() . ' WHERE user_id = %d AND created_at >= %s', $user->id, $since));
+    $since = simpleofferwall_now('-1 day');
+    $today = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE user_id = %d AND created_at >= %s', SupportTickets::t(), $user->id, $since));
     if (FraudService::velocityExceeded('tickets_per_day', $today, (int) Settings::get('velocity.tickets_per_day', 3), (int) $user->id)) {
-      throw new ApiException('sow_velocity', __("You've reached the limit of support tickets for today. Please try again tomorrow.", 'simple-offerwall'), 429);
+      throw new ApiException('sow_velocity', esc_html__("You've reached the limit of support tickets for today. Please try again tomorrow.", 'simple-offerwall-earn-rewards'), 429);
     }
     if ($campaign) {
-      $same = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . SupportTickets::t() . ' WHERE user_id = %d AND network_campaign_id = %d AND created_at >= %s', $user->id, $campaign, $since));
+      $same = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE user_id = %d AND network_campaign_id = %d AND created_at >= %s', SupportTickets::t(), $user->id, $campaign, $since));
       if (FraudService::velocityExceeded('tickets_per_campaign_day', $same, (int) Settings::get('velocity.tickets_per_campaign_day', 1), (int) $user->id, ['campaign' => $campaign])) {
-        throw new ApiException('sow_velocity', __("You've already opened a ticket for this offer today.", 'simple-offerwall'), 429);
+        throw new ApiException('sow_velocity', esc_html__("You've already opened a ticket for this offer today.", 'simple-offerwall-earn-rewards'), 429);
       }
     }
     $now = current_time('mysql');
@@ -96,9 +98,10 @@ class TicketService
 
   private static function load(int $id, array $statuses): object
   {
-    $t = SupportTickets::findById($id) ?? throw new ApiException('sow_not_found', 'Ticket not found', 404);
+    $t = SupportTickets::findById($id) ?? throw new ApiException('sow_not_found', esc_html__('Ticket not found', 'simple-offerwall-earn-rewards'), 404);
     if (!in_array($t->status, $statuses, true)) {
-      throw new ApiException('sow_invalid_state', "Ticket is already {$t->status}.", 409);
+      /* translators: %s: current ticket status */
+      throw new ApiException('sow_invalid_state', sprintf(esc_html__('Ticket is already %s.', 'simple-offerwall-earn-rewards'), esc_html($t->status)), 409);
     }
     return $t;
   }
@@ -111,16 +114,18 @@ class TicketService
     $cols = [];
     $args = [];
     foreach ($set as $k => $v) {
-      $cols[] = $v === null ? "{$k} = NULL" : "{$k} = %s";
+      $cols[] = $v === null ? '%i = NULL' : '%i = %s';
+      $args[] = $k;
       if ($v !== null) {
         $args[] = $v;
       }
     }
     $in = implode(',', array_fill(0, count($from), '%s'));
     $args = array_merge($args, [$id], $from);
-    $n = $wpdb->query($wpdb->prepare('UPDATE ' . SupportTickets::t() . ' SET ' . implode(', ', $cols) . " WHERE id = %d AND status IN ({$in})", ...$args));
+    // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $cols holds only '%i = %s' / '%i = NULL' and $in only '%s' placeholders
+    $n = $wpdb->query($wpdb->prepare('UPDATE %i SET ' . implode(', ', $cols) . " WHERE id = %d AND status IN ({$in})", SupportTickets::t(), ...$args));
     if ((int) $n !== 1) {
-      throw new ApiException('sow_invalid_state', 'Ticket was already resolved.', 409);
+      throw new ApiException('sow_invalid_state', esc_html__('Ticket was already resolved.', 'simple-offerwall-earn-rewards'), 409);
     }
   }
 
@@ -146,7 +151,8 @@ class TicketService
     SupportTickets::updateRow($id, ['granted_reward_usd' => round($amount, 2), 'granted_tx_id' => $txId, 'admin_response' => $response]);
     StatsService::incrementDaily(['tickets_resolved' => 1, 'tickets_granted_usd' => round($amount, 2)]);
     AuditService::log('ticket_granted', 'ticket', $id, ['amount_usd' => $amount, 'transaction_id' => $txId]);
-    self::notifyUser($t, sprintf(__("Good news! We credited $%1\$s to your balance.\n\n%2\$s", 'simple-offerwall'), number_format($amount, 2), $response));
+    /* translators: 1: credited amount in USD, 2: admin response to the user */
+    self::notifyUser($t, sprintf(__("Good news! We credited $%1\$s to your balance.\n\n%2\$s", 'simple-offerwall-earn-rewards'), number_format($amount, 2), $response));
     return SupportTickets::findById($id);
   }
 
@@ -175,7 +181,8 @@ class TicketService
   {
     $user = Users::findById((int) $t->user_id);
     if ($user) {
-      Mailer::queue($user->email, sprintf(__('Update on your support ticket #%d', 'simple-offerwall'), $t->id), $body);
+      /* translators: %d: support ticket ID */
+      Mailer::queue($user->email, sprintf(__('Update on your support ticket #%d', 'simple-offerwall-earn-rewards'), $t->id), $body);
     }
   }
 }

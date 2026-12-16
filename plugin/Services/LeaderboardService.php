@@ -9,6 +9,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; rankings and idempotent prize slots must be read live
+
 /** Survey / offer leaderboards, daily & monthly, with optional automatic prize payouts. */
 class LeaderboardService
 {
@@ -39,15 +41,19 @@ class LeaderboardService
   {
     global $wpdb;
     $kind = self::BOARDS[$board] ?? 'offer';
+    // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $kind is whitelisted via self::BOARDS and kindSql() returns a fixed SQL fragment only
     $rows = $wpdb->get_results($wpdb->prepare(
-      "SELECT t.user_id, SUM(t.reward_usd) usd FROM " . sow_table('transactions') . " t JOIN " . Users::t() . " u ON u.id = t.user_id
+      "SELECT t.user_id, SUM(t.reward_usd) usd FROM %i t JOIN %i u ON u.id = t.user_id
         WHERE t.type = 'credit' AND t.status IN ('confirmed','pending','held') AND t.created_at >= %s AND t.created_at < %s
           AND u.status = 'active' AND u.role = 'user'" . RewardsService::kindSql($kind, 't') . "
         GROUP BY t.user_id HAVING usd > 0 ORDER BY usd DESC, MIN(t.id) ASC LIMIT %d",
+      simpleofferwall_table('transactions'),
+      Users::t(),
       $from,
       $to,
       $limit
     )) ?: [];
+    // phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
     return array_map(fn($r) => ['user_id' => (int) $r->user_id, 'earned_coins' => CoinLedger::toCoins((float) $r->usd)], $rows);
   }
 
@@ -113,12 +119,13 @@ class LeaderboardService
           if ($bonus <= 0) {
             continue;
           }
-          $ins = $wpdb->query($wpdb->prepare('INSERT IGNORE INTO ' . sow_table('leaderboard_payouts') . ' (board, period, period_key, rank_pos, user_id, earned_coins, bonus_coins, created_at) VALUES (%s, %s, %s, %d, %d, %d, %d, %s)', $board, $period, $key, $i + 1, $r['user_id'], $r['earned_coins'], $bonus, current_time('mysql')));
+          $ins = $wpdb->query($wpdb->prepare('INSERT IGNORE INTO %i (board, period, period_key, rank_pos, user_id, earned_coins, bonus_coins, created_at) VALUES (%s, %s, %s, %d, %d, %d, %d, %s)', simpleofferwall_table('leaderboard_payouts'), $board, $period, $key, $i + 1, $r['user_id'], $r['earned_coins'], $bonus, current_time('mysql')));
           if ((int) $ins !== 1) {
             continue;
           }
-          $tx = CoinLedger::credit($r['user_id'], CoinLedger::toUsd($bonus), 'bonus', 'bonus', "lb-{$board}-{$period}-{$key}-" . ($i + 1), sprintf(__('Leaderboard prize: #%1$d %2$s (%3$s)', 'simple-offerwall'), $i + 1, $board, $key));
-          $wpdb->update(sow_table('leaderboard_payouts'), ['transaction_id' => $tx], ['board' => $board, 'period' => $period, 'period_key' => $key, 'rank_pos' => $i + 1]);
+          /* translators: 1: rank position, 2: leaderboard name, 3: period key */
+          $tx = CoinLedger::credit($r['user_id'], CoinLedger::toUsd($bonus), 'bonus', 'bonus', "lb-{$board}-{$period}-{$key}-" . ($i + 1), sprintf(__('Leaderboard prize: #%1$d %2$s (%3$s)', 'simple-offerwall-earn-rewards'), $i + 1, $board, $key));
+          $wpdb->update(simpleofferwall_table('leaderboard_payouts'), ['transaction_id' => $tx], ['board' => $board, 'period' => $period, 'period_key' => $key, 'rank_pos' => $i + 1]);
           $paid++;
         }
       }

@@ -20,8 +20,17 @@ class ApiException extends \RuntimeException
     parent::__construct($message);
   }
 
+  /**
+   * Messages are HTML-escaped where they are thrown (esc_html__ / esc_html); the REST response is JSON
+   * rendered as text by the SPA, so the entities are decoded back to plain text here.
+   */
+  public function plainMessage(): string
+  {
+    return wp_specialchars_decode($this->getMessage(), ENT_QUOTES);
+  }
+
   public function toWpError(): \WP_Error
   {
-    return new \WP_Error($this->errorCode, $this->getMessage(), array_merge($this->data, ['status' => $this->status]));
+    return new \WP_Error($this->errorCode, $this->plainMessage(), array_merge($this->data, ['status' => $this->status]));
   }
 }

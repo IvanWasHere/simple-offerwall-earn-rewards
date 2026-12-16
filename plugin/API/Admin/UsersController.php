@@ -21,6 +21,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; admin user views must show live data
+
 /** Users management (§14.6). */
 class UsersController extends BaseController
 {
@@ -141,7 +143,7 @@ class UsersController extends BaseController
       if (isset($in['role']) && in_array($in['role'], ['user', 'admin'], true) && $in['role'] !== ($u->role ?? 'user')) {
         if ($in['role'] === 'user') {
           global $wpdb;
-          $admins = (int) $wpdb->get_var("SELECT COUNT(*) FROM " . Users::t() . " WHERE role = 'admin' AND status = 'active'");
+          $admins = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE role = 'admin' AND status = 'active'", Users::t()));
           if ($admins <= 1 || (\SimpleOfferwall\Support\AdminGate::$admin && (int) \SimpleOfferwall\Support\AdminGate::$admin->id === (int) $u->id)) {
             throw new ApiException('sow_last_admin', 'You cannot remove the admin role from yourself or from the last admin.', 409);
           }
@@ -236,22 +238,30 @@ class UsersController extends BaseController
       [$page, $per] = $this->page();
       switch ((string) $this->param('tab')) {
         case 'offers-clicked':
-          $imp = sow_table('offer_impressions');
-          $off = sow_table('offers');
+          $imp = simpleofferwall_table('offer_impressions');
+          $off = simpleofferwall_table('offers');
+          $fe = simpleofferwall_table('fraud_events');
           $tx = Transactions::t();
           $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT * FROM (
                SELECT 'offer' AS campaign_type, o.name, o.network, o.network_offer_id AS campaign_id, i.event, i.created_at AS at, i.device_id, i.ip,
-                      (SELECT t.status FROM {$tx} t WHERE t.user_id = i.user_id AND t.network = o.network AND t.offer_id = o.network_offer_id AND t.type = 'credit' LIMIT 1) AS conversion_status,
-                      (SELECT t.reward_usd FROM {$tx} t WHERE t.user_id = i.user_id AND t.network = o.network AND t.offer_id = o.network_offer_id AND t.type = 'credit' LIMIT 1) AS reward_usd
-                 FROM {$imp} i JOIN {$off} o ON o.id = i.offer_id WHERE i.user_id = %d AND i.event IN ('clicked','opened')
+                      (SELECT t.status FROM %i t WHERE t.user_id = i.user_id AND t.network = o.network AND t.offer_id = o.network_offer_id AND t.type = 'credit' LIMIT 1) AS conversion_status,
+                      (SELECT t.reward_usd FROM %i t WHERE t.user_id = i.user_id AND t.network = o.network AND t.offer_id = o.network_offer_id AND t.type = 'credit' LIMIT 1) AS reward_usd
+                 FROM %i i JOIN %i o ON o.id = i.offer_id WHERE i.user_id = %d AND i.event IN ('clicked','opened')
                UNION ALL
                SELECT 'survey', JSON_UNQUOTE(JSON_EXTRACT(f.detail, '$.name')), JSON_UNQUOTE(JSON_EXTRACT(f.detail, '$.network')), CAST(JSON_EXTRACT(f.detail, '$.survey_id') AS UNSIGNED), 'opened', f.created_at, f.device_id, f.ip,
-                      (SELECT t.status FROM {$tx} t WHERE t.user_id = f.user_id AND t.type = 'credit' AND t.offer_id = CAST(JSON_EXTRACT(f.detail, '$.survey_id') AS UNSIGNED) LIMIT 1),
-                      (SELECT t.reward_usd FROM {$tx} t WHERE t.user_id = f.user_id AND t.type = 'credit' AND t.offer_id = CAST(JSON_EXTRACT(f.detail, '$.survey_id') AS UNSIGNED) LIMIT 1)
-                 FROM " . sow_table('fraud_events') . " f WHERE f.user_id = %d AND f.event_type = 'survey_opened'
+                      (SELECT t.status FROM %i t WHERE t.user_id = f.user_id AND t.type = 'credit' AND t.offer_id = CAST(JSON_EXTRACT(f.detail, '$.survey_id') AS UNSIGNED) LIMIT 1),
+                      (SELECT t.reward_usd FROM %i t WHERE t.user_id = f.user_id AND t.type = 'credit' AND t.offer_id = CAST(JSON_EXTRACT(f.detail, '$.survey_id') AS UNSIGNED) LIMIT 1)
+                 FROM %i f WHERE f.user_id = %d AND f.event_type = 'survey_opened'
              ) x ORDER BY at DESC LIMIT %d OFFSET %d",
+            $tx,
+            $tx,
+            $imp,
+            $off,
             $uid,
+            $tx,
+            $tx,
+            $fe,
             $uid,
             $per,
             ($page - 1) * $per
@@ -270,14 +280,16 @@ class UsersController extends BaseController
         case 'ip-addresses':
           $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT ip, MIN(first_seen) first_seen, MAX(last_seen) last_seen, GROUP_CONCAT(DISTINCT source) sources, MAX(country) country, MAX(vpn) is_vpn FROM (
-               SELECT ip, first_seen_at first_seen, last_seen_at last_seen, 'device' source, ip_country country, ip_is_vpn vpn FROM " . UserDevices::t() . " WHERE user_id = %d
-               UNION ALL SELECT ip, created_at, last_used_at, 'session', NULL, 0 FROM " . UserSessions::t() . " WHERE user_id = %d
+               SELECT ip, first_seen_at first_seen, last_seen_at last_seen, 'device' source, ip_country country, ip_is_vpn vpn FROM %i WHERE user_id = %d
+               UNION ALL SELECT ip, created_at, last_used_at, 'session', NULL, 0 FROM %i WHERE user_id = %d
              ) x GROUP BY ip ORDER BY last_seen DESC LIMIT 500",
+            UserDevices::t(),
             $uid,
+            UserSessions::t(),
             $uid
           )) ?: [];
           foreach ($rows as $r) {
-            $r->shared_with = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(DISTINCT user_id) FROM ' . UserDevices::t() . ' WHERE ip = %s AND user_id <> %d', $r->ip, $uid));
+            $r->shared_with = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(DISTINCT user_id) FROM %i WHERE ip = %s AND user_id <> %d', UserDevices::t(), $r->ip, $uid));
             $r->is_vpn = (bool) $r->is_vpn;
           }
           return ['items' => $rows];

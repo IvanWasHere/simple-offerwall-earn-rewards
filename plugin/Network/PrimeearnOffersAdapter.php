@@ -154,13 +154,13 @@ class PrimeearnOffersAdapter extends AbstractAdapter
     $json = is_array($r['json']) ? $r['json'] : null;
     if ($r['error'] || $r['status'] !== 200 || $json === null) {
       $msg = $r['error'] ?: (string) ($json['message'] ?? $json['error'] ?? '');
-      throw new \RuntimeException('PrimeEarn offers API HTTP ' . $r['status'] . ($msg !== '' ? ': ' . $msg : ''));
+      throw new \RuntimeException(esc_html('PrimeEarn offers API HTTP ' . $r['status'] . ($msg !== '' ? ': ' . $msg : '')));
     }
     if (($json['result'] ?? '') === 'error') {
       if (($json['type'] ?? '') === 'vpn_detected') {
         return null;
       }
-      throw new \RuntimeException('PrimeEarn offers API: ' . (string) ($json['message'] ?? $json['type'] ?? 'error'));
+      throw new \RuntimeException(esc_html('PrimeEarn offers API: ' . (string) ($json['message'] ?? $json['type'] ?? 'error')));
     }
     return $json;
   }

@@ -57,7 +57,7 @@ abstract class BaseModel extends Model
     $data = static::encodeJson($data);
     $ok = self::db()->insert(static::t(), $data);
     if ($ok === false) {
-      throw new \RuntimeException('DB insert failed on ' . static::t() . ': ' . self::db()->last_error);
+      throw new \RuntimeException(esc_html('DB insert failed on ' . static::t() . ': ' . self::db()->last_error));
     }
     return (int) self::db()->insert_id;
   }

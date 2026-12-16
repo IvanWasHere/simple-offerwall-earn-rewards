@@ -11,6 +11,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; atomic reservations must never be served from a cache
+
 /** Gift card code inventory (§5.8, §12.4). Codes are only ever stored encrypted + hashed. */
 class GiftCardService
 {
@@ -69,16 +71,17 @@ class GiftCardService
   {
     global $wpdb;
     $id = $wpdb->get_var($wpdb->prepare(
-      "SELECT id FROM " . GiftCardCodes::t() . " WHERE brand = %s AND face_value_usd = %f AND status = 'available' ORDER BY id LIMIT 1 FOR UPDATE",
+      "SELECT id FROM %i WHERE brand = %s AND face_value_usd = %f AND status = 'available' ORDER BY id LIMIT 1 FOR UPDATE",
+      GiftCardCodes::t(),
       $brand,
       $faceValue
     ));
     if (!$id) {
-      throw new ApiException('sow_no_code_available', __('This gift card is out of stock. Please choose another amount or brand.', 'simple-offerwall'), 409);
+      throw new ApiException('sow_no_code_available', esc_html__('This gift card is out of stock. Please choose another amount or brand.', 'simple-offerwall-earn-rewards'), 409);
     }
-    $ok = $wpdb->query($wpdb->prepare("UPDATE " . GiftCardCodes::t() . " SET status = 'reserved', reserved_for_payout_id = %d WHERE id = %d AND status = 'available'", $payoutId, $id));
+    $ok = $wpdb->query($wpdb->prepare("UPDATE %i SET status = 'reserved', reserved_for_payout_id = %d WHERE id = %d AND status = 'available'", GiftCardCodes::t(), $payoutId, $id));
     if ((int) $ok !== 1) {
-      throw new ApiException('sow_no_code_available', __('This gift card is out of stock. Please try again.', 'simple-offerwall'), 409);
+      throw new ApiException('sow_no_code_available', esc_html__('This gift card is out of stock. Please try again.', 'simple-offerwall-earn-rewards'), 409);
     }
     return (int) $id;
   }
@@ -86,7 +89,7 @@ class GiftCardService
   public static function release(int $codeId): void
   {
     global $wpdb;
-    $wpdb->query($wpdb->prepare("UPDATE " . GiftCardCodes::t() . " SET status = 'available', reserved_for_payout_id = NULL WHERE id = %d AND status = 'reserved'", $codeId));
+    $wpdb->query($wpdb->prepare("UPDATE %i SET status = 'available', reserved_for_payout_id = NULL WHERE id = %d AND status = 'reserved'", GiftCardCodes::t(), $codeId));
   }
 
   public static function markUsed(int $codeId): void
@@ -103,6 +106,6 @@ class GiftCardService
   public static function inventory(): array
   {
     global $wpdb;
-    return array_map(fn($r) => ['brand' => $r->brand, 'face_value_usd' => (float) $r->face_value_usd, 'status' => $r->status, 'count' => (int) $r->n], $wpdb->get_results('SELECT brand, face_value_usd, status, COUNT(*) n FROM ' . GiftCardCodes::t() . ' GROUP BY brand, face_value_usd, status ORDER BY brand, face_value_usd, status') ?: []);
+    return array_map(fn($r) => ['brand' => $r->brand, 'face_value_usd' => (float) $r->face_value_usd, 'status' => $r->status, 'count' => (int) $r->n], $wpdb->get_results($wpdb->prepare('SELECT brand, face_value_usd, status, COUNT(*) n FROM %i GROUP BY brand, face_value_usd, status ORDER BY brand, face_value_usd, status', GiftCardCodes::t())) ?: []);
   }
 }

@@ -67,7 +67,7 @@ my-rewards-theme/
 ```
 
 `index.php` is only used when someone activates the theme as the *site* theme. The examples redirect it to
-`sow_dashboard_url()`, so the site never shows an empty page.
+`simpleofferwall_dashboard_url()`, so the site never shows an empty page.
 
 ---
 
@@ -94,7 +94,7 @@ Minimal template:
 if (!defined('ABSPATH')) {
   exit();
 }
-sow_theme_enqueue_app($theme, 'build/app.js', 'build/app.css');
+simpleofferwall_theme_enqueue_app($theme, 'build/app.js', 'build/app.css');
 ?><!DOCTYPE html>
 <html <?php language_attributes(); ?>>
 <head>
@@ -122,16 +122,16 @@ plugin.
 
 | Function | What it does |
 | --- | --- |
-| `sow_theme_enqueue_app(array $theme, string $script, string $style = '')` | Enqueues your script and optional stylesheet (paths relative to the theme folder; the file modification time busts the cache). Prints `window.SOW_CONFIG` right before the script, and loads reCAPTCHA v3 when it is configured. |
-| `sow_theme_enqueue_default_spa(array $theme)` | Alternative: loads the plugin's **built-in** React app instead of your own. Use it for a "re-skin" theme that only overrides CSS. Enqueue your extra CSS after it with `wp_enqueue_style(..., ['sow-user-bundle'])`. |
-| `sow_theme_config(): array` | The same object as `window.SOW_CONFIG` / `GET /config`, for server-side rendering. |
-| `sow_dashboard_url(string $path = ''): string` | Absolute URL of the dashboard, e.g. `sow_dashboard_url('withdraw')`. |
+| `simpleofferwall_theme_enqueue_app(array $theme, string $script, string $style = '')` | Enqueues your script and optional stylesheet (paths relative to the theme folder; the file modification time busts the cache). Prints `window.SOW_CONFIG` right before the script, and loads reCAPTCHA v3 when it is configured. |
+| `simpleofferwall_theme_enqueue_default_spa(array $theme)` | Alternative: loads the plugin's **built-in** React app instead of your own. Use it for a "re-skin" theme that only overrides CSS. Enqueue your extra CSS after it with `wp_enqueue_style(..., ['sow-user-bundle'])`. |
+| `simpleofferwall_theme_config(): array` | The same object as `window.SOW_CONFIG` / `GET /config`, for server-side rendering. |
+| `simpleofferwall_dashboard_url(string $path = ''): string` | Absolute URL of the dashboard, e.g. `simpleofferwall_dashboard_url('withdraw')`. |
 
 ---
 
 ## 3. Runtime config: `window.SOW_CONFIG`
 
-Printed before your script by `sow_theme_enqueue_app()`. It is also available unauthenticated at `GET /config`.
+Printed before your script by `simpleofferwall_theme_enqueue_app()`. It is also available unauthenticated at `GET /config`.
 
 ```json
 {
@@ -317,7 +317,7 @@ Ship the built `build/` folder with your theme: WordPress sites will not run `np
 ## 6. Checklist
 
 - [ ] `style.css` has `SimpleOfferwall Theme: 1`
-- [ ] `simpleofferwall.php` calls `sow_theme_enqueue_app()` and prints `<div id="sow-root">`
+- [ ] `simpleofferwall.php` calls `simpleofferwall_theme_enqueue_app()` and prints `<div id="sow-root">`
 - [ ] `index.php` exists (WordPress requires it)
 - [ ] The router uses `SOW_CONFIG.userBaseUrl` as its basename, and deep links work after a reload
 - [ ] USD fields are converted with `usdToCurrency`

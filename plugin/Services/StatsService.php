@@ -9,6 +9,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; atomic counters and live dashboard sums must not be cached
+
 /**
  * Event-driven counters (§5.15). Every increment is one atomic
  * INSERT … ON DUPLICATE KEY UPDATE col = col + VALUES(col) — no read-modify-write.
@@ -31,8 +33,10 @@ class StatsService
     $cols = array_keys($deltas);
     $placeholders = array_map(fn($c) => in_array($c, self::MONEY_COLUMNS, true) ? '%f' : '%d', $cols);
     $sets = implode(', ', array_map(fn($c) => "{$c} = {$c} + VALUES({$c})", $cols));
-    $sql = 'INSERT INTO ' . DailyStats::t() . ' (day, ' . implode(', ', $cols) . ', updated_at) VALUES (%s, ' . implode(', ', $placeholders) . ", %s) ON DUPLICATE KEY UPDATE {$sets}, updated_at = VALUES(updated_at)";
-    $wpdb->query($wpdb->prepare($sql, $day, ...array_values($deltas), ...[current_time('mysql')]));
+    $colList = implode(', ', $cols);
+    $valList = implode(', ', $placeholders);
+    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $colList/$sets only contain names from the DAILY_COLUMNS whitelist, $valList only %d/%f placeholders
+    $wpdb->query($wpdb->prepare("INSERT INTO %i (day, {$colList}, updated_at) VALUES (%s, {$valList}, %s) ON DUPLICATE KEY UPDATE {$sets}, updated_at = VALUES(updated_at)", DailyStats::t(), $day, ...array_values($deltas), ...[current_time('mysql')]));
   }
 
   /** Per-campaign counter, keyed on (network, network_campaign_id, day). */
@@ -47,10 +51,10 @@ class StatsService
     $cols = array_keys($deltas);
     $placeholders = array_map(fn($c) => in_array($c, self::MONEY_COLUMNS, true) ? '%f' : '%d', $cols);
     $sets = implode(', ', array_map(fn($c) => "{$c} = {$c} + VALUES({$c})", $cols));
-    $sql = 'INSERT INTO ' . CampaignDailyStats::t() . ' (network, campaign_type, network_campaign_id, campaign_name, day, ' . implode(', ', $cols) . ', updated_at)'
-      . ' VALUES (%s, %s, %d, NULLIF(%s,\'\'), %s, ' . implode(', ', $placeholders) . ', %s)'
-      . " ON DUPLICATE KEY UPDATE {$sets}, campaign_name = COALESCE(campaign_name, VALUES(campaign_name)), updated_at = VALUES(updated_at)";
-    $wpdb->query($wpdb->prepare($sql, $network, $type, $campaignId, $campaignName ? mb_substr($campaignName, 0, 255) : null, $day, ...array_values($deltas), ...[current_time('mysql')]));
+    $colList = implode(', ', $cols);
+    $valList = implode(', ', $placeholders);
+    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $colList/$sets only contain names from the CAMPAIGN_COLUMNS whitelist, $valList only %d/%f placeholders
+    $wpdb->query($wpdb->prepare("INSERT INTO %i (network, campaign_type, network_campaign_id, campaign_name, day, {$colList}, updated_at) VALUES (%s, %s, %d, NULLIF(%s,''), %s, {$valList}, %s) ON DUPLICATE KEY UPDATE {$sets}, campaign_name = COALESCE(campaign_name, VALUES(campaign_name)), updated_at = VALUES(updated_at)", CampaignDailyStats::t(), $network, $type, $campaignId, $campaignName ? mb_substr($campaignName, 0, 255) : null, $day, ...array_values($deltas), ...[current_time('mysql')]));
   }
 
   /** Sum one metric over an inclusive day range. */
@@ -60,7 +64,7 @@ class StatsService
       return 0;
     }
     global $wpdb;
-    return (float) $wpdb->get_var($wpdb->prepare("SELECT COALESCE(SUM({$metric}),0) FROM " . DailyStats::t() . ' WHERE day BETWEEN %s AND %s', $from, $to));
+    return (float) $wpdb->get_var($wpdb->prepare('SELECT COALESCE(SUM(%i),0) FROM %i WHERE day BETWEEN %s AND %s', $metric, DailyStats::t(), $from, $to));
   }
 
   /** Zero-filled daily series for a metric. */
@@ -70,7 +74,7 @@ class StatsService
     if (!in_array($metric, self::DAILY_COLUMNS, true)) {
       return [];
     }
-    $rows = $wpdb->get_results($wpdb->prepare("SELECT day, {$metric} AS v FROM " . DailyStats::t() . ' WHERE day BETWEEN %s AND %s', $from, $to), OBJECT_K) ?: [];
+    $rows = $wpdb->get_results($wpdb->prepare('SELECT day, %i AS v FROM %i WHERE day BETWEEN %s AND %s', $metric, DailyStats::t(), $from, $to), OBJECT_K) ?: [];
     return self::zeroFill(array_map(fn($r) => (float) $r->v, $rows), $from, $to);
   }
 

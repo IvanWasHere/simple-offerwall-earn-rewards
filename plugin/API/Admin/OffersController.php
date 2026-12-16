@@ -10,6 +10,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; admin catalog facets must reflect the live table
+
 /** Admin view of the cached offer catalog (wp_sow_offers) saved from static_api / offerwall_api networks. */
 class OffersController extends BaseController
 {
@@ -53,10 +55,10 @@ class OffersController extends BaseController
       $sort = self::SORTS[(string) $this->param('sort', '')] ?? self::SORTS['last_refreshed_at'];
       $result = Offers::paginate($where, $args, $page, $per, $sort, self::LIST_COLUMNS);
 
-      $statusRows = $wpdb->get_results('SELECT offer_status, COUNT(*) n FROM ' . Offers::t() . ' GROUP BY offer_status') ?: [];
+      $statusRows = $wpdb->get_results($wpdb->prepare('SELECT offer_status, COUNT(*) n FROM %i GROUP BY offer_status', Offers::t())) ?: [];
       $result['status_counts'] = (object) array_column(array_map(fn($r) => ['k' => $r->offer_status, 'n' => (int) $r->n], $statusRows), 'n', 'k');
-      $result['conversion_types'] = $wpdb->get_col('SELECT DISTINCT conversion_type FROM ' . Offers::t() . " WHERE conversion_type IS NOT NULL AND conversion_type <> '' ORDER BY conversion_type") ?: [];
-      $result['categories'] = $wpdb->get_col('SELECT DISTINCT category FROM ' . Offers::t() . " WHERE category IS NOT NULL AND category <> '' ORDER BY category") ?: [];
+      $result['conversion_types'] = $wpdb->get_col($wpdb->prepare("SELECT DISTINCT conversion_type FROM %i WHERE conversion_type IS NOT NULL AND conversion_type <> '' ORDER BY conversion_type", Offers::t())) ?: [];
+      $result['categories'] = $wpdb->get_col($wpdb->prepare("SELECT DISTINCT category FROM %i WHERE category IS NOT NULL AND category <> '' ORDER BY category", Offers::t())) ?: [];
       return $result;
     });
   }

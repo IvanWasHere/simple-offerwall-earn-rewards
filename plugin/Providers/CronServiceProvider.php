@@ -18,6 +18,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; retention purges are one-off writes, nothing to cache
+
 /** Cron jobs (§15.4). Scheduling happens on activation; handlers are hooked here. */
 class CronServiceProvider extends ServiceProvider
 {
@@ -104,7 +106,7 @@ class CronServiceProvider extends ServiceProvider
   public function pruneFraudEvents(): void
   {
     global $wpdb;
-    $wpdb->query($wpdb->prepare('DELETE FROM ' . FraudEvents::t() . ' WHERE created_at < %s', sow_now('-12 months')));
+    $wpdb->query($wpdb->prepare('DELETE FROM %i WHERE created_at < %s', FraudEvents::t(), simpleofferwall_now('-12 months')));
   }
 
   public function pruneSessions(): void
@@ -147,7 +149,7 @@ class CronServiceProvider extends ServiceProvider
   public function pruneCampaignStats(): void
   {
     global $wpdb;
-    $wpdb->query($wpdb->prepare('DELETE FROM ' . sow_table('campaign_daily_stats') . ' WHERE day < %s', gmdate('Y-m-d', strtotime('-24 months', current_time('timestamp')))));
+    $wpdb->query($wpdb->prepare('DELETE FROM %i WHERE day < %s', simpleofferwall_table('campaign_daily_stats'), gmdate('Y-m-d', strtotime('-24 months', current_time('timestamp')))));
   }
 
   public function leaderboardPayout(): void

@@ -17,6 +17,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; profile answers are upserted directly
+
 /**
  * Server-side survey proxy (§10): the browser never sees external_identifier or upstream URLs.
  * Merges every enabled survey_api provider.
@@ -157,18 +159,18 @@ class SurveyService
   {
     $d = \SimpleOfferwall\Support\Crypto::decryptArray($token);
     if (!$d || (int) ($d['u'] ?? 0) !== (int) $user->id || empty($d['url'])) {
-      throw new ApiException('sow_not_found', __('Survey not found. Please refresh the list.', 'simple-offerwall'), 404);
+      throw new ApiException('sow_not_found', esc_html__('Survey not found. Please refresh the list.', 'simple-offerwall-earn-rewards'), 404);
     }
     if ((int) ($d['exp'] ?? 0) < time()) {
-      throw new ApiException('sow_expired', __('This survey has expired. Please refresh the list.', 'simple-offerwall'), 410);
+      throw new ApiException('sow_expired', esc_html__('This survey has expired. Please refresh the list.', 'simple-offerwall-earn-rewards'), 410);
     }
-    $since1h = sow_now('-1 hour');
-    $since1d = sow_now('-1 day');
+    $since1h = simpleofferwall_now('-1 hour');
+    $since1d = simpleofferwall_now('-1 day');
     $hour = FraudService::countEvents('survey_opened', (int) $user->id, $since1h);
     $day = FraudService::countEvents('survey_opened', (int) $user->id, $since1d);
     if (FraudService::velocityExceeded('survey_opens_per_hour', $hour, (int) Settings::get('velocity.survey_opens_per_hour', 20), (int) $user->id)
       || FraudService::velocityExceeded('survey_opens_per_day', $day, (int) Settings::get('velocity.survey_opens_per_day', 100), (int) $user->id)) {
-      throw new ApiException('sow_velocity', __('You have opened too many surveys recently. Please take a break and try again later.', 'simple-offerwall'), 429);
+      throw new ApiException('sow_velocity', esc_html__('You have opened too many surveys recently. Please take a break and try again later.', 'simple-offerwall-earn-rewards'), 429);
     }
     $name = ucfirst((string) ($d['c'] ?: 'survey')) . ' survey #' . (int) $d['s'];
     FraudService::logEvent('survey_opened', (int) $user->id, ['network' => $d['n'], 'survey_id' => (int) $d['s'], 'name' => $name], 'info');
@@ -225,11 +227,13 @@ class SurveyService
       } elseif ($q['kind'] === 'select') {
         $allowed = array_column($q['options'], 'value');
         if ($allowed && !in_array((string) $value, $allowed, true)) {
-          throw new ApiException('sow_invalid_answer', sprintf(__('Invalid answer for "%s".', 'simple-offerwall'), $q['label']), 422);
+          /* translators: %s: profile question label */
+          throw new ApiException('sow_invalid_answer', sprintf(esc_html__('Invalid answer for "%s".', 'simple-offerwall-earn-rewards'), esc_html($q['label'])), 422);
         }
       } elseif ($q['kind'] === 'date') {
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $value)) {
-          throw new ApiException('sow_invalid_answer', sprintf(__('Please enter a date for "%s".', 'simple-offerwall'), $q['label']), 422);
+          /* translators: %s: profile question label */
+          throw new ApiException('sow_invalid_answer', sprintf(esc_html__('Please enter a date for "%s".', 'simple-offerwall-earn-rewards'), esc_html($q['label'])), 422);
         }
       }
       $value = mb_substr(sanitize_text_field((string) $value), 0, 500);
@@ -237,8 +241,9 @@ class SurveyService
         continue;
       }
       $wpdb->query($wpdb->prepare(
-        'INSERT INTO ' . UserProfileAnswers::t() . ' (user_id, question_id, question_kind, answer_value, created_at, updated_at) VALUES (%d, %d, %s, %s, %s, %s)
+        'INSERT INTO %i (user_id, question_id, question_kind, answer_value, created_at, updated_at) VALUES (%d, %d, %s, %s, %s, %s)
          ON DUPLICATE KEY UPDATE answer_value = VALUES(answer_value), question_kind = VALUES(question_kind), updated_at = VALUES(updated_at)',
+        UserProfileAnswers::t(),
         $user->id,
         $qid,
         $q['kind'],

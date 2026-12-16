@@ -18,8 +18,17 @@ export default defineConfig({
     target: 'es2019',
     rollupOptions: {
       input: resolve(__dirname, 'src/main.tsx'),
+      // React comes from WordPress (script handles react, react-dom, react-jsx-runtime; enqueued as
+      // dependencies by ThemeService) instead of being bundled — required by Plugin Check / WordPress.org.
+      external: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime'],
       output: {
         format: 'iife',
+        globals: {
+          react: 'React',
+          'react-dom': 'ReactDOM',
+          'react-dom/client': 'ReactDOM',
+          'react/jsx-runtime': 'ReactJSXRuntime',
+        },
         inlineDynamicImports: true,
         entryFileNames: 'main.js',
         assetFileNames: 'main.[ext]',

@@ -11,6 +11,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; uniqueness checks and reversals must hit the database directly
+
 /** Referral links, welcome bonus and the % commission on referred users' earnings. */
 class ReferralService
 {
@@ -19,7 +21,7 @@ class ReferralService
     global $wpdb;
     do {
       $code = (string) random_int(100000000000, 999999999999) . random_int(1000, 9999);
-      $exists = $wpdb->get_var($wpdb->prepare('SELECT 1 FROM ' . Users::t() . ' WHERE referral_code = %s', $code));
+      $exists = $wpdb->get_var($wpdb->prepare('SELECT 1 FROM %i WHERE referral_code = %s', Users::t(), $code));
     } while ($exists);
     return $code;
   }
@@ -43,11 +45,11 @@ class ReferralService
   {
     $code = trim($code);
     if (!preg_match('/^[A-Za-z0-9_-]{4,40}$/', $code)) {
-      throw new ApiException('sow_invalid_code', __('Use 4–40 letters, digits, dashes or underscores.', 'simple-offerwall'), 422);
+      throw new ApiException('sow_invalid_code', esc_html__('Use 4–40 letters, digits, dashes or underscores.', 'simple-offerwall-earn-rewards'), 422);
     }
     $other = Users::findOneBy(['referral_code' => $code]);
     if ($other && (int) $other->id !== (int) $user->id) {
-      throw new ApiException('sow_code_taken', __('That referral code is already taken.', 'simple-offerwall'), 409);
+      throw new ApiException('sow_code_taken', esc_html__('That referral code is already taken.', 'simple-offerwall-earn-rewards'), 409);
     }
     Users::updateRow((int) $user->id, ['referral_code' => $code]);
     return $code;
@@ -72,7 +74,7 @@ class ReferralService
     Users::updateRow((int) $newUser->id, ['referred_by' => (int) $ref->id]);
     $coins = (int) Settings::get('referral_welcome_coins', 100);
     if ($coins > 0) {
-      CoinLedger::credit((int) $newUser->id, CoinLedger::toUsd($coins), 'bonus', 'bonus', 'welcome-' . $newUser->id, __('Referral welcome bonus', 'simple-offerwall'));
+      CoinLedger::credit((int) $newUser->id, CoinLedger::toUsd($coins), 'bonus', 'bonus', 'welcome-' . $newUser->id, __('Referral welcome bonus', 'simple-offerwall-earn-rewards'));
     }
   }
 
@@ -91,7 +93,8 @@ class ReferralService
     if ($usd <= 0) {
       return;
     }
-    $id = CoinLedger::credit((int) $user->referred_by, $usd, 'referral', 'referral', 'ref-' . $tx->id, sprintf(__('Referral commission from %s', 'simple-offerwall'), Users::publicName($user)), ['referred_user' => (int) $user->id, 'transaction' => (int) $tx->id]);
+    /* translators: %s: public name of the referred user */
+    $id = CoinLedger::credit((int) $user->referred_by, $usd, 'referral', 'referral', 'ref-' . $tx->id, sprintf(__('Referral commission from %s', 'simple-offerwall-earn-rewards'), Users::publicName($user)), ['referred_user' => (int) $user->id, 'transaction' => (int) $tx->id]);
     if ($id) {
       Users::adjust((int) $user->referred_by, ['referral_earned_usd' => $usd]);
     }
@@ -105,11 +108,11 @@ class ReferralService
       return;
     }
     global $wpdb;
-    if ((int) $wpdb->query($wpdb->prepare("UPDATE " . Transactions::t() . " SET status = 'reversed' WHERE id = %d AND status <> 'reversed'", $c->id)) !== 1) {
+    if ((int) $wpdb->query($wpdb->prepare("UPDATE %i SET status = 'reversed' WHERE id = %d AND status <> 'reversed'", Transactions::t(), $c->id)) !== 1) {
       return;
     }
     $usd = (float) $c->reward_usd;
-    CoinLedger::credit((int) $c->user_id, -$usd, 'referral', 'referral', 'r-ref-' . $origTx->id, __('Referral commission reversed (chargeback)', 'simple-offerwall'));
+    CoinLedger::credit((int) $c->user_id, -$usd, 'referral', 'referral', 'r-ref-' . $origTx->id, __('Referral commission reversed (chargeback)', 'simple-offerwall-earn-rewards'));
     Users::adjust((int) $c->user_id, ['referral_earned_usd' => -$usd]);
   }
 
@@ -119,7 +122,7 @@ class ReferralService
     return [
       'code' => self::ensureCode($user),
       'link' => self::link(Users::findById((int) $user->id)),
-      'users_referred' => (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . Users::t() . ' WHERE referred_by = %d', $user->id)),
+      'users_referred' => (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE referred_by = %d', Users::t(), $user->id)),
       'total_earned_coins' => CoinLedger::toCoins((float) $user->referral_earned_usd),
       'commission_pct' => (float) Settings::get('referral_commission_pct', 10),
       'welcome_coins' => (int) Settings::get('referral_welcome_coins', 100),

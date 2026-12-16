@@ -11,6 +11,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; velocity counters must be read live, never from a cache
+
 /**
  * Four fraud layers (§8): device/IP log, VPN detection, velocity limits, admin rules engine.
  * Callers build a context array; evaluate() runs the enabled rules of the scope.
@@ -71,17 +73,17 @@ class FraudService
   public static function countEvents(string $type, ?int $userId, string $since, ?string $ip = null): int
   {
     global $wpdb;
-    $sql = 'SELECT COUNT(*) FROM ' . FraudEvents::t() . ' WHERE event_type = %s AND created_at >= %s';
-    $args = [$type, $since];
-    if ($userId !== null) {
-      $sql .= ' AND user_id = %d';
-      $args[] = $userId;
-    }
-    if ($ip !== null) {
-      $sql .= ' AND ip = %s';
-      $args[] = $ip;
-    }
-    return (int) $wpdb->get_var($wpdb->prepare($sql, ...$args));
+    // optional filters are folded into constant conditions so the statement stays a single prepared query
+    return (int) $wpdb->get_var($wpdb->prepare(
+      'SELECT COUNT(*) FROM %i WHERE event_type = %s AND created_at >= %s AND (%d = 0 OR user_id = %d) AND (%d = 0 OR ip = %s)',
+      FraudEvents::t(),
+      $type,
+      $since,
+      $userId !== null ? 1 : 0,
+      (int) $userId,
+      $ip !== null ? 1 : 0,
+      (string) $ip
+    ));
   }
 
   /** Velocity breach helper: logs and returns true when $count >= $limit. */
@@ -110,7 +112,7 @@ class FraudService
   public static function userContext(object $user): array
   {
     global $wpdb;
-    $since30 = sow_now('-30 days');
+    $since30 = simpleofferwall_now('-30 days');
     return [
       'id' => (int) $user->id,
       'status' => $user->status,
@@ -122,8 +124,8 @@ class FraudService
       'age_days' => \SimpleOfferwall\Models\Users::ageDays($user),
       'created_by_admin' => (bool) ($user->created_by_admin ?? false),
       'pending_today_usd' => \SimpleOfferwall\Models\Transactions::pendingSince((int) $user->id, current_time('Y-m-d') . ' 00:00:00'),
-      'tickets_granted_last_30d' => (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM " . sow_table('support_tickets') . " WHERE user_id = %d AND status = 'resolved_granted' AND resolved_at >= %s", $user->id, $since30)),
-      'device_count' => (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . sow_table('user_devices') . ' WHERE user_id = %d', $user->id)),
+      'tickets_granted_last_30d' => (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE user_id = %d AND status = 'resolved_granted' AND resolved_at >= %s", simpleofferwall_table('support_tickets'), $user->id, $since30)),
+      'device_count' => (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE user_id = %d', simpleofferwall_table('user_devices'), $user->id)),
     ];
   }
 }

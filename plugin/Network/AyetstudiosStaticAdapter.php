@@ -46,9 +46,9 @@ class AyetstudiosStaticAdapter extends AbstractAdapter
   {
     $r = $this->http->get(self::API_BASE . rawurlencode((string) $this->getAdslot()), ['apiKey' => $this->credential('api_key')], [], 30);
     if ($r['error'] || $r['status'] !== 200 || !is_array($r['json'])) {
-      throw new \RuntimeException('static_api error: ' . ($r['error'] ?: 'HTTP ' . $r['status']));
+      throw new \RuntimeException(esc_html('static_api error: ' . ($r['error'] ?: 'HTTP ' . $r['status'])));
     }
-    $offers = $r['json']['offers'] ?? (array_is_list($r['json']) ? $r['json'] : []);
+    $offers = $r['json']['offers'] ?? ($r['json'] === array_values($r['json']) ? $r['json'] : []);
     $offers = array_values(array_filter((array) $offers, 'is_array'));
 
     $csv = fn($v) => array_filter(array_map('trim', explode(',', strtolower((string) $v))));

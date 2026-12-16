@@ -80,7 +80,7 @@ class UsersService
     if ($days < 0 || $days > 365) {
       throw new ApiException('sow_invalid_days', 'Days must be between 0 and 365.', 422);
     }
-    $until = $days === 0 ? null : sow_now("+{$days} days");
+    $until = $days === 0 ? null : simpleofferwall_now("+{$days} days");
     Users::updateRow($userId, ['shoutbox_muted_until' => $until]);
     AuditService::log($days === 0 ? 'shoutbox_unmuted' : 'shoutbox_muted', 'user', $userId, ['days' => $days]);
     FraudService::logEvent('shoutbox_muted', $userId, ['days' => $days, 'until' => $until], 'info');

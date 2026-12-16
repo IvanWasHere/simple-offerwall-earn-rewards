@@ -12,6 +12,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; the admin payout queue must show live data
+
 class PayoutsController extends BaseController
 {
   public function index()
@@ -35,8 +37,10 @@ class PayoutsController extends BaseController
         $where .= ' AND p.user_id = %d';
         $args[] = $uid;
       }
-      $total = (int) $wpdb->get_var($args ? $wpdb->prepare("SELECT COUNT(*) FROM {$t} p WHERE {$where}", ...$args) : "SELECT COUNT(*) FROM {$t} p WHERE {$where}");
-      $rows = $wpdb->get_results($wpdb->prepare("SELECT p.*, u.email, u.status AS user_status FROM {$t} p LEFT JOIN " . Users::t() . " u ON u.id = p.user_id WHERE {$where} ORDER BY p.id DESC LIMIT %d OFFSET %d", ...array_merge($args, [$per, ($page - 1) * $per]))) ?: [];
+      // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $where is built from fixed SQL with %s/%d placeholders only
+      $total = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i p WHERE {$where}", $t, ...$args));
+      // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $where is built from fixed SQL with %s/%d placeholders only
+      $rows = $wpdb->get_results($wpdb->prepare("SELECT p.*, u.email, u.status AS user_status FROM %i p LEFT JOIN %i u ON u.id = p.user_id WHERE {$where} ORDER BY p.id DESC LIMIT %d OFFSET %d", $t, Users::t(), ...array_merge($args, [$per, ($page - 1) * $per]))) ?: [];
       return [
         'items' => array_map(fn($r) => PayoutService::toPublic(Payouts::hydrate($r), false) + ['user_id' => (int) $r->user_id, 'email' => $r->email, 'user_status' => $r->user_status, 'processor_note' => $r->processor_note], $rows),
         'total' => $total,

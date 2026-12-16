@@ -34,7 +34,7 @@ if (class_exists('\SimpleOfferwall\WPBones\Foundation\Plugin')) {
     /**
      * Fire when the plugin is loaded
      */
-    do_action('simple-offerwall_loaded');
+    do_action('simpleofferwall_loaded');
 
     return $plugin;
 }

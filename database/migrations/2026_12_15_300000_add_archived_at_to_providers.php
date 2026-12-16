@@ -4,6 +4,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- the plugin's own custom tables; one-time schema migration
+
 use SimpleOfferwall\WPBones\Database\Migration;
 
 /*
@@ -15,7 +17,7 @@ return new class extends Migration {
   {
     global $wpdb;
     $table = $this->table('sow_providers');
-    if (!$wpdb->get_var($wpdb->prepare("SHOW COLUMNS FROM `{$table}` LIKE %s", 'archived_at'))) {
+    if (!$wpdb->get_var($wpdb->prepare('SHOW COLUMNS FROM %i LIKE %s', $table, 'archived_at'))) {
       $this->query("ALTER TABLE `{$table}` ADD COLUMN archived_at DATETIME NULL AFTER is_configured");
     }
   }

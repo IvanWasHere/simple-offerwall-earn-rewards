@@ -24,6 +24,7 @@ class Log
     } catch (\Throwable $e) {
       // fall through
     }
+    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- last-resort fallback when the WP Bones logger is unavailable
     error_log($message);
   }
 }

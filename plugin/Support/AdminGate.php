@@ -28,7 +28,7 @@ class AdminGate
       self::$admin = $auth[0];
       return true;
     }
-    return new \WP_Error('sow_admin_unauthorized', __('Please log in to the admin panel.', 'simple-offerwall'), ['status' => 401]);
+    return new \WP_Error('sow_admin_unauthorized', __('Please log in to the admin panel.', 'simple-offerwall-earn-rewards'), ['status' => 401]);
   }
 
   /** Only real WordPress administrators (the wp-admin Settings page). */

@@ -8,6 +8,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; device/IP fraud lookups must reflect live data
+
 /** Layer 1 (§8.1): device + IP log. */
 class DeviceService
 {
@@ -31,10 +33,11 @@ class DeviceService
   {
     global $wpdb;
     return (int) $wpdb->get_var($wpdb->prepare(
-      'SELECT COUNT(DISTINCT user_id) FROM ' . UserDevices::t() . ' WHERE fingerprint_hash = %s AND user_id <> %d AND last_seen_at >= %s',
+      'SELECT COUNT(DISTINCT user_id) FROM %i WHERE fingerprint_hash = %s AND user_id <> %d AND last_seen_at >= %s',
+      UserDevices::t(),
       $hash,
       (int) $exceptUserId,
-      sow_now("-{$days} days")
+      simpleofferwall_now("-{$days} days")
     ));
   }
 
@@ -42,10 +45,11 @@ class DeviceService
   {
     global $wpdb;
     return (int) $wpdb->get_var($wpdb->prepare(
-      'SELECT COUNT(DISTINCT user_id) FROM ' . UserDevices::t() . ' WHERE ip = %s AND user_id <> %d AND last_seen_at >= %s',
+      'SELECT COUNT(DISTINCT user_id) FROM %i WHERE ip = %s AND user_id <> %d AND last_seen_at >= %s',
+      UserDevices::t(),
       $ip,
       (int) $exceptUserId,
-      sow_now("-{$days} days")
+      simpleofferwall_now("-{$days} days")
     ));
   }
 
@@ -56,13 +60,13 @@ class DeviceService
   {
     global $wpdb;
     $now = current_time('mysql');
-    $isNewIp = !(bool) $wpdb->get_var($wpdb->prepare('SELECT 1 FROM ' . UserDevices::t() . ' WHERE user_id = %d AND ip = %s LIMIT 1', $userId, $ip));
+    $isNewIp = !(bool) $wpdb->get_var($wpdb->prepare('SELECT 1 FROM %i WHERE user_id = %d AND ip = %s LIMIT 1', UserDevices::t(), $userId, $ip));
     $device = UserDevices::findOneBy(['user_id' => $userId, 'fingerprint_hash' => $fpHash, 'ip' => $ip]);
     if ($device) {
       UserDevices::updateRow((int) $device->id, ['last_seen_at' => $now, 'user_agent' => mb_substr($ua, 0, 255)]);
       return [UserDevices::findById((int) $device->id), false, false];
     }
-    $isNewDevice = !(bool) $wpdb->get_var($wpdb->prepare('SELECT 1 FROM ' . UserDevices::t() . ' WHERE user_id = %d AND fingerprint_hash = %s LIMIT 1', $userId, $fpHash));
+    $isNewDevice = !(bool) $wpdb->get_var($wpdb->prepare('SELECT 1 FROM %i WHERE user_id = %d AND fingerprint_hash = %s LIMIT 1', UserDevices::t(), $userId, $fpHash));
     $id = UserDevices::insertRow([
       'user_id' => $userId,
       'fingerprint_hash' => $fpHash,
@@ -84,14 +88,14 @@ class DeviceService
   public static function devicesLast24h(int $userId): int
   {
     global $wpdb;
-    return (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(DISTINCT fingerprint_hash) FROM ' . UserDevices::t() . ' WHERE user_id = %d AND last_seen_at >= %s', $userId, sow_now('-1 day')));
+    return (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(DISTINCT fingerprint_hash) FROM %i WHERE user_id = %d AND last_seen_at >= %s', UserDevices::t(), $userId, simpleofferwall_now('-1 day')));
   }
 
   /** Latest non-banned device of the user (for custom_1). */
   public static function activeDeviceId(int $userId): ?int
   {
     global $wpdb;
-    $id = $wpdb->get_var($wpdb->prepare('SELECT id FROM ' . UserDevices::t() . ' WHERE user_id = %d AND is_banned = 0 ORDER BY last_seen_at DESC LIMIT 1', $userId));
+    $id = $wpdb->get_var($wpdb->prepare('SELECT id FROM %i WHERE user_id = %d AND is_banned = 0 ORDER BY last_seen_at DESC LIMIT 1', UserDevices::t(), $userId));
     return $id ? (int) $id : null;
   }
 }

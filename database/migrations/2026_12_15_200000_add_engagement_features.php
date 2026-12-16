@@ -4,6 +4,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- the plugin's own custom tables; one-time schema migration and backfill
+
 use SimpleOfferwall\WPBones\Database\Migration;
 
 /*
@@ -15,7 +17,7 @@ return new class extends Migration {
   {
     global $wpdb;
     $users = $this->table('sow_users');
-    $cols = array_map('strtolower', (array) $wpdb->get_col("DESCRIBE `{$users}`", 0));
+    $cols = array_map('strtolower', (array) $wpdb->get_col($wpdb->prepare('DESCRIBE %i', $users), 0));
     $add = [
       'display_name' => "VARCHAR(40) NULL AFTER email",
       'profile_public' => "TINYINT(1) NOT NULL DEFAULT 1 AFTER display_name",
@@ -32,12 +34,12 @@ return new class extends Migration {
         $this->query("ALTER TABLE `{$users}` ADD COLUMN {$col} {$def}");
       }
     }
-    $idx = (array) $wpdb->get_col("SHOW INDEX FROM `{$users}`", 2);
+    $idx = (array) $wpdb->get_col($wpdb->prepare('SHOW INDEX FROM %i', $users), 2);
     if (!in_array('uniq_referral_code', $idx, true)) {
       $this->query("ALTER TABLE `{$users}` ADD UNIQUE KEY uniq_referral_code (referral_code), ADD KEY idx_referred_by (referred_by)");
     }
     // backfill referral codes
-    foreach ((array) $wpdb->get_col("SELECT id FROM `{$users}` WHERE referral_code IS NULL") as $id) {
+    foreach ((array) $wpdb->get_col($wpdb->prepare('SELECT id FROM %i WHERE referral_code IS NULL', $users)) as $id) {
       $wpdb->update($users, ['referral_code' => \SimpleOfferwall\Services\ReferralService::generateCode()], ['id' => (int) $id]);
     }
 

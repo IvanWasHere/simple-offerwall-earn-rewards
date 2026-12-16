@@ -20,7 +20,7 @@ class PaypalPayoutMethod extends AbstractPayoutMethod
 
   public function validateDestination(string $destination, array $input = []): bool|string
   {
-    return is_email($destination) ? true : __('Please enter your PayPal email address.', 'simple-offerwall');
+    return is_email($destination) ? true : __('Please enter your PayPal email address.', 'simple-offerwall-earn-rewards');
   }
 
   public function initiate(object $payout): PayoutResult
@@ -50,7 +50,7 @@ class PaypalPayoutMethod extends AbstractPayoutMethod
     ], ['Authorization' => 'Bearer ' . $token], 30, true);
     $batch = $r['json']['batch_header']['payout_batch_id'] ?? null;
     if (!$batch) {
-      throw new \RuntimeException('PayPal payout failed: ' . ($r['json']['message'] ?? $r['error'] ?? 'HTTP ' . $r['status']));
+      throw new \RuntimeException(esc_html('PayPal payout failed: ' . ($r['json']['message'] ?? $r['error'] ?? 'HTTP ' . $r['status'])));
     }
     return new PayoutResult('processing', $batch, 'PayPal Payouts API batch created');
   }
