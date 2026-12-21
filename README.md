@@ -75,7 +75,7 @@ Both endpoints are configurable in Settings → General.
 
 ## 3. The user portal
 
-A React single-page app on `/surveys` with a side menu, light and dark modes, mobile-friendly. The previous dashboard lives on as the separate `sow-classic` dashboard theme. (The screenshots below still show that previous design.) Users authenticate with a bearer session token (stored in `sessionStorage`, optional "remember me").
+A React single-page app on `/surveys` with a side menu, light and dark modes, mobile-friendly. The previous dashboard lives on as the separate `sow-classic` dashboard theme. Users authenticate with a bearer session token (stored in `sessionStorage`, optional "remember me").
 
 ### Landing & sign-up
 Visitors see what the site offers; content previews are blurred until they sign up. Sign-up collects email, optional display name and password, plus a device fingerprint for fraud checks. Referral links (`/surveys/r/<code>`) pre-fill the referral.
@@ -86,7 +86,8 @@ Visitors see what the site offers; content previews are blurred until they sign 
 ### Home
 Balance, level progress, pending rewards, recommended tasks, surveys and all offerwalls in one page. A live activity bar (can be turned off) shows recent earnings.
 
-![Earn page](docs/screenshots/portal-earn.jpg)
+![Home page](docs/screenshots/portal-earn.jpg)
+![Home page in dark mode](docs/screenshots/portal-dark.jpg)
 
 ### Surveys
 Surveys come **live** from survey-API networks (e.g. ayeT-Studios Surveywall) for the current user — **they are not stored in the database**. The list is cached in the browser for **15 minutes** (*Updated X min ago* / refresh button). Each card shows length, missing qualifications, category, rating and coins; opening one uses a signed, user-bound token and opens the survey in a **new tab**; when the user comes back, the list reloads. A banner invites users to complete their profiling questions to unlock more surveys.
@@ -94,14 +95,15 @@ Surveys come **live** from survey-API networks (e.g. ayeT-Studios Surveywall) fo
 ![Surveys page](docs/screenshots/portal-surveys.jpg)
 
 ### Tasks & My Tasks
-Offers from offer-API networks (Static API and Offerwall API) are **saved as campaigns** and shown as cards with sort and device filters. Users can search and filter by device, category and provider. Clicking opens a detail dialog (description, CPE tasks) and the tracked link. Started offers move to **My Tasks**, with pending and earned rewards.
+Offers from offer-API networks (Static API and Offerwall API) are **saved as campaigns** and shown as cards. Users can search, sort and filter by device, category and provider. Clicking opens a detail dialog (description, CPE tasks) and the tracked link. Started offers move to **My Tasks**, with pending and earned rewards.
 
-![Offers page](docs/screenshots/portal-offers.jpg)
+![Tasks page](docs/screenshots/portal-offers.jpg)
+![My Tasks page](docs/screenshots/portal-mytasks.jpg)
 
 ### Wallet
 Balance, promo codes and withdrawals. Payout methods (PayPal, each configured cryptocurrency) and the gift-card catalogue. Amounts are entered in coins; fees, minimums, maximums and the balance are validated. Below: the user's withdrawals (gift-card codes are revealed here after approval).
 
-![Withdraw page](docs/screenshots/portal-withdraw.jpg)
+![Wallet page](docs/screenshots/portal-withdraw.jpg)
 
 ### Leaderboard
 Daily and monthly boards for surveys and offers with a podium, countdown to reset and optional prizes.
@@ -111,25 +113,26 @@ Daily and monthly boards for surveys and offers with a podium, countdown to rese
 ### Rewards & Affiliates
 Daily bonus with a streak multiplier, level program, daily and weekly missions (quests) and promo codes. Affiliates has its own page: code, link with QR code, revenue chart and commission history.
 
-![Rewards — daily bonus](docs/screenshots/portal-rewards.jpg)
-![Rewards — quests, bonus code, referrals](docs/screenshots/portal-rewards-quests.jpg)
+![Rewards: level, bonuses](docs/screenshots/portal-rewards.jpg)
+![Rewards: level program and missions](docs/screenshots/portal-rewards-quests.jpg)
+![Affiliates](docs/screenshots/portal-affiliates.jpg)
 
 ### Profile
 Level/XP, stats, an earnings chart (30 days / 7 days / 24 hours) and tabs for tasks, settings, security, transactions, withdrawals and achievements. Settings: dark mode, activity bar, balance animation, earn sound, local currency, display name, public/private profile, country, sign out and delete account.
 
 ![Profile](docs/screenshots/portal-profile.jpg)
-![Profile settings & referrals](docs/screenshots/portal-profile-settings.jpg)
+![Profile settings](docs/screenshots/portal-profile-settings.jpg)
 
 ### Support & Help Center
 Users open tickets (typically "completed but not credited"), optionally linked to an earnings entry, and see admin replies. Limits: 3 tickets per day, 1 per campaign per day.
 
 ![Support](docs/screenshots/portal-support.jpg)
-![FAQ](docs/screenshots/portal-faq.jpg)
+![Help Center](docs/screenshots/portal-faq.jpg)
 
 ### Community chat
 A public chat in a floating panel. Everyone can read; posting unlocks after a minimum account age and lifetime earnings (both configurable). Messages are filtered (links, profanity) and rate-limited.
 
-![Chat drawer](docs/screenshots/portal-chat.jpg)
+![Community chat](docs/screenshots/portal-chat.jpg)
 
 ---
 
