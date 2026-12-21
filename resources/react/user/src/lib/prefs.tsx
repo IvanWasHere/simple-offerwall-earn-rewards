@@ -11,12 +11,10 @@ export interface Prefs {
   balance_animation: boolean;
   earn_sound: boolean;
   local_currency: boolean;
-  /** Live feed of recent earnings under the header. */
-  activity_bar: boolean;
 }
 
 const KEY = 'sow_prefs';
-const DEFAULTS: Prefs = { theme: 'light', language: 'en', balance_animation: true, earn_sound: false, local_currency: false, activity_bar: true };
+const DEFAULTS: Prefs = { theme: 'light', language: 'en', balance_animation: true, earn_sound: false, local_currency: false };
 
 function normalize(p: UiPrefs | unknown[] | null | undefined): Partial<Prefs> {
   if (!p || Array.isArray(p) || typeof p !== 'object') return {};
@@ -26,7 +24,6 @@ function normalize(p: UiPrefs | unknown[] | null | undefined): Partial<Prefs> {
   if (typeof p.balance_animation === 'boolean') out.balance_animation = p.balance_animation;
   if (typeof p.earn_sound === 'boolean') out.earn_sound = p.earn_sound;
   if (typeof p.local_currency === 'boolean') out.local_currency = p.local_currency;
-  if (typeof p.activity_bar === 'boolean') out.activity_bar = p.activity_bar;
   return out;
 }
 

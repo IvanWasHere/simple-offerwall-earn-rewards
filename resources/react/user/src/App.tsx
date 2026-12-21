@@ -8,7 +8,6 @@ import { config } from './config';
 import { ChatDock } from './layout/ChatDock';
 import { Footer } from './layout/Footer';
 import { Header } from './layout/Header';
-import { LiveTicker } from './layout/LiveTicker';
 import { Sidebar } from './layout/Sidebar';
 import { PrefsProvider, usePrefs } from './lib/prefs';
 import { useMedia } from './lib/useMedia';
@@ -141,7 +140,6 @@ function Shell() {
         {nav.open && <Sidebar modal={nav.modal} onClose={nav.hide} />}
         <div className="sow-content">
           <Header navOpen={nav.open && !nav.modal} onNav={nav.show} />
-          {prefs.activity_bar && <LiveTicker />}
           <main id="sow-main" className="sow-main" tabIndex={-1}>
             <Routes>
               <Route path="/" element={<EarnPage />} />

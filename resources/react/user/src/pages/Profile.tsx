@@ -62,7 +62,6 @@ function SiteSettings() {
           </select>
         </div>
         <Toggle label="Dark mode" hint="Use dark colours on this portal." checked={prefs.theme === 'dark'} onChange={(v) => save({ theme: v ? 'dark' : 'light' })} />
-        <Toggle label="Activity bar" hint="Show a feed of recent earnings at the top of the page." checked={prefs.activity_bar} onChange={(v) => save({ activity_bar: v })} />
         <Toggle label="Balance animation" hint="Count your balance up whenever you earn." checked={prefs.balance_animation} onChange={(v) => save({ balance_animation: v })} />
         <Toggle label="Earn sound" hint="Play a short sound when coins arrive." checked={prefs.earn_sound} onChange={(v) => save({ earn_sound: v })} />
         <Toggle label="Show local currency" hint="Show the approximate dollar value next to your coin balance." checked={prefs.local_currency} onChange={(v) => save({ local_currency: v })} />
