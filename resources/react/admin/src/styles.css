@@ -2067,7 +2067,7 @@ body.admin-bar .sow-overlay--drawer {
 }
 .sow-imgrow {
   display: grid;
-  grid-template-columns: minmax(110px, 34%) 1fr 36px;
+  grid-template-columns: minmax(110px, 26%) 36px minmax(0, 1fr) auto 76px;
   gap: 8px;
   align-items: center;
 }
@@ -2076,6 +2076,14 @@ body.admin-bar .sow-overlay--drawer {
 }
 .sow-admin .sow-imgrow input {
   width: 100%;
+}
+@media (max-width: 700px) {
+  .sow-imgrow {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  .sow-imgrow__label {
+    grid-column: 1 / -1;
+  }
 }
 .sow-imgpreview {
   width: 36px;
@@ -2087,6 +2095,13 @@ body.admin-bar .sow-overlay--drawer {
   display: grid;
   place-items: center;
   overflow: hidden;
+}
+.sow-imgpreview.is-empty {
+  color: var(--sow-muted);
+}
+.sow-imgpreview.is-broken {
+  border-color: var(--sow-danger, #d1242f);
+  color: var(--sow-danger, #d1242f);
 }
 .sow-imgpreview img {
   max-width: 100%;
@@ -2331,4 +2346,51 @@ body.admin-bar .sow-overlay--drawer {
 .sow-wysiwyg .wp-editor-tabs button {
   min-height: 0;
   box-shadow: none;
+}
+
+/* FAQ editor */
+.sow-faqed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sow-faqed__item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--sow-border);
+  border-radius: 8px;
+}
+.sow-faqed__item.is-invalid {
+  border-color: var(--sow-danger, #d1242f);
+}
+.sow-faqed__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sow-admin .sow-faqed__head input {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.sow-faqed__num {
+  flex: none;
+  width: 22px;
+  color: var(--sow-muted);
+  font-size: 12px;
+  text-align: center;
+}
+.sow-admin .sow-faqed textarea {
+  width: 100%;
+  resize: vertical;
+}
+.sow-faqed__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sow-faqed__foot > :last-child {
+  margin-left: auto;
 }

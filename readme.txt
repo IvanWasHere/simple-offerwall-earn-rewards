@@ -266,6 +266,8 @@ All notable changes to SimpleOfferwall.
 = Unreleased =
 * New default user dashboard: side menu, wallet page, races, level program, affiliates page, help center, live activity bar, and light and dark modes.
 * My Tasks: users can find the offers they started, with pending and earned rewards.
+* FAQ: edit the Help Center questions and answers under Settings → FAQ (basic formatting and links, {currency} and {rate} placeholders).
+* Admin image fields (gift card and payout method images) can pick images from the media library, and previews show when an image is missing or fails to load.
 * The previous dashboard is now a separate dashboard theme, SOW Classic. To keep it, install the `sow-classic` theme and activate it under Settings → Themes.
 
 = 0.0.6 =

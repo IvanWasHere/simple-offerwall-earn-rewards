@@ -3,18 +3,17 @@ import { Link } from 'react-router-dom';
 import { Chevron, Icon, IconBox, SectionHead, type SolidName } from '../components/brand';
 import { Empty } from '../components/ui';
 import { config } from '../config';
+import { num, stripTags } from '../lib/format';
 
-const rate = () => `${config.usdToCurrency.toLocaleString()} ${config.currencyPlural.toLowerCase()} = $1.00`;
+const rate = () => `${num(config.usdToCurrency)} ${config.currencyPlural.toLowerCase()} = $1.00`;
 
-const ITEMS: { q: string; a: () => string }[] = [
-  { q: 'How do I earn?', a: () => 'Pick a survey, a task or a partner wall and complete the task as described. When the partner confirms it, the coins land in your balance.' },
-  { q: 'What are coins worth?', a: () => `Coins are our reward currency: ${rate()}. Your balance is always shown in coins with the dollar value next to it.` },
-  { q: 'Why is my reward pending?', a: () => 'Some partners hold rewards for a short review period before confirming them. Pending coins move to your available balance automatically once confirmed.' },
-  { q: "I completed a task but wasn't credited.", a: () => 'Partners can take up to 24 hours to report. If it still has not arrived, open a support ticket and attach the related entry so we can chase it.' },
-  { q: 'How do withdrawals work?', a: () => 'Open your Wallet, choose PayPal, crypto or a gift card and enter the amount in coins. Requests are reviewed and usually processed within a few days.' },
-  { q: 'Can I have more than one account?', a: () => 'No. One account per person and household. Duplicate accounts, VPNs and fake information lead to rewards being reversed and accounts closed.' },
-  { q: 'How does the daily bonus work?', a: () => 'Claim once per day to build a streak. Each consecutive day raises your multiplier; your level raises the base amount.' },
-];
+/** Fill in {currency} and {rate}; a sentence that starts with {currency} gets the capitalised name. */
+export function fillFaq(text: string): string {
+  return text
+    .replace(/(^|[.!?]\s+|<p>|<li>)\{currency\}/g, (_, pre: string) => pre + config.currencyPlural)
+    .replace(/\{currency\}/g, config.currencyPlural.toLowerCase())
+    .replace(/\{rate\}/g, rate());
+}
 
 const WAYS: { to: string; icon: SolidName; title: string; text: string }[] = [
   { to: '/offers', icon: 'tasks', title: 'Tasks', text: 'Try apps and games and get paid for every step' },
@@ -26,7 +25,9 @@ const WAYS: { to: string; icon: SolidName; title: string; text: string }[] = [
 export function FaqPage() {
   const [search, setSearch] = useState('');
   const q = search.trim().toLowerCase();
-  const items = ITEMS.map((it) => ({ q: it.q, a: it.a() })).filter((it) => !q || `${it.q} ${it.a}`.toLowerCase().includes(q));
+  const items = config.faq
+    .map((f) => ({ q: fillFaq(f.question), a: fillFaq(f.answer) }))
+    .filter((it) => !q || `${it.q} ${stripTags(it.a)}`.toLowerCase().includes(q));
   return (
     <div className="sow-page">
       <section className="sow-helphero">
@@ -44,8 +45,12 @@ export function FaqPage() {
         <SectionHead title="Frequently asked questions" />
         {items.length === 0 ? (
           <div className="sow-panel">
-            <Empty title="No answers found" icon="book">
-              Try other words, or <Link to="/support" className="sow-link">contact support</Link>.
+            <Empty title={config.faq.length ? 'No answers found' : 'No questions yet'} icon="book">
+              {config.faq.length ? 'Try other words, or ' : 'Have a question? '}
+              <Link to="/support" className="sow-link">
+                Contact support
+              </Link>
+              .
             </Empty>
           </div>
         ) : (
@@ -53,7 +58,8 @@ export function FaqPage() {
             {items.map((it) => (
               <details key={it.q} className="sow-faq__item">
                 <summary>{it.q}</summary>
-                <p>{it.a}</p>
+                {/* admin-written answer, sanitized with wp_kses on save and again on output (Settings::sanitizeFaq) */}
+                <div className="sow-faq__a" dangerouslySetInnerHTML={{ __html: it.a }} />
               </details>
             ))}
           </div>

@@ -124,7 +124,7 @@ Level/XP, stats, an earnings chart (30 days / 7 days / 24 hours) and tabs for ta
 ![Profile settings](docs/screenshots/portal-profile-settings.jpg)
 
 ### Support & Help Center
-Users open tickets (typically "completed but not credited"), optionally linked to an earnings entry, and see admin replies. Limits: 3 tickets per day, 1 per campaign per day.
+The Help Center shows the questions admins write under Settings → FAQ, with search. Users open tickets (typically "completed but not credited"), optionally linked to an earnings entry, and see admin replies. Limits: 3 tickets per day, 1 per campaign per day.
 
 ![Support](docs/screenshots/portal-support.jpg)
 ![Help Center](docs/screenshots/portal-faq.jpg)
@@ -211,7 +211,7 @@ Moderation feed (hide/unhide messages, mute users) and chat settings (minimum ac
 ![Shoutbox moderation](docs/screenshots/admin-shoutbox.jpg)
 
 ### Settings
-General (endpoints, currency & coin rate, reward share, payout limits, hold periods, sessions, external-identifier prefix), Payouts, Fraud (velocity limits, VPN detection), Integrations (reCAPTCHA, admin email), **Rewards & engagement** (referrals, daily bonus, quests, leaderboard prizes, images), Themes and a Danger zone (arm data deletion on uninstall).
+General (endpoints, currency & coin rate, reward share, payout limits, hold periods, sessions, external-identifier prefix), Payouts, Fraud (velocity limits, VPN detection), Integrations (reCAPTCHA, admin email), **Rewards & engagement** (referrals, daily bonus, quests, leaderboard prizes, images), **FAQ** (Help Center questions), Themes and a Danger zone (arm data deletion on uninstall).
 
 ![Settings](docs/screenshots/admin-settings.jpg)
 ![Rewards & engagement settings](docs/screenshots/admin-settings-rewards.jpg)

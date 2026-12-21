@@ -69,6 +69,14 @@ class SettingsController extends BaseController
       if (isset($in['trusted_proxy_header']) && !in_array($in['trusted_proxy_header'], ['', 'HTTP_X_FORWARDED_FOR', 'HTTP_CF_CONNECTING_IP', 'HTTP_X_REAL_IP'], true)) {
         throw new ApiException('sow_invalid_setting', 'Unsupported proxy header.', 422);
       }
+      if (array_key_exists('faq_items', $in)) {
+        foreach (is_array($in['faq_items']) ? $in['faq_items'] : [] as $i => $item) {
+          if (is_array($item) && mb_strlen(trim((string) ($item['answer'] ?? ''))) > Settings::FAQ_ANSWER_MAX) {
+            throw new ApiException('sow_invalid_setting', esc_html(sprintf('FAQ question %d: the answer is longer than %d characters.', $i + 1, Settings::FAQ_ANSWER_MAX)), 422);
+          }
+        }
+        $in['faq_items'] = Settings::sanitizeFaq($in['faq_items']);
+      }
       if (array_key_exists('footer_links', $in)) {
         $in['footer_links'] = Settings::sanitizeFooterLinks($in['footer_links']);
       }

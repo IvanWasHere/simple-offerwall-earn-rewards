@@ -200,6 +200,7 @@ class ThemeService
       'racePrizes' => LeaderboardService::prizePools(),
       'footerBrandHtml' => Settings::sanitizeFooterBrand(Settings::get('footer_brand_html', '')),
       'footerLinksTitle' => (string) Settings::get('footer_links_title', ''),
+      'faq' => Settings::faqItems(),
       'footerLinks' => Settings::sanitizeFooterLinks(Settings::get('footer_links', [])),
       'theme' => self::active()['slug'],
       'themeAssetsUrl' => (string) (self::active()['assets_url'] ?? ''),

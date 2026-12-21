@@ -16,9 +16,16 @@ export interface SowConfig {
   footerLinksTitle: string;
   /** Admin-defined footer links, already sanitized server-side. */
   footerLinks: FooterLink[];
+  /** Help center questions; answers are sanitized HTML with {currency} / {rate} placeholders. */
+  faq: FaqItem[];
   /** Total leaderboard prize coins per period; 0 = prizes are off. */
   racePrizes: { daily: number; monthly: number };
   theme: string;
+}
+
+export interface FaqItem {
+  question: string;
+  answer: string;
 }
 
 export interface FooterLink {
@@ -57,6 +64,7 @@ export const config: SowConfig = {
   footerBrandHtml: typeof raw.footerBrandHtml === 'string' ? raw.footerBrandHtml : '',
   footerLinksTitle: typeof raw.footerLinksTitle === 'string' ? raw.footerLinksTitle : 'Legal', // '' = no heading
   footerLinks: Array.isArray(raw.footerLinks) ? raw.footerLinks.filter((l) => l && l.label && /^(https?:\/\/|mailto:|tel:|\/(?![\/\\]))/i.test(l.url)) : [],
+  faq: Array.isArray(raw.faq) ? raw.faq.filter((f) => f && typeof f.question === 'string' && typeof f.answer === 'string') : [],
   racePrizes: { daily: Number(raw.racePrizes?.daily) || 0, monthly: Number(raw.racePrizes?.monthly) || 0 },
   theme: raw.theme || 'default',
 };

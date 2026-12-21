@@ -444,6 +444,11 @@ export interface GiftInventoryRow {
   count: number;
 }
 
+export interface FaqItemCfg {
+  question: string;
+  answer: string;
+}
+
 export interface FooterLinkCfg {
   label: string;
   url: string;
@@ -504,6 +509,7 @@ export interface SettingsData {
   footer_brand_html: string;
   footer_links_title: string;
   footer_links: FooterLinkCfg[];
+  faq_items: FaqItemCfg[];
   active_theme: string;
   _meta: {
     prefix_locked: boolean;

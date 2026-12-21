@@ -1,8 +1,10 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { api } from '../api';
 import { useAsync } from '../hooks';
 import type { NetworksIndex, SettingsData } from '../types';
-import { asObject, int, isPlainObject, safeUrl } from '../format';
+import { asObject, int, isPlainObject } from '../format';
+import { ImagePreview } from '../components/ImagePreview';
+import { MediaPicker } from '../components/MediaPicker';
 import { Alert, Card, Field, Toggle } from '../components/ui';
 
 type Setter = (k: string, v: unknown) => void;
@@ -49,19 +51,37 @@ function NumRow({ value, onChange, label, step = '1', addValue = 0 }: { value: N
 }
 
 function ImageRows({ rows, value, onChange }: { rows: { key: string; label: ReactNode }[]; value: Record<string, string>; onChange: (v: Record<string, string>) => void }) {
+  const [picking, setPicking] = useState<string | null>(null);
   return (
     <div className="sow-imgrows">
       {rows.map((r) => {
         const url = value[r.key] || '';
-        const preview = safeUrl(url);
         return (
           <div key={r.key} className="sow-imgrow">
             <span className="sow-imgrow__label">{r.label}</span>
-            <input type="text" placeholder="https://…/logo.png" value={url} onChange={(e) => onChange({ ...value, [r.key]: e.target.value })} />
-            <span className="sow-imgpreview">{preview ? <img src={preview} alt="" /> : null}</span>
+            <ImagePreview url={url} />
+            <input type="text" placeholder="https://…/logo.png" aria-label={`Image URL: ${typeof r.label === 'string' ? r.label : r.key}`} value={url} onChange={(e) => onChange({ ...value, [r.key]: e.target.value })} />
+            <button type="button" className="sow-btn" onClick={() => setPicking(r.key)}>
+              Media library
+            </button>
+            {url ? (
+              <button type="button" className="sow-btn sow-btn--ghost" title="Remove image" onClick={() => onChange({ ...value, [r.key]: '' })}>
+                Remove
+              </button>
+            ) : (
+              <span />
+            )}
           </div>
         );
       })}
+      <MediaPicker
+        open={picking !== null}
+        onClose={() => setPicking(null)}
+        onSelect={(m) => {
+          if (picking !== null) onChange({ ...value, [picking]: m.url });
+          setPicking(null);
+        }}
+      />
     </div>
   );
 }

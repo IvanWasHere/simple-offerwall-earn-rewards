@@ -21,6 +21,18 @@ function current_time($type) { return $type === 'timestamp' ? time() : gmdate($t
 function apply_filters($tag, $value) { return $value; }
 function is_email($e) { return (bool) filter_var($e, FILTER_VALIDATE_EMAIL); }
 function __($s) { return $s; }
+function wp_kses($s, $allowed) {
+  // test stub: keep allowed tags, drop their disallowed attributes and javascript: links
+  $s = strip_tags((string) $s, array_map(fn($t) => "<{$t}>", array_keys($allowed)));
+  return preg_replace_callback('/<(\w+)([^>]*)>/', function ($m) use ($allowed) {
+    $keep = '';
+    preg_match_all('/(\w+)="([^"]*)"/', $m[2], $attrs, PREG_SET_ORDER);
+    foreach ($attrs as [, $name, $val]) {
+      if (isset($allowed[strtolower($m[1])][strtolower($name)]) && !preg_match('/^\s*javascript:/i', $val)) $keep .= " {$name}=\"{$val}\"";
+    }
+    return "<{$m[1]}{$keep}>";
+  }, $s);
+}
 function sanitize_text_field($s) { return trim(preg_replace('/[\r\n\t ]+/', ' ', strip_tags((string) $s))); }
 function esc_url_raw($url, $protocols = null) {
   $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));

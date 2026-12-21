@@ -147,6 +147,7 @@ Printed before your script by `simpleofferwall_theme_enqueue_app()`. It is also 
   "recaptchaSiteKey": "",
   "shoutboxEnabled": true,
   "racePrizes": { "daily": 0, "monthly": 9000 },
+  "faq": [{ "question": "How do I earn?", "answer": "Pick a survey or a task…" }],
   "theme": "wp:my-rewards-theme",
   "themeAssetsUrl": "https://example.com/wp-content/themes/my-rewards-theme/",
   "themeContract": 1
@@ -156,6 +157,7 @@ Printed before your script by `simpleofferwall_theme_enqueue_app()`. It is also 
 - `userBaseUrl`: use it as the **router basename**. Admins can change the endpoint, so never hard-code `/surveys`.
 - `usdToCurrency`: the coin rate. Fields named `*_usd`, plus `balance` / `pending_balance` / `lifetime_*` on the
   user, are **USD**: multiply them by this rate to show coins. Fields named `*_coins` are already coins.
+- `faq`: the Help Center questions from Settings → FAQ, in order. `answer` is sanitized HTML (links, bold, italic, lists; line breaks kept). Replace `{currency}` with your currency name and `{rate}` with the exchange rate before showing them.
 - `racePrizes`: total leaderboard prize coins per period over both boards; `0` while prizes are off.
 - `rememberMe`: when `false`, keep the token in `sessionStorage` only.
 

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api';
 import type { NetworkDetail, SchemaField } from '../../types';
-import { asObject, safeUrl, truthy } from '../../format';
+import { asObject, truthy } from '../../format';
 
 /** Display-only fields every network has (shown under "Portal display"). */
 const PORTAL_KEYS = ['logo_url', 'bonus_pct', 'hot', 'category', 'description'];
 import { Field, Toggle, Alert } from '../../components/ui';
+import { ImagePreview } from '../../components/ImagePreview';
 import { MediaPicker } from '../../components/MediaPicker';
 import { parseJson } from '../../components/JsonView';
 import { useToast } from '../../components/Toast';
@@ -178,11 +179,10 @@ export function SettingsTab({ detail, onSaved }: { detail: NetworkDetail; onSave
         );
       }
       default: {
-        const preview = f.key === 'logo_url' ? safeUrl(String(v ?? '')) : undefined;
         return (
           <Field key={f.key} label={label} required={f.required} wide={f.type === 'text'}>
             <div className="sow-input-group">
-              {f.key === 'logo_url' && <span className="sow-imgpreview">{preview ? <img src={preview} alt="Logo preview" /> : null}</span>}
+              {f.key === 'logo_url' && <ImagePreview url={String(v ?? '')} alt="Logo preview" />}
               <input type={f.type === 'number' ? 'number' : 'text'} step="any" value={String(v ?? '')} placeholder={f.placeholder} onChange={(e) => setVal(f, e.target.value)} />
               {f.key === 'logo_url' && (
                 <>

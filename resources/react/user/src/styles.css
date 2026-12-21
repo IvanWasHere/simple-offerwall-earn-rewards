@@ -1022,9 +1022,23 @@ body.sow-body[data-sow-theme='dark'] {
   background: var(--sow-surface);
   color: var(--sow-text);
 }
+/* text fields: one soft ring instead of the browser outline (inputs match :focus-visible on every click) */
+.sow-app :is(input, select, textarea):focus-visible {
+  outline: none;
+}
 .sow-select:focus-within,
-.sow-search:focus-within {
-  outline: 2px solid var(--sow-primary);
+.sow-search:focus-within,
+.sow-field > :is(input, select, textarea):focus,
+.sow-inline-form__row input:focus,
+.sow-input-icon:focus-within,
+.sow-wizard select:focus {
+  box-shadow: 0 0 0 1px var(--sow-primary), 0 0 0 4px color-mix(in srgb, var(--sow-primary) 16%, transparent);
+}
+.sow-search--field:focus-within,
+.sow-field > :is(input, select, textarea):focus,
+.sow-inline-form__row input:focus,
+.sow-input-icon:focus-within {
+  background: var(--sow-surface);
 }
 .sow-search--field {
   margin-top: 14px;
@@ -1102,9 +1116,7 @@ body.sow-body[data-sow-theme='dark'] {
   outline: none;
   background: none;
 }
-.sow-input-icon:focus-within {
-  outline: 2px solid var(--sow-primary);
-}
+
 .sow-fieldset {
   min-width: 0;
   margin: 0;
@@ -3146,9 +3158,27 @@ body.sow-body[data-sow-theme='dark'] {
   font-weight: 600;
   cursor: pointer;
 }
-.sow-faq__item p {
+.sow-faq__a {
   padding: 0 18px 16px;
   color: var(--sow-muted);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.sow-faq__a :is(p, ul, ol) {
+  margin: 0 0 8px;
+  white-space: normal;
+}
+.sow-faq__a :is(ul, ol) {
+  padding-left: 20px;
+  list-style: revert;
+}
+.sow-faq__a a {
+  color: var(--sow-primary-text);
+  font-weight: 600;
+  text-decoration: underline;
+}
+.sow-faq__a strong {
+  color: var(--sow-text);
 }
 .sow-ticket-row {
   display: flex;

@@ -113,6 +113,7 @@ class Settings
       'footer_brand_html' => '',             // footer brand block (WYSIWYG); '' = logo + default tagline
       'footer_links_title' => 'Legal',
       'footer_links' => [],                  // [{label, url, new_tab}]
+      'faq_items' => null,                   // [{question, answer}]; null = never saved → defaultFaq()
       // offers (§10.5)
       'offer_max_age_days' => 14,
       'hidden_offer_categories' => [],
@@ -170,6 +171,72 @@ class Settings
     update_option(self::OPTION, $store, true);
     self::$cache = null;
     return self::all();
+  }
+
+  public const FAQ_MAX = 50;
+  public const FAQ_QUESTION_MAX = 200;
+  public const FAQ_ANSWER_MAX = 3000;
+  /** HTML an FAQ answer may contain. */
+  public const FAQ_ALLOWED_HTML = [
+    'a' => ['href' => true, 'target' => true, 'rel' => true],
+    'strong' => [],
+    'b' => [],
+    'em' => [],
+    'i' => [],
+    'br' => [],
+    'p' => [],
+    'ul' => [],
+    'ol' => [],
+    'li' => [],
+  ];
+
+  /** Built-in questions, shown until an admin saves the FAQ. {currency} and {rate} are filled in by the portal. */
+  public static function defaultFaq(): array
+  {
+    $faq = [
+      ['How do I earn?', 'Pick a survey, a task or a partner wall and complete it as described. When the partner confirms it, the {currency} land in your balance.'],
+      ['What are {currency} worth?', '{currency} are our reward currency: {rate}. You can withdraw them from your wallet.'],
+      ['Why is my reward pending?', 'Some partners hold rewards for a short review period before confirming them. Pending {currency} move to your available balance automatically once confirmed.'],
+      ["I completed a task but wasn't credited.", 'Partners can take up to 24 hours to report. If it still has not arrived, open a support ticket and attach the related entry so we can chase it.'],
+      ['How do withdrawals work?', 'Open your wallet, choose a payout method and enter the amount. Requests are reviewed and usually processed within a few days.'],
+      ['Can I have more than one account?', 'No. One account per person and household. Duplicate accounts, VPNs and fake information lead to rewards being reversed and accounts closed.'],
+      ['How does the daily bonus work?', 'Claim once per day to build a streak. Each consecutive day raises your multiplier; your level raises the base amount.'],
+    ];
+    return array_map(fn($f) => ['question' => $f[0], 'answer' => $f[1]], $faq);
+  }
+
+  /** The FAQ the portal shows: the admin's list (possibly empty) or, if never saved, the built-in one. */
+  public static function faqItems(): array
+  {
+    $items = self::get('faq_items');
+    return is_array($items) ? self::sanitizeFaq($items) : self::defaultFaq();
+  }
+
+  /**
+   * Clean FAQ items from the admin UI: question (plain text), answer (basic HTML: links, bold, italic, lists, line
+   * breaks). Rows missing either part are dropped.
+   *
+   * @return list<array{question: string, answer: string}>
+   */
+  public static function sanitizeFaq($items): array
+  {
+    $out = [];
+    foreach (is_array($items) ? $items : [] as $item) {
+      if (!is_array($item)) {
+        continue;
+      }
+      $q = mb_substr(trim(sanitize_text_field((string) ($item['question'] ?? ''))), 0, self::FAQ_QUESTION_MAX);
+      $a = trim(wp_kses((string) ($item['answer'] ?? ''), self::FAQ_ALLOWED_HTML));
+      $a = str_replace(["\r\n", "\r"], "\n", $a);
+      if ($q === '' || $a === '' || mb_strlen($a) > self::FAQ_ANSWER_MAX) {
+        continue;
+      }
+      $out[] = ['question' => $q, 'answer' => $a];
+      if (count($out) >= self::FAQ_MAX) {
+        break;
+      }
+    }
+    return $out;
   }
 
   public const FOOTER_LINKS_MAX = 20;
@@ -231,6 +298,7 @@ class Settings
       $all[$key] = Crypto::mask($all[$key] ?? '');
     }
     $all['active_theme'] = self::activeTheme();
+    $all['faq_items'] = self::faqItems();
     return $all;
   }
 

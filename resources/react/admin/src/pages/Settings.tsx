@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useAsync } from '../hooks';
-import type { FooterLinkCfg, PayoutMethodCfg, SettingsData, Theme } from '../types';
+import type { FooterLinkCfg, PayoutMethodCfg, SettingsData, Theme, FaqItemCfg } from '../types';
 import { asObject, safeUrl } from '../format';
 import { CONFIG, standaloneUrl } from '../config';
 import { ENGAGEMENT_KEYS, Engagement, cleanEngagementValue, validateQuests } from './settingsEngagement';
@@ -128,6 +128,67 @@ function FooterLinksEditor({ value, onChange }: { value: FooterLinkCfg[]; onChan
       <button className="sow-btn sow-btn--xs" disabled={value.length >= 20} onClick={() => onChange([...value, { label: '', url: '', new_tab: false }])}>
         + Add link
       </button>
+    </div>
+  );
+}
+
+const FAQ_MAX = 50;
+const FAQ_ANSWER_MAX = 3000;
+
+function FaqEditor({ value, onChange }: { value: FaqItemCfg[]; onChange: (v: FaqItemCfg[]) => void }) {
+  const patch = (i: number, p: Partial<FaqItemCfg>) => onChange(value.map((f, j) => (j === i ? { ...f, ...p } : f)));
+  const move = (i: number, by: number) => {
+    const next = [...value];
+    [next[i], next[i + by]] = [next[i + by], next[i]];
+    onChange(next);
+  };
+  return (
+    <div className="sow-faqed">
+      {value.length === 0 && <p className="sow-muted">No questions. The help center shows a short note and a link to support instead.</p>}
+      {value.map((f, i) => {
+        const incomplete = (f.question.trim() === '') !== (f.answer.trim() === '');
+        return (
+          <div key={i} className={`sow-faqed__item${incomplete ? ' is-invalid' : ''}`}>
+            <div className="sow-faqed__head">
+              <span className="sow-faqed__num">{i + 1}</span>
+              <input type="text" value={f.question} maxLength={200} placeholder="Question, e.g. How do withdrawals work?" aria-label={`Question ${i + 1}`} onChange={(e) => patch(i, { question: e.target.value })} />
+              <button className="sow-btn sow-btn--xs" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move question ${i + 1} up`}>
+                ↑
+              </button>
+              <button className="sow-btn sow-btn--xs" disabled={i === value.length - 1} onClick={() => move(i, 1)} aria-label={`Move question ${i + 1} down`}>
+                ↓
+              </button>
+              <button className="sow-btn sow-btn--xs" onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label={`Remove question ${i + 1}`}>
+                Remove
+              </button>
+            </div>
+            <textarea rows={3} value={f.answer} maxLength={FAQ_ANSWER_MAX} placeholder="Answer" aria-label={`Answer ${i + 1}`} onChange={(e) => patch(i, { answer: e.target.value })} />
+            <div className="sow-faqed__foot sow-small sow-muted">
+              {incomplete && <span className="sow-error-text">A question needs both a question and an answer.</span>}
+              <span>
+                {f.answer.length}/{FAQ_ANSWER_MAX}
+              </span>
+            </div>
+          </div>
+        );
+      })}
+      <button className="sow-btn sow-btn--xs" disabled={value.length >= FAQ_MAX} onClick={() => onChange([...value, { question: '', answer: '' }])}>
+        + Add question
+      </button>
+    </div>
+  );
+}
+
+function Faq({ d, set }: { d: SettingsData; set: Setter }) {
+  return (
+    <div className="sow-stack">
+      <Card title="Help center questions">
+        <p className="sow-small sow-muted">
+          The questions and answers on the user portal's Help Center page, in this order. Answers are plain text: line breaks are kept, and basic HTML is allowed (<code>&lt;a href=&quot;…&quot;&gt;</code>, <code>&lt;strong&gt;</code>, <code>&lt;em&gt;</code>, lists). Write <code>{'{currency}'}</code> for your coin name (
+          {d.currency_name_plural || 'Coins'}) and <code>{'{rate}'}</code> for the exchange rate (e.g. “{d.usd_to_currency_rate || 100} {(d.currency_name_plural || 'coins').toLowerCase()} = $1.00”). Up to {FAQ_MAX} questions.
+        </p>
+        <FaqEditor value={Array.isArray(d.faq_items) ? d.faq_items : []} onChange={(v) => set('faq_items', v)} />
+      </Card>
     </div>
   );
 }
@@ -487,6 +548,7 @@ const TABS = [
   { key: 'fraud', label: 'Fraud' },
   { key: 'integrations', label: 'Integrations' },
   { key: 'engagement', label: 'Rewards & engagement' },
+  { key: 'faq', label: 'FAQ' },
   { key: 'themes', label: 'Themes' },
   { key: 'danger', label: 'Danger zone' },
 ];
@@ -518,9 +580,15 @@ export function SettingsPage() {
       if (k === 'gift_card_brands' || k === 'crypto_currencies') v = Object.fromEntries(Object.entries(asObject<string>(v)).filter(([kk]) => kk.trim() !== '').map(([kk, l]) => [kk.trim(), l]));
       if (ENGAGEMENT_KEYS.includes(k)) v = cleanEngagementValue(k, v);
       if (k === 'hold_days_by_callback_type') v = Object.fromEntries(Object.entries(asObject<number | ''>(v)).filter(([kk]) => kk.trim() !== '').map(([kk, n]) => [kk.trim(), n === '' ? 0 : n]));
+      if (k === 'faq_items') v = (Array.isArray(v) ? (v as FaqItemCfg[]) : []).map((f) => ({ question: f.question.trim(), answer: f.answer.trim() })).filter((f) => f.question !== '' || f.answer !== '');
       if (k === 'footer_links') v = (Array.isArray(v) ? (v as FooterLinkCfg[]) : []).map((l) => ({ ...l, label: l.label.trim(), url: l.url.trim() })).filter((l) => l.label !== '' || l.url !== '');
       body[k] = v;
     });
+    if (dirty.has('faq_items') && (draft.faq_items || []).some((f) => (f.question.trim() === '') !== (f.answer.trim() === ''))) {
+      setTab('faq');
+      toast.error('Fix the FAQ first: every question needs both a question and an answer.');
+      return;
+    }
     if (dirty.has('footer_links')) {
       const bad = (draft.footer_links || []).filter((l) => (l.label.trim() || l.url.trim()) && (!l.label.trim() || !isFooterUrl(l.url)));
       if (bad.length) {
@@ -597,6 +665,7 @@ export function SettingsPage() {
             {tab === 'fraud' && <Fraud d={draft} set={set} />}
             {tab === 'integrations' && <Integrations d={draft} set={set} />}
             {tab === 'engagement' && <Engagement d={draft} set={set} />}
+            {tab === 'faq' && <Faq d={draft} set={set} />}
             {tab === 'themes' && <Themes />}
             {tab === 'danger' && meta && (
               <Danger
