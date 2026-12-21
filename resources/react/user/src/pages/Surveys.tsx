@@ -4,6 +4,7 @@ import type { Provider } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { Chevron, Icon, PageHead, SectionHead } from '../components/brand';
 import { SurveyTile } from '../components/cards';
+import { Select } from '../components/Select';
 import { Empty, ErrorBox, Notice, SkeletonCards } from '../components/ui';
 import { SURVEY_CACHE_TTL_MS } from '../lib/surveyCache';
 import { useSurveyList } from '../lib/surveyList';
@@ -43,17 +44,7 @@ function Member() {
       {needsProfile && <QualificationBanner />}
       <section className="sow-band">
       <SectionHead title="All Surveys">
-        <label className="sow-select">
-          <Icon name="sort" size={14} />
-          <span className="sow-sr-only">Sort surveys</span>
-          <select value={sort} onChange={(e) => setSort(e.target.value)}>
-            {SORTS.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select label="Sort surveys" icon={<Icon name="sort" size={14} />} value={sort} options={SORTS} onChange={setSort} />
         <button type="button" className="sow-btn sow-btn--ghost" onClick={surveys.refresh} disabled={surveys.loading} title={`Survey lists are kept for ${SURVEY_CACHE_TTL_MS / 60000} minutes`}>
           <Icon name="refresh" size={14} /> {cachedAt ? (ageMin < 1 ? 'Updated just now' : `Updated ${ageMin} min ago`) : 'Refresh'}
         </button>

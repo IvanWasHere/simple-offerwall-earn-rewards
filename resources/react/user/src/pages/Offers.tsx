@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import type { Offer, OffersResponse } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { Carousel, Chevron, Icon, PageHead, SectionHead, Seg, Solid } from '../components/brand';
+import { Select } from '../components/Select';
 import { FeaturedOffer, OfferCard, OfferModal } from '../components/cards';
 import { Empty, ErrorBox, SkeletonCards } from '../components/ui';
 import { humanize, num, stripTags } from '../lib/format';
@@ -114,50 +115,27 @@ function Member() {
           </label>
           <Seg label="Device" value={device} options={DEVICES} onChange={setDevice} />
           {categories.length > 1 && (
-            <label className="sow-select">
-              <Icon name="filter" size={16} />
-              <span className="sow-sr-only">Category</span>
-              <select
-                value={category}
-                onChange={(e) => {
-                  setCategory(e.target.value);
-                  setLimit(STEP);
-                }}
-              >
-                <option value="">Categories</option>
-                {categories.map((c) => (
-                  <option key={c} value={c}>
-                    {humanize(c)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Select
+              label="Category"
+              icon={<Icon name="filter" size={16} />}
+              value={category}
+              options={[{ value: '', label: 'All categories' }, ...categories.map((c) => ({ value: c, label: humanize(c) }))]}
+              onChange={(v) => {
+                setCategory(v);
+                setLimit(STEP);
+              }}
+            />
           )}
           {(networks.length > 1 || network) && (
-            <label className="sow-select">
-              <Solid name="grid" size={16} />
-              <span className="sow-sr-only">Provider</span>
-              <select value={network} onChange={(e) => setNetwork(e.target.value)}>
-                <option value="">Providers</option>
-                {networks.map((n) => (
-                  <option key={n} value={n}>
-                    {humanize(n)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Select
+              label="Provider"
+              icon={<Solid name="grid" size={16} />}
+              value={network}
+              options={[{ value: '', label: 'All providers' }, ...networks.map((n) => ({ value: n, label: humanize(n) }))]}
+              onChange={setNetwork}
+            />
           )}
-          <label className="sow-select">
-            <Solid name="flame" size={16} />
-            <span className="sow-sr-only">Sort tasks</span>
-            <select value={sort} onChange={(e) => setSort(e.target.value)}>
-              {SORTS.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Select label="Sort tasks" icon={<Solid name="flame" size={16} />} value={sort} options={SORTS} onChange={setSort} />
         </div>
         {all.error ? (
           <ErrorBox message={all.error} onRetry={all.reload} />
