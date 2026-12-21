@@ -2,7 +2,7 @@
 # Build the installable plugin zip: <out>/simple-offerwall-earn-rewards-<version>.zip
 #
 #   .github/scripts/build-release.sh                 # version from the plugin header
-#   .github/scripts/build-release.sh 0.0.6           # must match the plugin header (CI passes the tag)
+#   .github/scripts/build-release.sh 0.0.7           # must match the plugin header (CI passes the tag)
 #   SKIP_ASSETS=1 .github/scripts/build-release.sh   # use the committed assets/dist instead of rebuilding
 #   OUT_DIR=/tmp/out .github/scripts/build-release.sh
 #

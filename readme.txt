@@ -4,7 +4,7 @@ Tags: offerwall, surveys, rewards, gpt, monetization
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.0.6
+Stable tag: 0.0.7
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -263,8 +263,8 @@ Nothing is deleted unless you armed data deletion under *Settings → Danger zon
 
 All notable changes to SimpleOfferwall.
 
-= Unreleased =
-* New default user dashboard: side menu, wallet page, races, level program, affiliates page, help center, live activity bar, and light and dark modes.
+= 0.0.7 =
+* New default user dashboard: side menu, wallet page, races, level program, affiliates page, help center, and light and dark modes.
 * My Tasks: users can find the offers they started, with pending and earned rewards.
 * FAQ: edit the Help Center questions and answers under Settings → FAQ (basic formatting and links, {currency} and {rate} placeholders).
 * Admin image fields (gift card and payout method images) can pick images from the media library, and previews show when an image is missing or fails to load.
@@ -308,6 +308,9 @@ All notable changes to SimpleOfferwall.
 == Upgrade Notice ==
 
 Upgrading is safe: your users, balances and ledger are kept.
+
+= 0.0.7 =
+New default user dashboard. To keep the previous one, install the `sow-classic` theme and activate it under Settings → Themes.
 
 = 0.0.6 =
 Fixes activation on fresh installs. Existing sites: default accounts that were deleted are created again once.
