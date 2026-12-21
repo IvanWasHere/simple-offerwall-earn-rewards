@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import type { LeaderEntry, Leaderboard } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { Avatar, Coin, Icon } from '../components/brand';
-import { Empty, ErrorBox, SkeletonRows } from '../components/ui';
+import { TrophyArt } from '../components/art';
+import { Avatar, Coin, Icon, IconBox, PageHead, Seg } from '../components/brand';
+import { ErrorBox, Notice, SkeletonRows } from '../components/ui';
 import { duration, num } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
 
@@ -22,33 +24,49 @@ function useCountdown(seconds: number | undefined, key: unknown): number {
   return left;
 }
 
-function Stat({ value, label, accent }: { value: number; label: string; accent?: boolean }) {
+function Podium({ e, place, prizes }: { e: LeaderEntry; place: 1 | 2 | 3; prizes: boolean }) {
   return (
-    <div className={`sow-lbstat${accent ? ' is-accent' : ''}`}>
-      <span className="sow-coins">
-        <Coin size={14} /> <strong>{num(value)}</strong>
+    <li className={`sow-podium sow-podium--${place}`}>
+      <Avatar initial={e.initial || e.name} color={e.avatar_color} size={place === 1 ? 64 : 48} />
+      <p className="sow-podium__name">
+        {e.name}
+        {e.is_you && ' (you)'}
+      </p>
+      <span className="sow-podium__earned">
+        <Coin size={13} /> {num(e.earned_coins)}
       </span>
-      <span className="sow-lbstat__label">{label}</span>
-    </div>
-  );
-}
-
-function Podium({ e, place }: { e: LeaderEntry; place: 1 | 2 | 3 }) {
-  return (
-    <div className={`sow-podium sow-podium--${place}${e.is_you ? ' is-you' : ''}`}>
-      <div className="sow-podium__avatar">
-        <Avatar initial={e.initial || e.name} color={e.avatar_color} size={place === 1 ? 64 : 56} />
+      <div className="sow-podium__step">
         <span className="sow-podium__medal" aria-label={`Rank ${place}`}>
           {place}
         </span>
+        {prizes && (
+          <>
+            <span className="sow-podium__label">Prize</span>
+            <strong>{num(e.bonus_coins)}</strong>
+          </>
+        )}
       </div>
-      <p className="sow-podium__name">
-        {e.name}
-        {e.is_you && <span className="sow-pill sow-pill--accent">You</span>}
-      </p>
-      <div className="sow-podium__stats">
-        <Stat value={e.earned_coins} label="Earned" />
-        {e.bonus_coins > 0 && <Stat value={e.bonus_coins} label="Bonus" accent />}
+    </li>
+  );
+}
+
+function Countdown({ sec }: { sec: number }) {
+  const parts: [number, string][] = [
+    [Math.floor(sec / 86400), 'Days'],
+    [Math.floor((sec % 86400) / 3600), 'Hours'],
+    [Math.floor((sec % 3600) / 60), 'Minutes'],
+    [sec % 60, 'Seconds'],
+  ];
+  return (
+    <div className="sow-count4" role="timer" aria-label={`Ends in ${duration(sec)}`}>
+      <p>Ends in</p>
+      <div aria-hidden="true">
+        {parts.map(([v, l]) => (
+          <span key={l}>
+            <strong>{String(v).padStart(2, '0')}</strong>
+            {l}
+          </span>
+        ))}
       </div>
     </div>
   );
@@ -56,114 +74,149 @@ function Podium({ e, place }: { e: LeaderEntry; place: 1 | 2 | 3 }) {
 
 export function LeaderboardPage() {
   const { me } = useAuth();
-  const [board, setBoard] = useState<Board>('surveys');
-  const [period, setPeriod] = useState<Period>('daily');
+  const [params, setParams] = useSearchParams();
+  const period: Period = params.get('period') === 'monthly' ? 'monthly' : 'daily';
+  const board: Board = params.get('board') === 'offers' ? 'offers' : 'surveys';
+  const set = (patch: Record<string, string>) => setParams({ period, board, ...patch }, { replace: true });
   const [how, setHow] = useState(false);
   // public endpoint; the client sends the token when logged in so `is_you` / `you` are filled
   const { data, error, loading, reload } = useAsync(() => api<Leaderboard>('/leaderboard', { query: { board, period } }), [board, period, me?.id]);
-  const left = useCountdown(data?.resets_in_sec, data?.period_key);
+  const left = useCountdown(data?.resets_in_sec, `${data?.board}${data?.period_key}`);
 
   const entries = data?.entries || [];
   const top = entries.slice(0, 3);
   const rest = entries.slice(3);
-  const pools = data?.prize_pool_coins;
-
-  const boardCard = (b: Board, label: string) => (
-    <button type="button" className={`sow-lbboard${board === b ? ' is-active' : ''}`} aria-pressed={board === b} onClick={() => setBoard(b)}>
-      <span className="sow-lbboard__icon">
-        <Icon name={b === 'surveys' ? 'quest' : 'gift'} />
-      </span>
-      <span className="sow-lbboard__label">{label}</span>
-      {data?.prizes_enabled && pools && (
-        <span className="sow-lbboard__pool">
-          <span className="sow-coins">
-            <Coin size={14} /> {num(pools[b])}
-          </span>
-          <span className="sow-muted sow-small">in prizes {period === 'daily' ? 'today' : 'this month'}</span>
-        </span>
-      )}
-    </button>
-  );
+  const prizes = !!data?.prizes_enabled;
+  const what = board === 'surveys' ? 'surveys' : 'tasks';
 
   return (
-    <div className="sow-page sow-lb">
-      <h1 className="sow-page__title sow-center-text">Leaderboard</h1>
-      <div className="sow-lbboards">
-        {boardCard('surveys', 'Surveys')}
-        {boardCard('offers', 'Offers')}
-      </div>
-      <div className="sow-lbbar">
-        <div className="sow-seg" role="tablist" aria-label="Period">
-          {(['daily', 'monthly'] as Period[]).map((p) => (
-            <button key={p} type="button" role="tab" aria-selected={period === p} className={period === p ? 'is-active' : ''} onClick={() => setPeriod(p)}>
-              {p === 'daily' ? 'Daily' : 'Monthly'}
-            </button>
-          ))}
-        </div>
-        <div className="sow-lbbar__meta">
-          {data && (
-            <span>
-              <Icon name="clock" size={14} /> Resets in <strong>{duration(left)}</strong>
-            </span>
-          )}
-          <span className="sow-pop">
-            <button type="button" className="sow-linkbtn" aria-expanded={how} onClick={() => setHow((h) => !h)}>
-              <Icon name="info" size={14} /> How it works
-            </button>
-            {how && (
-              <span className="sow-pop__box" role="note">
-                Every coin you earn from {board} during the {period === 'daily' ? 'day' : 'month'} counts toward your rank.
-                {data?.prizes_enabled ? ' When the period ends, the top players receive the bonus shown next to their name, credited automatically.' : ''} Bonuses and referral commissions don't count.
-              </span>
-            )}
-          </span>
-        </div>
-      </div>
-
-      {loading && !data ? (
-        <SkeletonRows count={6} />
-      ) : error ? (
-        <ErrorBox message={error} onRetry={reload} />
-      ) : entries.length === 0 ? (
-        <Empty title="No one on the board yet">Be the first: complete {board === 'surveys' ? 'a survey' : 'an offer'} and claim the top spot.</Empty>
-      ) : (
-        <>
-          <div className="sow-podiums">
-            {top[1] && <Podium e={top[1]} place={2} />}
-            {top[0] && <Podium e={top[0]} place={1} />}
-            {top[2] && <Podium e={top[2]} place={3} />}
-          </div>
-          {rest.length > 0 && (
-            <ol className="sow-lbrows" start={4}>
-              {rest.map((e) => (
-                <li key={e.rank} className={`sow-lbrow${e.is_you ? ' is-you' : ''}`}>
-                  <span className="sow-lbrow__rank">#{e.rank}</span>
-                  <Avatar initial={e.initial || e.name} color={e.avatar_color} size={36} />
-                  <span className="sow-lbrow__name">
-                    {e.name}
-                    {e.is_you && <span className="sow-pill sow-pill--accent">You</span>}
-                  </span>
-                  <span className="sow-lbrow__stats">
-                    <Stat value={e.earned_coins} label="Earned" />
-                    {e.bonus_coins > 0 && <Stat value={e.bonus_coins} label="Bonus" accent />}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </>
+    <div className="sow-page">
+      <PageHead title="Leaderboard" subtitle={`Earn from tasks and surveys to climb the leaderboard.${prizes ? ' Top earners share the prize pool.' : ''}`}>
+        <Seg
+          label="Board"
+          value={board}
+          options={[
+            { value: 'surveys', label: 'Surveys' },
+            { value: 'offers', label: 'Tasks' },
+          ]}
+          onChange={(v) => set({ board: v })}
+        />
+        <Seg
+          label="Period"
+          value={period}
+          options={[
+            { value: 'monthly', label: 'Monthly' },
+            { value: 'daily', label: 'Daily' },
+          ]}
+          onChange={(v) => set({ period: v })}
+        />
+        <button type="button" className="sow-hbtn sow-hbtn--card" aria-expanded={how} aria-label="How it works" onClick={() => setHow((h) => !h)}>
+          <Icon name="info" />
+        </button>
+      </PageHead>
+      {how && (
+        <Notice>
+          Every coin you earn from {what} during the {period === 'daily' ? 'day' : 'month'} counts toward your rank.
+          {prizes ? ' When the period ends, the top players receive the prize shown next to their name, credited automatically.' : ''} Bonuses and referral commissions don't count.
+        </Notice>
       )}
-      {me && data && (
-        <div className="sow-lbyou">
-          {data.you ? (
-            <>
-              Your rank: <strong>#{data.you.rank}</strong> with{' '}
-              <span className="sow-coins">
-                <Coin size={14} /> {num(data.you.earned_coins)}
-              </span>
-            </>
-          ) : (
-            <>You're not ranked yet in this period — earn from {board} to join the board.</>
+
+      {error ? (
+        <ErrorBox message={error} onRetry={reload} />
+      ) : !data ? (
+        <SkeletonRows count={6} />
+      ) : (
+        <div className={`sow-racewrap${loading ? ' is-loading' : ''}`}>
+          <section className="sow-racehero" aria-label={period === 'daily' ? 'Daily leaderboard' : 'Monthly leaderboard'}>
+            <div className="sow-racehero__bar">
+              <TrophyArt />
+              <div>
+                <h2>{period === 'daily' ? 'Daily Leaderboard' : 'Monthly Leaderboard'}</h2>
+                <p className="sow-muted">{prizes ? 'Prize pool, shared by the top players' : `Ranked by coins earned from ${what}`}</p>
+              </div>
+              {prizes && (
+                <strong className="sow-racehero__pool">
+                  <Coin size={26} /> {num(data.prize_pool_coins[board])}
+                </strong>
+              )}
+            </div>
+            <div className="sow-blue sow-racehero__stage">
+              {top.length > 0 ? (
+                <ol className="sow-podiums">
+                  {top.map((e, i) => (
+                    <Podium key={e.rank} e={e} place={(i + 1) as 1 | 2 | 3} prizes={prizes} />
+                  ))}
+                </ol>
+              ) : (
+                <div className="sow-racehero__empty">
+                  <strong>No one on the board yet</strong>
+                  <p>Complete {board === 'surveys' ? 'a survey' : 'a task'} and claim the top spot.</p>
+                  <Link to={board === 'surveys' ? '/surveys' : '/offers'} className="sow-btn sow-btn--lime">
+                    Start Earning Now <Icon name="arrow" size={16} />
+                  </Link>
+                </div>
+              )}
+              <Countdown sec={left} />
+            </div>
+          </section>
+
+          {(rest.length > 0 || me) && (
+            <section className="sow-panel sow-panel--flush" aria-labelledby="sow-lb">
+              <div className="sow-lbhead">
+                <IconBox name="bars" size={34} />
+                <h2 className="sow-panel__title" id="sow-lb">
+                  Leaderboard
+                </h2>
+              </div>
+              <table className="sow-lbtable">
+                <thead>
+                  <tr>
+                    <th scope="col">Place</th>
+                    <th scope="col">User</th>
+                    <th scope="col">Total earned</th>
+                    {prizes && <th scope="col">Prize</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {me && (
+                    <tr className="is-you">
+                      <td>
+                        <span className="sow-rank">#{data.you ? data.you.rank : '–'}</span>
+                      </td>
+                      <td>
+                        <span className="sow-lbuser">
+                          <Avatar initial={me.display_name || me.public_name || me.email} color={me.avatar_color} size={34} />
+                          <span>
+                            <strong>Your position</strong>
+                            <span className="sow-muted sow-small">{data.you ? `Ranked by coins earned from ${what}` : `Not ranked yet. Earn from ${what} to join.`}</span>
+                          </span>
+                        </span>
+                      </td>
+                      <td>{num(data.you?.earned_coins ?? 0)}</td>
+                      {prizes && <td>{num(entries.find((e) => e.is_you)?.bonus_coins ?? 0)}</td>}
+                    </tr>
+                  )}
+                  {rest.map((e) => (
+                    <tr key={e.rank}>
+                      <td>
+                        <span className="sow-rank">#{e.rank}</span>
+                      </td>
+                      <td>
+                        <span className="sow-lbuser">
+                          <Avatar initial={e.initial || e.name} color={e.avatar_color} size={34} />
+                          <strong>
+                            {e.name}
+                            {e.is_you && ' (you)'}
+                          </strong>
+                        </span>
+                      </td>
+                      <td>{num(e.earned_coins)}</td>
+                      {prizes && <td>{e.bonus_coins > 0 ? <span className="sow-prize">{num(e.bonus_coins)}</span> : '–'}</td>}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
           )}
         </div>
       )}

@@ -3,8 +3,7 @@ import { api } from '../api/client';
 import type { Profile, UiPrefs } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 
-/** The portal uses the light colour scheme only. */
-export type Theme = 'light';
+export type Theme = 'light' | 'dark';
 
 export interface Prefs {
   theme: Theme;
@@ -12,18 +11,22 @@ export interface Prefs {
   balance_animation: boolean;
   earn_sound: boolean;
   local_currency: boolean;
+  /** Live feed of recent earnings under the header. */
+  activity_bar: boolean;
 }
 
 const KEY = 'sow_prefs';
-const DEFAULTS: Prefs = { theme: 'light', language: 'en', balance_animation: true, earn_sound: false, local_currency: false };
+const DEFAULTS: Prefs = { theme: 'light', language: 'en', balance_animation: true, earn_sound: false, local_currency: false, activity_bar: true };
 
 function normalize(p: UiPrefs | unknown[] | null | undefined): Partial<Prefs> {
   if (!p || Array.isArray(p) || typeof p !== 'object') return {};
   const out: Partial<Prefs> = {};
+  if (p.theme === 'light' || p.theme === 'dark') out.theme = p.theme;
   if (typeof p.language === 'string') out.language = p.language;
   if (typeof p.balance_animation === 'boolean') out.balance_animation = p.balance_animation;
   if (typeof p.earn_sound === 'boolean') out.earn_sound = p.earn_sound;
   if (typeof p.local_currency === 'boolean') out.local_currency = p.local_currency;
+  if (typeof p.activity_bar === 'boolean') out.activity_bar = p.activity_bar;
   return out;
 }
 

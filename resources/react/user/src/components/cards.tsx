@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import type { Offer, Quest, Survey, Wall } from '../api/types';
+import type { Offer, Quest, StartedTask, Survey, Wall } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { humanize, isSafeUrl, num, platformLabel, stripTags, toCoins } from '../lib/format';
+import { config } from '../config';
+import { humanize, isSafeUrl, num, platformLabel, relativeTime, stripTags, toCoins } from '../lib/format';
 import { useOpenRedirect } from '../lib/useOpen';
-import { Coin, CoinAmount, Icon, LogoOrName } from './brand';
+import { Coin, CoinAmount, Icon, IconBox, LogoOrName, Solid, type SolidName } from './brand';
 import { Modal } from './Modal';
-import { ErrorBox } from './ui';
+import { ErrorBox, StatusChip } from './ui';
 
 export interface TaskLine {
   key: string;
@@ -40,35 +41,112 @@ export function offerCoins(o: Offer): number {
   return toCoins(o.reward_usd);
 }
 
-function isMobileOnly(p: string[]): boolean {
-  const l = p.map((x) => String(x).toLowerCase());
-  return l.length > 0 && l.every((x) => x === 'android' || x === 'ios' || x === 'mobile');
-}
+const PLATFORM_ICON: Record<string, SolidName> = { android: 'android', ios: 'apple', iphone: 'apple', ipad: 'apple' };
 
-export function PlatformIcon({ platforms }: { platforms: string[] }) {
-  const mobile = isMobileOnly(platforms || []);
-  const label = platforms && platforms.length ? platforms.map(platformLabel).join(', ') : 'All devices';
+/** One icon per platform (max 3); an empty list means every device. */
+export function PlatformIcons({ platforms }: { platforms: string[] }) {
+  const list = (platforms || []).map((p) => String(p).toLowerCase());
+  const label = list.length ? list.map(platformLabel).join(', ') : 'All devices';
+  const icons = Array.from(new Set(list.length ? list.map((p) => PLATFORM_ICON[p] || 'desktop') : (['android', 'apple', 'desktop'] as SolidName[])));
   return (
-    <span className="sow-platform" title={label} aria-label={label}>
-      <Icon name={mobile ? 'phone' : 'desktop'} size={14} />
+    <span className="sow-platforms" title={label} role="img" aria-label={label}>
+      {icons.map((i) => (
+        <span key={i}>
+          <Solid name={i} size={12} />
+        </span>
+      ))}
     </span>
   );
 }
 
+/** Reward of an offer: coins, or the network's own text when it has no USD value. */
+export function OfferReward({ o }: { o: Pick<Offer, 'reward_usd' | 'reward_display'> }) {
+  const c = toCoins(o.reward_usd);
+  return c > 0 ? <CoinAmount value={c} strong /> : <strong>{o.reward_display}</strong>;
+}
+
 /* ---------------- offers ---------------- */
 
-export function OfferTile({ o, onOpen }: { o: Offer; onOpen: (o: Offer) => void }) {
+function OfferImage({ o }: { o: Pick<Offer, 'icon' | 'name'> }) {
+  const [broken, setBroken] = useState(false);
+  if (isSafeUrl(o.icon) && !broken) return <img src={o.icon} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} />;
+  return <span className="sow-ocard__ph">{stripTags(o.name).charAt(0).toUpperCase()}</span>;
+}
+
+export function OfferCard({ o, onOpen }: { o: Offer; onOpen: (o: Offer) => void }) {
   const c = offerCoins(o);
   const name = stripTags(o.name);
   return (
-    <button type="button" className="sow-otile" onClick={() => onOpen(o)} aria-label={`${name}, ${c > 0 ? `${num(c)} coins` : o.reward_display}`}>
-      <span className="sow-otile__img">
-        {isSafeUrl(o.icon) ? <img src={o.icon} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="sow-otile__ph">{name.charAt(0).toUpperCase()}</span>}
-        <PlatformIcon platforms={o.platforms} />
+    <button type="button" className="sow-ocard" onClick={() => onOpen(o)} aria-label={`${name}, ${c > 0 ? `${num(c)} ${config.currencyPlural}` : o.reward_display}`}>
+      <span className="sow-ocard__img">
+        <OfferImage o={o} />
+        <PlatformIcons platforms={o.platforms} />
       </span>
-      <span className="sow-otile__name">{name}</span>
-      {c > 0 ? <CoinAmount value={c} className="sow-otile__coins" /> : <span className="sow-otile__coins">{o.reward_display}</span>}
+      <span className="sow-ocard__body">
+        <span className="sow-ocard__cat">{humanize(o.category || o.conversion_type || 'Offer')}</span>
+        <span className="sow-ocard__name">{name}</span>
+        <span className="sow-ocard__foot">
+          <span className="sow-ocard__reward">
+            <OfferReward o={o} />
+          </span>
+          <span className="sow-go" aria-hidden="true">
+            <Icon name="arrow" size={16} />
+          </span>
+        </span>
+      </span>
     </button>
+  );
+}
+
+/** Wide card of the "Featured tasks" row. */
+export function FeaturedOffer({ o, onOpen }: { o: Offer; onOpen: (o: Offer) => void }) {
+  const name = stripTags(o.name);
+  return (
+    <article className="sow-fcard">
+      <div className="sow-fcard__media">
+        {isSafeUrl(o.icon) && <img className="sow-fcard__blur" src={o.icon} alt="" loading="lazy" referrerPolicy="no-referrer" />}
+        <span className="sow-fcard__icon">
+          <OfferImage o={o} />
+        </span>
+        <PlatformIcons platforms={o.platforms} />
+        <div className="sow-fcard__text">
+          <h3>{name}</h3>
+          <OfferReward o={o} />
+        </div>
+        {(o.category || o.conversion_type) && <span className="sow-fcard__cat">{humanize(o.category || o.conversion_type)}</span>}
+      </div>
+      <button type="button" className="sow-btn sow-btn--primary sow-btn--block" onClick={() => onOpen(o)} aria-label={`Start task: ${name}`}>
+        Start Task <OfferReward o={o} />
+      </button>
+    </article>
+  );
+}
+
+/** One row of "My tasks". */
+export function TaskRow({ t, busy, onOpen }: { t: StartedTask; busy?: boolean; onOpen: (t: StartedTask) => void }) {
+  const status = t.pending_coins > 0 ? 'pending' : t.earned_coins > 0 ? 'rewarded' : t.available ? 'in_progress' : 'ended';
+  return (
+    <li className="sow-task">
+      <span className="sow-task__img">
+        <OfferImage o={t} />
+      </span>
+      <span className="sow-task__main">
+        <strong>{stripTags(t.name)}</strong>
+        <span className="sow-muted sow-small">
+          {humanize(t.network)} · started {relativeTime(t.started_at)}
+        </span>
+      </span>
+      <StatusChip status={status} />
+      <span className="sow-task__coins">
+        <CoinAmount value={t.earned_coins + t.pending_coins} strong />
+        <span className="sow-muted sow-small">
+          of <OfferReward o={t} />
+        </span>
+      </span>
+      <button type="button" className="sow-btn sow-btn--soft sow-btn--sm" disabled={!t.available || busy} onClick={() => onOpen(t)}>
+        {busy ? 'Opening…' : 'Continue'}
+      </button>
+    </li>
   );
 }
 
@@ -78,22 +156,21 @@ export function OfferModal({ o, sort, onClose }: { o: Offer; sort: string; onClo
   const description = stripTags(o.description);
   const instructions = stripTags(o.instructions);
   const tasks = taskLines(o.tasks);
-  const c = offerCoins(o);
   return (
     <Modal title={stripTags(o.name)} onClose={onClose} size="md">
       <div className="sow-offerdetail">
         <div className="sow-offerdetail__head">
-          <span className="sow-otile__img sow-offerdetail__img">
-            {isSafeUrl(o.icon) ? <img src={o.icon} alt="" referrerPolicy="no-referrer" /> : <span className="sow-otile__ph">{stripTags(o.name).charAt(0)}</span>}
+          <span className="sow-offerdetail__img">
+            <OfferImage o={o} />
           </span>
           <div>
-            <div className="sow-offerdetail__reward">{c > 0 ? <CoinAmount value={c} strong /> : o.reward_display}</div>
+            <div className="sow-offerdetail__reward"><OfferReward o={o} /></div>
             <div className="sow-chips">
               <span className="sow-pill">{humanize(o.network)}</span>
               {o.conversion_type && <span className="sow-pill">{o.conversion_type.toUpperCase()}</span>}
               {o.category && <span className="sow-pill">{humanize(o.category)}</span>}
               <span className="sow-pill">
-                <PlatformIcon platforms={o.platforms} /> {o.platforms?.length ? o.platforms.map(platformLabel).join(', ') : 'All devices'}
+                {o.platforms?.length ? o.platforms.map(platformLabel).join(', ') : 'All devices'}
               </span>
             </div>
           </div>
@@ -118,7 +195,7 @@ export function OfferModal({ o, sort, onClose }: { o: Offer; sort: string; onClo
         {error && <ErrorBox message={error} />}
         {me ? (
           <button type="button" className="sow-btn sow-btn--primary sow-btn--block" disabled={openingId !== null} onClick={() => open(o.id, `/offers/${encodeURIComponent(String(o.id))}/open`, { sort })}>
-            {openingId !== null ? 'Opening…' : 'Start offer'}
+            {openingId !== null ? 'Opening…' : <>Start Task <OfferReward o={o} /></>}
           </button>
         ) : (
           <button type="button" className="sow-btn sow-btn--primary sow-btn--block" onClick={() => openAuth('login')}>
@@ -165,7 +242,7 @@ export function SurveyTile({ s, logo, busy, onOpen }: { s: Survey; logo?: { url:
     >
       <span className="sow-stile__top">
         <span className="sow-stile__icon" aria-hidden="true">
-          {icon ? <img src={icon} alt="" referrerPolicy="no-referrer" /> : <Icon name="quest" size={20} />}
+          {icon ? <img src={icon} alt="" referrerPolicy="no-referrer" /> : <Solid name="survey" size={20} />}
         </span>
         <span className="sow-stile__meta">
           <span className="sow-stile__loi">
@@ -220,10 +297,18 @@ export function useWallAction() {
 
 export function WallTile({ w, onOpen }: { w: Wall; onOpen: (w: Wall) => void }) {
   return (
-    <button type="button" className="sow-wtile" onClick={() => onOpen(w)} aria-label={`${w.name} (${w.category})${w.bonus_pct > 0 ? `, +${w.bonus_pct}% bonus` : ''}`}>
+    <button type="button" className="sow-wtile" onClick={() => onOpen(w)} aria-label={`${w.name} (${w.category})${w.bonus_pct > 0 ? `, +${w.bonus_pct}% bonus` : ''}${w.hot ? ', popular' : ''}`}>
+      <span className="sow-wtile__media">
+        <LogoOrName url={w.logo_url} name={w.name} className="sow-wtile__logo" />
+        {w.hot && (
+          <span className="sow-wtile__hot" title="Popular">
+            <Solid name="flame" size={13} />
+          </span>
+        )}
+        {w.bonus_pct > 0 && <span className="sow-bonus">+{w.bonus_pct}%</span>}
+      </span>
+      <strong className="sow-wtile__name">{w.name}</strong>
       <span className="sow-wtile__cat">{w.category}</span>
-      {w.bonus_pct > 0 && <span className="sow-wtile__bonus">+{w.bonus_pct}%</span>}
-      <LogoOrName url={w.logo_url} name={w.name} className="sow-wtile__logo" />
     </button>
   );
 }
@@ -236,37 +321,31 @@ const CTA: Record<string, { label: string; to: string }> = {
   earn: { label: 'Explore walls', to: '/' },
 };
 
-export function QuestCard({ q, onClaim, busy }: { q: Quest; onClaim?: (q: Quest) => void; busy?: boolean }) {
+export function QuestCard({ q, label, onClaim, busy }: { q: Quest; label: string; onClaim?: (q: Quest) => void; busy?: boolean }) {
   const pct = q.target > 0 ? Math.min(100, (q.progress / q.target) * 100) : 0;
   const cta = CTA[q.cta] || CTA.offers;
   return (
     <div className={`sow-quest${q.claimed ? ' is-claimed' : ''}`}>
-      <div className="sow-quest__top">
-        <span className="sow-quest__icon">
-          <Icon name={q.cta === 'surveys' ? 'quest' : q.cta === 'earn' ? 'spark' : 'gift'} size={16} />
-        </span>
-        <span className="sow-pill sow-pill--coin">
-          <Coin size={13} /> +{num(q.reward_coins)}
-        </span>
-      </div>
+      <span className="sow-pill sow-quest__label">{label}</span>
+      <IconBox name={q.claimed ? 'check' : q.cta === 'surveys' ? 'survey' : q.cta === 'earn' ? 'grid' : 'tasks'} size={64} />
+      <span className="sow-quest__reward">
+        <Coin size={20} /> +{num(q.reward_coins)}
+      </span>
       <p className="sow-quest__title">{q.title}</p>
       <div className="sow-bar" role="progressbar" aria-valuemin={0} aria-valuemax={q.target} aria-valuenow={q.progress} aria-label={q.title}>
         <span style={{ width: `${pct}%` }} />
       </div>
-      <p className="sow-quest__prog">
-        <strong>{num(q.progress)}</strong> / {num(q.target)}
-      </p>
       {q.claimed ? (
         <span className="sow-quest__btn is-done">
           Claimed <Icon name="check" size={14} />
         </span>
       ) : q.completed && onClaim ? (
-        <button type="button" className="sow-quest__btn sow-quest__btn--claim" onClick={() => onClaim(q)} disabled={busy}>
+        <button type="button" className="sow-btn sow-btn--primary sow-quest__btn" onClick={() => onClaim(q)} disabled={busy}>
           {busy ? 'Claiming…' : 'Claim reward'}
         </button>
       ) : (
-        <Link to={cta.to} className="sow-quest__btn">
-          {cta.label} <Icon name="arrow" size={14} />
+        <Link to={cta.to} className="sow-quest__btn" aria-label={`${num(q.progress)} of ${num(q.target)}. ${cta.label}`}>
+          {num(q.progress)} / {num(q.target)} <Icon name="arrow" size={14} />
         </Link>
       )}
     </div>

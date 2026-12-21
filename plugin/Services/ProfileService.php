@@ -59,7 +59,7 @@ class ProfileService
       $f['country_code'] = preg_match('/^[A-Z]{2}$/', $c) ? $c : null;
     }
     if (isset($in['ui_prefs']) && is_array($in['ui_prefs'])) {
-      $allowed = ['theme', 'language', 'balance_animation', 'earn_sound', 'local_currency'];
+      $allowed = ['theme', 'language', 'balance_animation', 'earn_sound', 'local_currency', 'activity_bar'];
       $prefs = array_intersect_key($in['ui_prefs'], array_flip($allowed));
       $f['ui_prefs'] = wp_json_encode(array_merge(json_decode((string) ($u->ui_prefs ?? ''), true) ?: [], $prefs));
     }
@@ -90,16 +90,17 @@ class ProfileService
     AuditService::log('account_deleted_by_user', 'user', (int) $u->id, [], 'user', (int) $u->id);
   }
 
-  /** Earnings chart: range 24h (hourly buckets) | 7d | 30d (daily). Coins. */
-  public static function earningsChart(object $u, string $range): array
+  /** Earnings chart: range 24h (hourly buckets) | 7d | 30d (daily). Coins. $type limits it to one ledger type (e.g. 'referral'). */
+  public static function earningsChart(object $u, string $range, string $type = ''): array
   {
     global $wpdb;
+    $typeLike = $type !== '' ? $wpdb->esc_like($type) : '%';
     $t = simpleofferwall_table('transactions');
     $now = current_time('timestamp');
     if ($range === '24h') {
       $start = $now - 23 * HOUR_IN_SECONDS;
       $start = $start - ($start % HOUR_IN_SECONDS);
-      $rows = $wpdb->get_results($wpdb->prepare("SELECT DATE_FORMAT(created_at, '%%Y-%%m-%%d %%H:00') b, SUM(reward_usd) v FROM %i WHERE user_id = %d AND direction = 'in' AND status IN ('confirmed','pending','held') AND created_at >= %s GROUP BY b", $t, $u->id, gmdate('Y-m-d H:i:s', $start)), OBJECT_K) ?: [];
+      $rows = $wpdb->get_results($wpdb->prepare("SELECT DATE_FORMAT(created_at, '%%Y-%%m-%%d %%H:00') b, SUM(reward_usd) v FROM %i WHERE user_id = %d AND type LIKE %s AND direction = 'in' AND status IN ('confirmed','pending','held') AND created_at >= %s GROUP BY b", $t, $u->id, $typeLike, gmdate('Y-m-d H:i:s', $start)), OBJECT_K) ?: [];
       $points = [];
       for ($ts = $start; $ts <= $now; $ts += HOUR_IN_SECONDS) {
         $k = gmdate('Y-m-d H:00', $ts);
@@ -109,7 +110,7 @@ class ProfileService
     }
     $days = $range === '30d' ? 30 : 7;
     $from = gmdate('Y-m-d', $now - ($days - 1) * DAY_IN_SECONDS);
-    $rows = $wpdb->get_results($wpdb->prepare("SELECT DATE(created_at) b, SUM(reward_usd) v FROM %i WHERE user_id = %d AND direction = 'in' AND status IN ('confirmed','pending','held') AND created_at >= %s GROUP BY b", $t, $u->id, $from . ' 00:00:00'), OBJECT_K) ?: [];
+    $rows = $wpdb->get_results($wpdb->prepare("SELECT DATE(created_at) b, SUM(reward_usd) v FROM %i WHERE user_id = %d AND type LIKE %s AND direction = 'in' AND status IN ('confirmed','pending','held') AND created_at >= %s GROUP BY b", $t, $u->id, $typeLike, $from . ' 00:00:00'), OBJECT_K) ?: [];
     $points = [];
     for ($ts = strtotime($from); $ts <= $now; $ts += DAY_IN_SECONDS) {
       $k = gmdate('Y-m-d', $ts);

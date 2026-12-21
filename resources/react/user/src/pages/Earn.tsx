@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
-import type { Offer, OffersResponse, Quests, Wall, Provider } from '../api/types';
-import { fetchSurveys } from '../lib/surveyCache';
+import type { Offer, OffersResponse, Profile, Provider, Wall } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { Carousel, Icon, SectionHead } from '../components/brand';
-import { OfferModal, OfferTile, QuestCard, SurveyTile, WallTile, useWallAction } from '../components/cards';
-import { ErrorBox, SkeletonCards } from '../components/ui';
+import { HeroArt } from '../components/art';
+import { Chevron, Coin, CoinAmount, Icon, IconBox, SectionHead, Seg, Solid } from '../components/brand';
+import { OfferCard, OfferModal, SurveyTile, WallTile, useWallAction } from '../components/cards';
+import { Empty, ErrorBox, SkeletonCards } from '../components/ui';
+import { num, toCoins } from '../lib/format';
+import { useSurveyList } from '../lib/surveyList';
 import { useAsync } from '../lib/useAsync';
-import { useOpenRedirect } from '../lib/useOpen';
 import { Hero, Teaser } from './LoginGate';
 
 /** Logos for survey / offer cards, keyed by provider code. */
@@ -20,18 +21,130 @@ export function providerLogos(list: { code: string; name: string; logo_url: stri
   return out;
 }
 
-function Anonymous() {
+export function QualificationBanner() {
   return (
-    <div className="sow-page">
-      <Hero />
-      <section className="sow-band">
-        <SectionHead title="Featured offers" subtitle="Hand-picked apps and games with the best payouts this week." />
-        <Teaser kind="offers" count={6} />
+    <div className="sow-panel sow-callout">
+      <IconBox name="survey" size={48} />
+      <div className="sow-callout__text">
+        <h3>
+          Qualification{' '}
+          <span className="sow-pill">
+            <Icon name="clock" size={13} /> 1 minute
+          </span>
+        </h3>
+        <p className="sow-muted">Tell the survey providers a few things about you and they match surveys to you.</p>
+      </div>
+      <Link to="/profile-questions" className="sow-btn sow-btn--primary">
+        Get Started <Icon name="arrow" size={16} />
+      </Link>
+    </div>
+  );
+}
+
+const WALLS_SHOWN = 12;
+
+/** Offerwalls with a category filter; hidden when no wall is enabled. */
+export function WallsSection({ title, subtitle, only }: { title: string; subtitle: string; only?: string }) {
+  const walls = useAsync(() => api<Wall[]>('/me/walls'), []);
+  const action = useWallAction();
+  const [cat, setCat] = useState('');
+  const [all, setAll] = useState(false);
+  const list = (walls.data || []).filter((w) => !only || w.category === only);
+  const cats = Array.from(new Set(list.map((w) => w.category).filter(Boolean)));
+  const filtered = list.filter((w) => !cat || w.category === cat).sort((a, b) => Number(b.hot) - Number(a.hot));
+  const shown = all ? filtered : filtered.slice(0, WALLS_SHOWN);
+  if (walls.data && list.length === 0) return null;
+  return (
+    <section className="sow-band">
+      <SectionHead title={title} subtitle={subtitle}>
+        {cats.length > 1 && <Seg label="Wall category" value={cat} options={[{ value: '', label: 'All' }, ...cats.map((c) => ({ value: c, label: c }))]} onChange={setCat} />}
+      </SectionHead>
+      {walls.error ? (
+        <ErrorBox message={walls.error} onRetry={walls.reload} />
+      ) : !walls.data ? (
+        <SkeletonCards count={6} />
+      ) : (
+        <div className="sow-wgrid">
+          {shown.map((w) => (
+            <WallTile key={w.code} w={w} onOpen={action.run} />
+          ))}
+        </div>
+      )}
+      {filtered.length > shown.length && (
+        <button type="button" className="sow-btn sow-btn--more" onClick={() => setAll(true)}>
+          <Chevron size={14} /> View all {filtered.length} walls
+        </button>
+      )}
+      {action.modal}
+    </section>
+  );
+}
+
+function Welcome() {
+  const { me } = useAuth();
+  const profile = useAsync(() => api<Profile>('/me/profile'), [me?.balance]);
+  if (!me) return null;
+  const lvl = profile.data?.level;
+  return (
+    <div className="sow-welcome">
+      <section className="sow-blue sow-welcome__hero" aria-label="Your account">
+        <div className="sow-welcome__body">
+          <h1 className="sow-welcome__title">
+            Welcome back, <strong>{me.display_name || me.public_name || me.email}</strong>
+          </h1>
+          <dl className="sow-welcome__stats">
+            <div>
+              <dt>Balance</dt>
+              <dd>
+                <Coin size={26} /> {num(toCoins(me.balance))}
+              </dd>
+            </div>
+            <div>
+              <dt>Total earned</dt>
+              <dd className="is-small">{num(toCoins(me.lifetime_earned))}</dd>
+            </div>
+          </dl>
+          <div className="sow-welcome__cta">
+            <Link to="/offers" className="sow-btn sow-btn--lime">
+              Start Earning Now <Icon name="arrow" size={16} />
+            </Link>
+            <Link to="/withdraw" className="sow-btn sow-btn--glass">
+              <Solid name="wallet" size={16} /> Withdraw
+            </Link>
+          </div>
+        </div>
+        <HeroArt />
       </section>
-      <section className="sow-band">
-        <SectionHead title="Top surveys" subtitle="Short surveys from leading research partners." />
-        <Teaser kind="surveys" count={5} />
-      </section>
+      <div className="sow-welcome__side">
+        <Link to="/rewards" className="sow-panel sow-minicard">
+          <span className="sow-minicard__top">
+            <IconBox name="crown" tone="neutral" />
+            <span>
+              <span className="sow-muted sow-small">Level program</span>
+              <strong>{lvl ? `Level ${lvl.level}` : '—'}</strong>
+            </span>
+            <Chevron dir="right" />
+          </span>
+          <span className="sow-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((lvl?.progress ?? 0) * 100)} aria-label="Level progress">
+            <span style={{ width: `${Math.round((lvl?.progress ?? 0) * 100)}%` }} />
+          </span>
+          <span className="sow-minicard__foot sow-small">
+            <span className="sow-muted">{lvl ? `${num(lvl.xp_to_next)} XP to next level` : 'Loading…'}</span>
+            {lvl && <strong>Level {lvl.level + 1}</strong>}
+          </span>
+        </Link>
+        <Link to="/my-tasks" className="sow-panel sow-minicard">
+          <span className="sow-minicard__top">
+            <IconBox name="hourglass" tone="gold" />
+            <span>
+              <span className="sow-muted sow-small">Pending rewards</span>
+              <CoinAmount value={toCoins(me.pending_balance)} strong />
+            </span>
+            <Chevron dir="right" />
+          </span>
+          <span className="sow-muted sow-small">{me.pending_balance > 0 ? 'Added to your balance once the partner confirms them' : 'Start a task and it shows up here'}</span>
+        </Link>
+      </div>
     </div>
   );
 }
@@ -39,127 +152,85 @@ function Anonymous() {
 function Member() {
   const { me } = useAuth();
   const offers = useAsync(() => api<OffersResponse>('/offers', { query: { sort: 'epc', num: 12 } }), []);
-  const walls = useAsync(() => api<Wall[]>('/me/walls'), []);
   const providers = useAsync(() => api<Provider[]>('/me/providers'), []);
-  const [surveyNonce, setSurveyNonce] = useState(0);
-  const forceSurveys = useRef(false);
-  const surveys = useAsync(() => {
-    const force = forceSurveys.current;
-    forceSurveys.current = false;
-    return fetchSurveys(me?.id ?? 0, { num: 12 }, force);
-  }, [me?.id, surveyNonce]);
-  const quests = useAsync(() => api<Quests>('/me/quests'), []);
+  const surveys = useSurveyList({ num: 12 });
   const [offer, setOffer] = useState<Offer | null>(null);
-  const wallAction = useWallAction();
-  const surveyOpen = useOpenRedirect();
-  useEffect(() => {
-    const onFocus = () => {
-      if (surveyOpen.openedInTab.current) {
-        surveyOpen.openedInTab.current = false;
-        forceSurveys.current = true;
-        setSurveyNonce((n) => n + 1);
-      }
-    };
-    window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
-  });
-
-  const allWalls = walls.data || [];
-  const hot = allWalls.filter((w) => w.hot);
-  const hotWalls = (hot.length ? hot : allWalls).slice(0, 4);
   const logos = providerLogos(providers.data);
   const featured = offers.data?.offers || [];
-  const topSurveys = surveys.data?.surveys || [];
-  const dailyQuests = (quests.data?.daily || []).slice(0, 3);
+  const top = (surveys.data?.surveys || []).slice(0, 6);
 
   return (
     <div className="sow-page">
-      {me?.needs_profile && (
-        <div className="sow-banner sow-banner--blue">
-          <span className="sow-banner__icon">
-            <Icon name="spark" />
-          </span>
-          <div className="sow-banner__text">
-            <strong>Unlock more surveys</strong>
-            <span>Answer a few profile questions so we can match you with better-paying surveys.</span>
-          </div>
-          <Link to="/profile-questions" className="sow-btn sow-btn--white">
-            Complete profile
-          </Link>
-        </div>
-      )}
+      <Welcome />
 
-      {offers.loading && !offers.data ? (
-        <SkeletonCards count={6} />
-      ) : offers.error ? (
-        <ErrorBox message={offers.error} onRetry={offers.reload} />
-      ) : featured.length > 0 ? (
-        <Carousel id="sow-featured" title="Featured offers" subtitle="The best-performing offers available in your country right now.">
-          {featured.map((o) => (
-            <OfferTile key={String(o.id)} o={o} onOpen={setOffer} />
-          ))}
-        </Carousel>
-      ) : null}
-
-      {hotWalls.length > 0 && (
-        <section className="sow-band sow-band--alt">
-          <SectionHead title="Hot walls" subtitle="Our most popular partner walls right now." id="sow-hot" />
-          <div className="sow-wgrid">
-            {hotWalls.map((w) => (
-              <WallTile key={w.code} w={w} onOpen={wallAction.run} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {surveys.loading && !surveys.data ? (
-        <SkeletonCards count={6} />
-      ) : surveys.error ? (
-        <ErrorBox message={surveys.error} onRetry={surveys.reload} />
-      ) : topSurveys.length > 0 ? (
-        <Carousel id="sow-topsurveys" title="Top surveys" subtitle="Quick surveys from leading research partners.">
-          {topSurveys.map((s) => (
-            <SurveyTile key={s.id} s={s} logo={logos[s.network]} busy={surveyOpen.openingId === s.id} onOpen={() => surveyOpen.open(s.id, '/surveys/open', undefined, { token: s.open_token }, true)} />
-          ))}
-        </Carousel>
-      ) : null}
-      {surveyOpen.error && <ErrorBox message={surveyOpen.error} />}
-
-      {quests.data?.enabled && dailyQuests.length > 0 && (
+      {(offers.loading || offers.error || featured.length > 0) && (
         <section className="sow-band">
-          <SectionHead title="Your quests" subtitle="Hit these goals for bonus coins on top of your earnings.">
-            <Link to="/rewards" className="sow-link">
-              View all quests <Icon name="arrow" size={14} />
+          <SectionHead title="Recommended for you" subtitle="Popular with members right now">
+            <Link to="/offers" className="sow-link">
+              View All
             </Link>
           </SectionHead>
-          <div className="sow-qgrid">
-            {dailyQuests.map((q) => (
-              <QuestCard key={q.key} q={q} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* only hosted offerwalls are walls; hide the section when none are enabled */}
-      {(walls.error || (walls.loading && !walls.data) || allWalls.length > 0) && (
-        <section className="sow-band sow-band--alt">
-          <SectionHead title="All walls" subtitle="Every partner wall in one place." id="sow-allwalls" />
-          {walls.loading && !walls.data ? (
-            <SkeletonCards count={4} />
-          ) : walls.error ? (
-            <ErrorBox message={walls.error} onRetry={walls.reload} />
+          {offers.error ? (
+            <ErrorBox message={offers.error} onRetry={offers.reload} />
+          ) : !offers.data ? (
+            <SkeletonCards count={6} />
           ) : (
-            <div className="sow-wgrid">
-              {allWalls.map((w) => (
-                <WallTile key={w.code} w={w} onOpen={wallAction.run} />
+            <div className="sow-ogrid sow-ogrid--home">
+              {featured.slice(0, 12).map((o) => (
+                <OfferCard key={String(o.id)} o={o} onOpen={setOffer} />
               ))}
             </div>
           )}
         </section>
       )}
 
+      <section className="sow-band">
+        <SectionHead title="Featured Surveys" subtitle="Surveys matched to your profile">
+          <Link to="/surveys" className="sow-link">
+            View All
+          </Link>
+        </SectionHead>
+        {me?.needs_profile && <QualificationBanner />}
+        {surveys.opener.error && <ErrorBox message={surveys.opener.error} />}
+        {surveys.error ? (
+          <ErrorBox message={surveys.error} onRetry={surveys.reload} />
+        ) : !surveys.data ? (
+          <SkeletonCards count={6} />
+        ) : top.length > 0 ? (
+          <div className="sow-sgrid sow-ogrid--home">
+            {top.map((s) => (
+              <SurveyTile key={s.id} s={s} logo={logos[s.network]} busy={surveys.opener.openingId === s.id} onOpen={() => surveys.opener.open(s.id, '/surveys/open', undefined, { token: s.open_token }, true)} />
+            ))}
+          </div>
+        ) : (
+          !me?.needs_profile && (
+            <div className="sow-panel">
+              <Empty title="No surveys available right now" icon="survey">
+                New surveys are added throughout the day.
+              </Empty>
+            </div>
+          )
+        )}
+      </section>
+
+      <WallsSection title="Walls" subtitle="Partner walls with thousands of tasks to complete" />
       {offer && <OfferModal o={offer} sort="epc" onClose={() => setOffer(null)} />}
-      {wallAction.modal}
+    </div>
+  );
+}
+
+function Anonymous() {
+  return (
+    <div className="sow-page">
+      <Hero />
+      <section className="sow-band">
+        <SectionHead title="Featured tasks" subtitle="Apps and games with the best payouts" />
+        <Teaser kind="offers" count={6} />
+      </section>
+      <section className="sow-band">
+        <SectionHead title="Top surveys" subtitle="Short surveys from research partners" />
+        <Teaser kind="surveys" count={6} />
+      </section>
     </div>
   );
 }

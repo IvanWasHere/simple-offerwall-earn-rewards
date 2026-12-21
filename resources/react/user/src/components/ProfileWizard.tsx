@@ -71,7 +71,7 @@ export function ProfileWizard({ questions, onSubmit, submitting, error }: Props)
   const options = q.options || [];
 
   return (
-    <form className="sow-card sow-wizard" onSubmit={next} noValidate>
+    <form className="sow-panel sow-wizard" onSubmit={next} noValidate>
       <div className="sow-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Profile progress">
         <div className="sow-progress__bar" style={{ width: `${pct}%` }} />
       </div>

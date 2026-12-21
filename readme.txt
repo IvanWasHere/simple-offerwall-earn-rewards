@@ -51,7 +51,7 @@ Example: the network pays you **$2.00** and your reward share is **70%**, so the
 * Leaderboards (daily & monthly) with optional prizes
 * Referral links with QR codes and commission
 * Community chat, support tickets, FAQ
-* Mobile-friendly, and themeable: 3 dashboard themes included
+* Mobile-friendly, light and dark mode, and themeable
 
 **For you (the admin)**
 
@@ -137,7 +137,7 @@ The portal runs on its own address (default `https://your-site.com/surveys`), ne
 
 **Make it look like your brand**
 
-* Choose a dashboard theme (Default, Arcade or Ledger) under Settings → Themes, or build your own as a regular WordPress theme.
+* Choose a dashboard theme (Default, or the separate Classic, Arcade and Ledger themes) under Settings → Themes, or build your own as a regular WordPress theme.
 * Set your coin name ("Points", "Gems", "Stars"), the coin rate, the logo per network and the endpoint URL.
 
 = Documentation =
@@ -262,6 +262,11 @@ Nothing is deleted unless you armed data deletion under *Settings → Danger zon
 == Changelog ==
 
 All notable changes to SimpleOfferwall.
+
+= Unreleased =
+* New default user dashboard: side menu, wallet page, races, level program, affiliates page, help center, live activity bar, and light and dark modes.
+* My Tasks: users can find the offers they started, with pending and earned rewards.
+* The previous dashboard is now a separate dashboard theme, SOW Classic. To keep it, install the `sow-classic` theme and activate it under Settings → Themes.
 
 = 0.0.6 =
 * Fix: activating the plugin on a fresh site failed with "Unknown column 'referral_code'" while creating the default accounts. The default accounts are now created after all other database updates.

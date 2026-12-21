@@ -75,7 +75,7 @@ Both endpoints are configurable in Settings → General.
 
 ## 3. The user portal
 
-A React single-page app on `/surveys`, light colour scheme, mobile-friendly. Users authenticate with a bearer session token (stored in `sessionStorage`, optional "remember me").
+A React single-page app on `/surveys` with a side menu, light and dark modes, mobile-friendly. The previous dashboard lives on as the separate `sow-classic` dashboard theme. (The screenshots below still show that previous design.) Users authenticate with a bearer session token (stored in `sessionStorage`, optional "remember me").
 
 ### Landing & sign-up
 Visitors see what the site offers; content previews are blurred until they sign up. Sign-up collects email, optional display name and password, plus a device fingerprint for fraud checks. Referral links (`/surveys/r/<code>`) pre-fill the referral.
@@ -83,8 +83,8 @@ Visitors see what the site offers; content previews are blurred until they sign 
 ![Landing page](docs/screenshots/portal-landing.jpg)
 ![Sign-up dialog](docs/screenshots/portal-signup.jpg)
 
-### Earn (home)
-Featured offers, hot walls, top surveys, the user's quests and all offerwalls in one page.
+### Home
+Balance, level progress, pending rewards, recommended tasks, surveys and all offerwalls in one page. A live activity bar (can be turned off) shows recent earnings.
 
 ![Earn page](docs/screenshots/portal-earn.jpg)
 
@@ -93,41 +93,41 @@ Surveys come **live** from survey-API networks (e.g. ayeT-Studios Surveywall) fo
 
 ![Surveys page](docs/screenshots/portal-surveys.jpg)
 
-### Offers
-Offers from offer-API networks (Static API and Offerwall API) are **saved as campaigns** and shown as cards with sort and device filters. Clicking opens a detail dialog (description, CPE tasks) and the tracked link.
+### Tasks & My Tasks
+Offers from offer-API networks (Static API and Offerwall API) are **saved as campaigns** and shown as cards with sort and device filters. Users can search and filter by device, category and provider. Clicking opens a detail dialog (description, CPE tasks) and the tracked link. Started offers move to **My Tasks**, with pending and earned rewards.
 
 ![Offers page](docs/screenshots/portal-offers.jpg)
 
-### Withdraw
-Payout methods (PayPal, each configured cryptocurrency) and the gift-card catalogue. Amounts are entered in coins; fees, minimums, maximums and the balance are validated. Below: the user's withdrawals (gift-card codes are revealed here after approval).
+### Wallet
+Balance, promo codes and withdrawals. Payout methods (PayPal, each configured cryptocurrency) and the gift-card catalogue. Amounts are entered in coins; fees, minimums, maximums and the balance are validated. Below: the user's withdrawals (gift-card codes are revealed here after approval).
 
 ![Withdraw page](docs/screenshots/portal-withdraw.jpg)
 
-### Leaderboard (Bonus menu)
+### Leaderboard
 Daily and monthly boards for surveys and offers with a podium, countdown to reset and optional prizes.
 
 ![Leaderboard](docs/screenshots/portal-leaderboard.jpg)
 
-### Rewards (Bonus menu)
-Daily bonus with a streak multiplier, daily and weekly quests, bonus codes and the referral programme.
+### Rewards & Affiliates
+Daily bonus with a streak multiplier, level program, daily and weekly missions (quests) and promo codes. Affiliates has its own page: code, link with QR code, revenue chart and commission history.
 
 ![Rewards — daily bonus](docs/screenshots/portal-rewards.jpg)
 ![Rewards — quests, bonus code, referrals](docs/screenshots/portal-rewards-quests.jpg)
 
 ### Profile
-Level/XP, stats, an earnings chart (30 days / 7 days / 24 hours) and tabs for earnings, withdrawals and achievements. Settings: balance animation, earn sound, local currency, display name, public/private profile, country, referral link with QR code, log out and delete account.
+Level/XP, stats, an earnings chart (30 days / 7 days / 24 hours) and tabs for tasks, settings, security, transactions, withdrawals and achievements. Settings: dark mode, activity bar, balance animation, earn sound, local currency, display name, public/private profile, country, sign out and delete account.
 
 ![Profile](docs/screenshots/portal-profile.jpg)
 ![Profile settings & referrals](docs/screenshots/portal-profile-settings.jpg)
 
-### Support & FAQ
+### Support & Help Center
 Users open tickets (typically "completed but not credited"), optionally linked to an earnings entry, and see admin replies. Limits: 3 tickets per day, 1 per campaign per day.
 
 ![Support](docs/screenshots/portal-support.jpg)
 ![FAQ](docs/screenshots/portal-faq.jpg)
 
 ### Community chat
-A public chat in a side drawer. Everyone can read; posting unlocks after a minimum account age and lifetime earnings (both configurable). Messages are filtered (links, profanity) and rate-limited.
+A public chat in a floating panel. Everyone can read; posting unlocks after a minimum account age and lifetime earnings (both configurable). Messages are filtered (links, profanity) and rate-limited.
 
 ![Chat drawer](docs/screenshots/portal-chat.jpg)
 

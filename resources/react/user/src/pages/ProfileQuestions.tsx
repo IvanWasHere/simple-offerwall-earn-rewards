@@ -58,7 +58,7 @@ export function ProfileQuestionsPage() {
       <h1 className="sow-page__title">Tell us about yourself</h1>
       <p className="sow-muted">Your answers help us match you with surveys you qualify for. They are never shown to other users.</p>
       {result ? (
-        <div className="sow-card">
+        <div className="sow-panel">
           <Notice tone="info">
             Thanks! Your profile is saved. {result.missing_profiler_qualifications} more profile detail
             {result.missing_profiler_qualifications === 1 ? ' is' : 's are'} still missing for some survey partners — you may see fewer surveys until they are

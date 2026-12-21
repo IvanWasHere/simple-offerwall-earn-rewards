@@ -2,16 +2,20 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AuthProvider, saveRef, useAuth } from './auth/AuthContext';
 import { AuthModal } from './components/AuthModal';
-import { Shoutbox } from './components/Shoutbox';
 import { ToastProvider } from './components/Toast';
 import { Spinner } from './components/ui';
 import { config } from './config';
-import { Drawer } from './layout/Drawer';
+import { ChatDock } from './layout/ChatDock';
 import { Footer } from './layout/Footer';
 import { Header } from './layout/Header';
-import { PrefsProvider } from './lib/prefs';
+import { LiveTicker } from './layout/LiveTicker';
+import { Sidebar } from './layout/Sidebar';
+import { PrefsProvider, usePrefs } from './lib/prefs';
+import { useMedia } from './lib/useMedia';
+import { AffiliatesPage } from './pages/Affiliates';
 import { LoginGate } from './pages/LoginGate';
 import { EarnPage } from './pages/Earn';
+import { MyTasksPage } from './pages/MyTasks';
 import { OffersPage } from './pages/Offers';
 import { SurveysPage } from './pages/Surveys';
 import { WithdrawPage } from './pages/Withdraw';
@@ -21,6 +25,18 @@ import { ProfilePage } from './pages/Profile';
 import { ProfileQuestionsPage } from './pages/ProfileQuestions';
 import { SupportPage } from './pages/Support';
 import { FaqPage } from './pages/Faq';
+
+/** Friendly names and addresses of earlier versions. */
+const ALIASES: Record<string, string> = {
+  '/tasks': '/offers',
+  '/wallet': '/withdraw',
+  '/races': '/leaderboard',
+  '/devices': '/profile/security',
+  '/dashboard': '/profile',
+  '/dashboard/payout': '/withdraw',
+  '/dashboard/support': '/support',
+  '/dashboard/devices': '/profile/security',
+};
 
 function Protected({ children, title }: { children: ReactNode; title: string }) {
   const { me, booting } = useAuth();
@@ -48,7 +64,7 @@ function RefCapture() {
   return null;
 }
 
-/** /shoutbox opens the chat drawer over the Earn page. */
+/** /shoutbox opens the chat panel over the home page. */
 function ShoutboxRoute({ onOpen }: { onOpen: () => void }) {
   useEffect(() => {
     onOpen();
@@ -56,17 +72,52 @@ function ShoutboxRoute({ onOpen }: { onOpen: () => void }) {
   return <EarnPage />;
 }
 
+/** New page → top of the page; switching profile tabs keeps the position. */
 function ScrollToTop() {
   const { pathname } = useLocation();
+  const page = pathname.split('/')[1] || '';
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [pathname]);
+  }, [page]);
   return null;
 }
 
+const NAV_KEY = 'sow_nav';
+
+/** Sidebar state: remembered on wide screens; on small screens it is an overlay that starts closed. */
+function useNav() {
+  const wide = useMedia('(min-width: 1100px)');
+  const { pathname, search } = useLocation();
+  const [docked, setDocked] = useState(() => {
+    try {
+      return localStorage.getItem(NAV_KEY) !== '0';
+    } catch {
+      return true;
+    }
+  });
+  const [overlay, setOverlay] = useState(false);
+  useEffect(() => setOverlay(false), [pathname, search, wide]);
+  const set = useCallback(
+    (open: boolean) => {
+      if (!wide) return setOverlay(open);
+      setDocked(open);
+      try {
+        localStorage.setItem(NAV_KEY, open ? '1' : '0');
+      } catch {
+        /* storage unavailable */
+      }
+    },
+    [wide],
+  );
+  const show = useCallback(() => set(true), [set]);
+  const hide = useCallback(() => set(false), [set]);
+  return { open: wide ? docked : overlay, modal: !wide, show, hide };
+}
+
 function Shell() {
-  const { me } = useAuth();
+  const { prefs } = usePrefs();
   const [chat, setChat] = useState(false);
+  const nav = useNav();
   const navigate = useNavigate();
   const loc = useLocation();
   const openChat = useCallback(() => setChat(true), []);
@@ -76,46 +127,47 @@ function Shell() {
   }, [loc.pathname, navigate]);
 
   useEffect(() => {
-    document.documentElement.style.colorScheme = 'light';
-  }, []);
+    document.documentElement.style.colorScheme = prefs.theme;
+    document.body.dataset.sowTheme = prefs.theme;
+  }, [prefs.theme]);
 
   return (
-    <div className={`sow-app${chat && config.shoutboxEnabled ? ' has-chat' : ''}`} data-theme="light">
+    <div className="sow-app" data-theme={prefs.theme}>
       <ToastProvider>
         <a className="sow-skip" href="#sow-main">
           Skip to content
         </a>
         <ScrollToTop />
-        <Header onChat={openChat} />
-        <main id="sow-main" className="sow-main" tabIndex={-1}>
-          <Routes>
-            <Route path="/" element={<EarnPage />} />
-            <Route path="/offers" element={<OffersPage />} />
-            <Route path="/surveys" element={<SurveysPage />} />
-            <Route path="/leaderboard" element={<LeaderboardPage />} />
-            <Route path="/faq" element={<FaqPage />} />
-            <Route path="/withdraw" element={<Protected title="Withdraw"><WithdrawPage /></Protected>} />
-            <Route path="/rewards" element={<Protected title="Rewards"><RewardsPage /></Protected>} />
-            <Route path="/profile" element={<Protected title="Profile"><ProfilePage /></Protected>} />
-            <Route path="/profile-questions" element={<Protected title="Your survey profile"><ProfileQuestionsPage /></Protected>} />
-            <Route path="/support" element={<Protected title="Support"><SupportPage /></Protected>} />
-            <Route path="/devices" element={<Navigate to="/profile" replace />} />
-            <Route path="/shoutbox" element={config.shoutboxEnabled ? <ShoutboxRoute onOpen={openChat} /> : <Navigate to="/" replace />} />
-            <Route path="/r/:code" element={<RefCapture />} />
-            <Route path="/dashboard" element={<Navigate to="/profile" replace />} />
-            <Route path="/dashboard/payout" element={<Navigate to="/withdraw" replace />} />
-            <Route path="/dashboard/support" element={<Navigate to="/support" replace />} />
-            <Route path="/dashboard/devices" element={<Navigate to="/profile" replace />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </main>
-        <Footer />
+        {nav.open && <Sidebar modal={nav.modal} onClose={nav.hide} />}
+        <div className="sow-content">
+          <Header navOpen={nav.open && !nav.modal} onNav={nav.show} />
+          {prefs.activity_bar && <LiveTicker />}
+          <main id="sow-main" className="sow-main" tabIndex={-1}>
+            <Routes>
+              <Route path="/" element={<EarnPage />} />
+              <Route path="/offers" element={<OffersPage />} />
+              <Route path="/my-tasks" element={<Protected title="My Tasks"><MyTasksPage /></Protected>} />
+              <Route path="/surveys" element={<SurveysPage />} />
+              <Route path="/leaderboard" element={<LeaderboardPage />} />
+              <Route path="/faq" element={<FaqPage />} />
+              <Route path="/withdraw" element={<Protected title="Wallet"><WithdrawPage /></Protected>} />
+              <Route path="/rewards" element={<Protected title="Rewards"><RewardsPage /></Protected>} />
+              <Route path="/affiliates" element={<Protected title="Affiliates"><AffiliatesPage /></Protected>} />
+              <Route path="/profile/:tab?" element={<Protected title="Profile"><ProfilePage /></Protected>} />
+              <Route path="/profile-questions" element={<Protected title="Your survey profile"><ProfileQuestionsPage /></Protected>} />
+              <Route path="/support" element={<Protected title="Support"><SupportPage /></Protected>} />
+              <Route path="/shoutbox" element={config.shoutboxEnabled ? <ShoutboxRoute onOpen={openChat} /> : <Navigate to="/" replace />} />
+              <Route path="/r/:code" element={<RefCapture />} />
+              {Object.entries(ALIASES).map(([from, to]) => (
+                <Route key={from} path={from} element={<Navigate to={to} replace />} />
+              ))}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </main>
+          <Footer />
+        </div>
+        <ChatDock open={chat} onOpen={openChat} onClose={closeChat} />
         <AuthModal />
-        {config.shoutboxEnabled && (
-          <Drawer open={chat} onClose={closeChat} title="Community chat">
-            {me ? <Shoutbox variant="drawer" /> : <LoginGate title="Community chat" compact />}
-          </Drawer>
-        )}
       </ToastProvider>
     </div>
   );

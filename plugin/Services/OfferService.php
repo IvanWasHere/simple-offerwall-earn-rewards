@@ -5,6 +5,7 @@ namespace SimpleOfferwall\Services;
 use SimpleOfferwall\Models\OfferImpressions;
 use SimpleOfferwall\Models\Offers;
 use SimpleOfferwall\Models\Providers;
+use SimpleOfferwall\Models\Transactions;
 use SimpleOfferwall\Network\Dto\OfferListRequest;
 use SimpleOfferwall\Support\ApiException;
 use SimpleOfferwall\Support\ClientContext;
@@ -215,6 +216,53 @@ class OfferService
     StatsService::incrementDaily(['clicks' => 1]);
     StatsService::incrementCampaign($offer->network, 'offer', (int) $offer->network_offer_id, $offer->name, ['clicks' => 1]);
     return ['redirect_url' => $url];
+  }
+
+  /**
+   * "My tasks": the newest 100 offers this user opened, with the rewards credited for them.
+   * Opened offers are hidden from listForUser(), so this is where users find them again.
+   */
+  public static function startedTasks(object $user): array
+  {
+    global $wpdb;
+    $rows = $wpdb->get_results($wpdb->prepare(
+      "SELECT o.*, c.started_at FROM (SELECT offer_id, MIN(created_at) AS started_at FROM %i WHERE user_id = %d AND event = 'clicked' GROUP BY offer_id ORDER BY started_at DESC LIMIT 100) c JOIN %i o ON o.id = c.offer_id ORDER BY c.started_at DESC",
+      OfferImpressions::t(),
+      $user->id,
+      Offers::t()
+    )) ?: [];
+    if (!$rows) {
+      return ['items' => [], 'pending_coins' => 0, 'earned_coins' => 0];
+    }
+    // the ledger stores the network's campaign id, not wp_sow_offers.id
+    $credits = $wpdb->get_results($wpdb->prepare(
+      "SELECT network, offer_id, SUM(CASE WHEN status = 'confirmed' THEN reward_usd ELSE 0 END) AS earned, SUM(CASE WHEN status IN ('pending','held') THEN reward_usd ELSE 0 END) AS pending FROM %i WHERE user_id = %d AND type = 'credit' AND offer_id IS NOT NULL GROUP BY network, offer_id",
+      Transactions::t(),
+      $user->id
+    )) ?: [];
+    $byOffer = [];
+    foreach ($credits as $c) {
+      $byOffer[$c->network . ':' . (int) $c->offer_id] = $c;
+    }
+    $live = array_map(fn($p) => $p->code, Providers::enabled(['static_api', 'offerwall_api']));
+    $items = [];
+    $earned = 0.0;
+    $pending = 0.0;
+    foreach ($rows as $row) {
+      $startedAt = (string) $row->started_at;
+      $credit = $byOffer[$row->network . ':' . (int) $row->network_offer_id] ?? null;
+      $e = (float) ($credit->earned ?? 0);
+      $p = (float) ($credit->pending ?? 0);
+      $earned += $e;
+      $pending += $p;
+      $items[] = self::toSpa((array) Offers::hydrate($row), 'started') + [
+        'started_at' => $startedAt,
+        'earned_coins' => CoinLedger::toCoins($e),
+        'pending_coins' => CoinLedger::toCoins($p),
+        'available' => in_array($row->offer_status, ['active', 'new'], true) && in_array($row->network, $live, true),
+      ];
+    }
+    return ['items' => $items, 'pending_coins' => CoinLedger::toCoins($pending), 'earned_coins' => CoinLedger::toCoins($earned)];
   }
 
   private static function clicksToday(int $offerId): int

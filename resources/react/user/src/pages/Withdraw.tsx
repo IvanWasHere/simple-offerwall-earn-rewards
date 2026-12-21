@@ -1,14 +1,16 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { api, errorMessage } from '../api/client';
 import type { GiftCardBrand, Payout, PayoutMethod } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { Coin, CoinAmount, Icon, LogoOrName, SectionHead } from '../components/brand';
+import { Chevron, Coin, CoinAmount, Icon, IconBox, PageHead, Solid } from '../components/brand';
+import { PromoCodeForm } from '../components/claims';
 import { PayoutsList } from '../components/History';
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
 import { Empty, ErrorBox, Notice, SkeletonCards } from '../components/ui';
 import { config } from '../config';
-import { coinsToUsd, formatDate, num, toCoins, usd } from '../lib/format';
+import { coinsToUsd, formatDate, isSafeUrl, num, toCoins, usd } from '../lib/format';
 import { buildPayoutBody, calcPayout, validatePayout, type PayoutDraft } from '../lib/payout';
 import { useAsync } from '../lib/useAsync';
 
@@ -183,6 +185,49 @@ function targetTitle(t: WithdrawTarget): string {
   return `Withdraw with ${t.method.label}`;
 }
 
+interface MethodRow {
+  key: string;
+  name: string;
+  note: string;
+  tag?: string;
+  image?: string;
+  disabled: boolean;
+  target: WithdrawTarget;
+}
+
+function MethodsTitle({ title, count }: { title: string; count: number }) {
+  return (
+    <h2 className="sow-shead__title">
+      {title} <span className="sow-count">{count}</span>
+    </h2>
+  );
+}
+
+function Methods({ title, rows, onPick, children }: { title: string; rows: MethodRow[]; onPick: (t: WithdrawTarget) => void; children?: ReactNode }) {
+  return (
+    <section className="sow-band">
+      <div className="sow-shead">
+        <MethodsTitle title={title} count={rows.length} />
+        {children}
+      </div>
+      {rows.length === 0 && <p className="sow-muted">Nothing matches your search.</p>}
+      <div className="sow-rowgrid">
+        {rows.map((r) => (
+          <button key={r.key} type="button" className="sow-rowcard" disabled={r.disabled} onClick={() => onPick(r.target)}>
+            <span className="sow-rowcard__logo">{isSafeUrl(r.image) ? <img src={r.image} alt="" loading="lazy" referrerPolicy="no-referrer" /> : r.name.charAt(0).toUpperCase()}</span>
+            <span className="sow-rowcard__text">
+              <strong>{r.name}</strong>
+              <span className="sow-muted sow-small">{r.disabled ? 'Not available' : r.note}</span>
+            </span>
+            {r.tag && <span className="sow-pill">{r.tag}</span>}
+            <Chevron dir="right" />
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function WithdrawPage() {
   const { me, refreshMe } = useAuth();
   const toast = useToast();
@@ -193,90 +238,127 @@ export function WithdrawPage() {
   if (!me) return null;
 
   const list = methods.data || [];
-  const enabled = list.filter((m) => m.is_enabled);
-  const lowest = enabled.length ? Math.min(...enabled.map(minCoins)) : 0;
   const giftcard = list.find((m) => m.method === 'giftcard');
   const brands = (giftcard?.brands || []).filter((b) => b.label.toLowerCase().includes(search.trim().toLowerCase()));
 
-  const tiles: { key: string; name: string; image?: string; target: WithdrawTarget; disabled: boolean; min: number }[] = [];
+  const lock = me.payout_available_at ?? null;
+  const sections: { title: string; rows: MethodRow[] }[] = [
+    { title: 'Cash', rows: [] },
+    { title: 'Crypto', rows: [] },
+  ];
   list.forEach((m) => {
     if (m.method === 'giftcard') return;
+    const base = { disabled: !m.is_enabled, note: `From ${num(minCoins(m))} ${config.currencyPlural.toLowerCase()}` };
     if (m.method === 'crypto') {
-      (m.currency_list || []).forEach((c) =>
-        tiles.push({ key: `crypto-${c.code}`, name: c.label, image: c.image_url, target: { kind: 'crypto', method: m, currency: c.code, label: c.label }, disabled: !m.is_enabled, min: minCoins(m) }),
-      );
-      return;
+      (m.currency_list || []).forEach((c) => sections[1].rows.push({ ...base, key: c.code, name: c.label, tag: c.code.toUpperCase(), image: c.image_url, target: { kind: 'crypto', method: m, currency: c.code, label: c.label } }));
+    } else {
+      sections[0].rows.push({ ...base, key: m.method, name: m.label, image: m.image_url, target: { kind: m.method === 'paypal' ? 'paypal' : 'other', method: m } });
     }
-    tiles.push({ key: m.method, name: m.label, image: m.image_url, target: { kind: m.method === 'paypal' ? 'paypal' : 'other', method: m } as WithdrawTarget, disabled: !m.is_enabled, min: minCoins(m) });
   });
+  const hasAny = !!giftcard || sections.some((s) => s.rows.length > 0);
 
   return (
     <div className="sow-page">
-      <SectionHead title="Withdraw" subtitle={lowest ? `Choose how you want to get paid. Options start from ${num(lowest)} coins.` : 'Choose how you want to get paid.'} />
-      <div className="sow-balpill">
-        <Coin /> <strong>{num(toCoins(me.balance))}</strong> = {usd(me.balance)}
-      </div>
-      {me.payout_available_at && <Notice tone="warning">{payoutLockText(me.payout_available_at)}</Notice>}
-
-      {methods.loading && !methods.data ? (
-        <SkeletonCards count={4} />
-      ) : methods.error ? (
-        <ErrorBox message={methods.error} onRetry={methods.reload} />
-      ) : tiles.length === 0 && !giftcard ? (
-        <Empty title="No withdrawal methods are available right now" />
-      ) : (
-        <div className="sow-mgrid">
-          {tiles.map((t) => (
-            <button key={t.key} type="button" className="sow-mtile" disabled={t.disabled} onClick={() => setTarget(t.target)} aria-label={`${t.name}, minimum ${num(t.min)} coins`}>
-              <LogoOrName url={t.image} name={t.name} className="sow-mtile__logo" />
-              <span className="sow-mtile__min">
-                <Coin size={13} /> {num(t.min)}+
+      <PageHead title="Wallet" subtitle="Choose your favorite withdrawal method and get paid" />
+      <div className="sow-wallet">
+        <div className="sow-wallet__side">
+          <section className="sow-blue sow-wcard" aria-label="Main wallet">
+            <p className="sow-wcard__label">
+              <Solid name="wallet" /> Main Wallet
+            </p>
+            <p className="sow-wcard__value">
+              <Coin size={30} /> {num(toCoins(me.balance))}
+            </p>
+            <p>Available to withdraw · {usd(me.balance)}</p>
+            <p className="sow-wcard__row">
+              <span>
+                <Solid name="hourglass" size={15} /> Pending
               </span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {giftcard && (
-        <section className="sow-band">
-          <SectionHead title="Gift cards" subtitle={giftcard.fee_pct > 0 ? `Redeem your ${config.currencyPlural.toLowerCase()} for gift cards from popular brands.` : `Redeem your ${config.currencyPlural.toLowerCase()} for gift cards from popular brands — no fees.`}>
-            <label className="sow-search">
-              <Icon name="search" size={15} />
-              <span className="sow-sr-only">Search gift cards</span>
-              <input type="search" placeholder="Search gift cards…" value={search} onChange={(e) => setSearch(e.target.value)} />
-            </label>
-          </SectionHead>
-          {(giftcard.brands || []).length === 0 ? (
-            <Empty title="No gift cards in stock right now">New codes are added regularly — please check back soon.</Empty>
-          ) : brands.length === 0 ? (
-            <Empty title="No gift cards match your search" />
-          ) : (
-            <div className="sow-ggrid">
-              {brands.map((b) => (
-                <button key={b.code} type="button" className="sow-gtile" disabled={!giftcard.is_enabled} onClick={() => setTarget({ kind: 'giftcard', method: giftcard, brand: b })} aria-label={`${b.label} gift card`}>
-                  <LogoOrName url={b.image_url} name={b.label} className="sow-gtile__logo" />
-                </button>
-              ))}
+              <strong>{num(toCoins(me.pending_balance))}</strong>
+            </p>
+            <p className="sow-wcard__row">
+              <span>
+                <Solid name="card" size={15} /> Paid out
+              </span>
+              <strong>{num(toCoins(me.lifetime_paid_out))}</strong>
+            </p>
+          </section>
+          <section className="sow-panel" aria-labelledby="sow-promo">
+            <div className="sow-iconhead">
+              <IconBox name="ticket" />
+              <div>
+                <h2 id="sow-promo">Do you have a promo code?</h2>
+                <p className="sow-muted">Redeem it and the reward lands in your wallet.</p>
+              </div>
             </div>
+            <PromoCodeForm />
+          </section>
+          <Link to="/faq" className="sow-rowcard">
+            <IconBox name="headset" tone="neutral" size={40} />
+            <span className="sow-rowcard__text">
+              <strong>Payout question?</strong>
+              <span className="sow-muted sow-small">Find answers in the help center</span>
+            </span>
+            <Chevron dir="right" />
+          </Link>
+        </div>
+
+        <div className="sow-wallet__main">
+          {lock && <Notice tone="warning">{payoutLockText(lock)}</Notice>}
+          {methods.error ? (
+            <ErrorBox message={methods.error} onRetry={methods.reload} />
+          ) : !methods.data ? (
+            <SkeletonCards count={6} />
+          ) : !hasAny ? (
+            <div className="sow-panel">
+              <Empty title="No withdrawal methods are available right now" icon="card" />
+            </div>
+          ) : (
+            sections.map((s) => s.rows.length > 0 && <Methods key={s.title} title={s.title} rows={s.rows} onPick={setTarget} />)
           )}
-        </section>
-      )}
+          {giftcard &&
+            ((giftcard.brands || []).length === 0 ? (
+              <section className="sow-band">
+                <MethodsTitle title="Gift Cards" count={0} />
+                <div className="sow-panel">
+                  <Empty title="No gift cards in stock right now" icon="gift">
+                    New codes are added regularly. Please check back soon.
+                  </Empty>
+                </div>
+              </section>
+            ) : (
+              <Methods
+                title="Gift Cards"
+                rows={brands.map((b) => ({ key: b.code, name: b.label, image: b.image_url, disabled: !giftcard.is_enabled, note: 'Gift card', target: { kind: 'giftcard', method: giftcard, brand: b } }))}
+                onPick={setTarget}
+              >
+                {(giftcard.brands || []).length > 8 && (
+                  <label className="sow-search">
+                    <Icon name="search" size={15} />
+                    <span className="sow-sr-only">Search gift cards</span>
+                    <input type="search" placeholder="Search gift cards…" value={search} onChange={(e) => setSearch(e.target.value)} />
+                  </label>
+                )}
+              </Methods>
+            ))}
+        </div>
+      </div>
 
       <PayoutsList refreshKey={refreshKey} />
 
       {target && (
         <Modal title={targetTitle(target)} onClose={() => setTarget(null)} size="md">
-          <div className="sow-balpill sow-balpill--sm">
-            Balance: <Coin /> <strong>{num(toCoins(me.balance))}</strong>
-          </div>
+          <p className="sow-modal__balance">
+            Balance <CoinAmount value={toCoins(me.balance)} strong />
+          </p>
           <WithdrawForm
             target={target}
             balanceUsd={me.balance}
             defaultPaypal={me.payout_method === 'paypal' ? me.payout_address || '' : ''}
-            lockedUntil={me.payout_available_at ?? null}
+            lockedUntil={lock}
             onDone={(p) => {
               setTarget(null);
-              toast(`Withdrawal #${p.id} requested — ${num(toCoins(p.amount_usd + p.fee_usd))} coins deducted.`);
+              toast(`Withdrawal #${p.id} requested: ${num(toCoins(p.amount_usd + p.fee_usd))} coins deducted.`);
               setRefreshKey((k) => k + 1);
               refreshMe();
               methods.reload();

@@ -36,6 +36,20 @@ class LeaderboardService
     return array_map('intval', (array) ($all[$board][$period] ?? []));
   }
 
+  /** Total prize coins per period over all boards (0 while prizes are off). @return array{daily:int, monthly:int} */
+  public static function prizePools(): array
+  {
+    $out = ['daily' => 0, 'monthly' => 0];
+    if (Settings::get('leaderboard_prizes_enabled', false)) {
+      foreach (array_keys($out) as $period) {
+        foreach (array_keys(self::BOARDS) as $board) {
+          $out[$period] += array_sum(self::prizes($board, $period));
+        }
+      }
+    }
+    return $out;
+  }
+
   /** @return array<int, array{user_id:int, earned_coins:int}> ranked */
   public static function ranking(string $board, string $from, string $to, int $limit): array
   {

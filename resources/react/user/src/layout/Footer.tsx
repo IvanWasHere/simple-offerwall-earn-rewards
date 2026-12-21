@@ -1,9 +1,11 @@
-import type { CSSProperties } from 'react';
-import { Wordmark } from '../components/brand';
+import { Icon, Solid, Wordmark } from '../components/brand';
 import { config } from '../config';
+import { usePrefs } from '../lib/prefs';
 
 /** Portal footer: brand block (default or the admin's WYSIWYG text), the admin's own links (Settings → General → Footer links) and the copyright bar. */
 export function Footer() {
+  const { prefs, setPrefs } = usePrefs();
+  const dark = prefs.theme === 'dark';
   const links = config.footerLinks;
   return (
     <footer className="sow-footer">
@@ -18,22 +20,23 @@ export function Footer() {
           </div>
         )}
         {links.length > 0 && (
-          <nav className="sow-footer__cols" aria-label="Footer" style={{ '--sow-footer-cols': 1 } as CSSProperties}>
-            <div>
-              {config.footerLinksTitle && <h3>{config.footerLinksTitle}</h3>}
-              {links.map((l, i) => (
-                <a key={i} href={l.url} {...(l.new_tab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-                  {l.label}
-                </a>
-              ))}
-            </div>
+          <nav className="sow-footer__cols" aria-label="Footer">
+            {config.footerLinksTitle && <h3>{config.footerLinksTitle}</h3>}
+            {links.map((l, i) => (
+              <a key={i} href={l.url} {...(l.new_tab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+                {l.label}
+              </a>
+            ))}
           </nav>
         )}
       </div>
       <div className="sow-footer__bar">
         <span>
-          &copy; {new Date().getFullYear()} {config.siteName}. All rights reserved.
+          &copy; {new Date().getFullYear()} {config.siteName} · All rights reserved
         </span>
+        <button type="button" className="sow-hbtn sow-hbtn--card" aria-label={dark ? 'Use light mode' : 'Use dark mode'} onClick={() => setPrefs({ theme: dark ? 'light' : 'dark' }).catch(() => undefined)}>
+          {dark ? <Icon name="sun" /> : <Solid name="moon" />}
+        </button>
       </div>
     </footer>
   );

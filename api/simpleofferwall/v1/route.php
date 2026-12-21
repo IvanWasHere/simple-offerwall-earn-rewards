@@ -54,6 +54,7 @@ Route::get('/me/profile', $simpleofferwall_pc('profile'), $simpleofferwall_publi
 Route::put('/me/profile', $simpleofferwall_pc('updateProfile'), $simpleofferwall_public);
 Route::post('/me/delete-account', $simpleofferwall_pc('deleteAccount'), $simpleofferwall_public);
 Route::get('/me/earnings-chart', $simpleofferwall_pc('earningsChart'), $simpleofferwall_public);
+Route::get('/me/tasks', $simpleofferwall_pc('tasks'), $simpleofferwall_public);
 Route::get('/me/achievements', $simpleofferwall_pc('achievements'), $simpleofferwall_public);
 Route::get('/me/notifications', $simpleofferwall_pc('notifications'), $simpleofferwall_public);
 Route::get('/me/walls', $simpleofferwall_pc('walls'), $simpleofferwall_public);

@@ -3,6 +3,7 @@
 namespace SimpleOfferwall\API;
 
 use SimpleOfferwall\Services\LeaderboardService;
+use SimpleOfferwall\Services\OfferService;
 use SimpleOfferwall\Services\ProfileService;
 use SimpleOfferwall\Services\ReferralService;
 use SimpleOfferwall\Services\RewardsService;
@@ -54,7 +55,13 @@ class PortalController extends BaseController
 
   public function earningsChart()
   {
-    return $this->run(fn() => ProfileService::earningsChart($this->requireUser(), (string) $this->param('range', '7d')));
+    return $this->run(fn() => ProfileService::earningsChart($this->requireUser(), (string) $this->param('range', '7d'), sanitize_key((string) $this->param('type', ''))));
+  }
+
+  /** Offers the user has started (clicked), with what each one has paid so far. */
+  public function tasks()
+  {
+    return $this->run(fn() => OfferService::startedTasks($this->requireUser()));
   }
 
   public function achievements()

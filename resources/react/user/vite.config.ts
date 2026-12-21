@@ -29,7 +29,8 @@ export default defineConfig({
         },
         inlineDynamicImports: true,
         entryFileNames: 'main.js',
-        assetFileNames: 'main.[ext]',
+        // main.css keeps its fixed name (enqueued by ThemeService); fonts keep theirs
+        assetFileNames: (a) => (a.names.some((n) => n.endsWith('.css')) ? 'main.css' : '[name].[ext]'),
       },
     },
   },

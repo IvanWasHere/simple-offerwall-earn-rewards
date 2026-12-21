@@ -1,25 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api, errorMessage } from '../api/client';
-import type { Notification } from '../api/types';
+import type { Me, Notification } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { Avatar, Chevron, Coin, Icon, Wordmark } from '../components/brand';
+import { Avatar, Chevron, Coin, Icon, Solid, Wordmark, type SolidName } from '../components/brand';
 import { config } from '../config';
 import { num, relativeTime, toCoins, usd } from '../lib/format';
 import { usePrefs } from '../lib/prefs';
 import { playEarnSound } from '../lib/sound';
 import { Dropdown } from './Dropdown';
-
-const MAIN = [
-  { to: '/', label: 'Earn', end: true },
-  { to: '/offers', label: 'Offers', end: false },
-  { to: '/surveys', label: 'Surveys', end: false },
-  { to: '/withdraw', label: 'Withdraw', end: false },
-];
-const BONUS = [
-  { to: '/leaderboard', label: 'Leaderboard' },
-  { to: '/rewards', label: 'Rewards' },
-];
 
 const reduceMotion = () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -54,7 +43,7 @@ function BalanceValue({ value }: { value: number }) {
     return undefined;
   }, [value, prefs.balance_animation, prefs.earn_sound]);
 
-  return <span className={`sow-userpill__bal${bump ? ' is-bump' : ''}`}>{num(shown)}</span>;
+  return <span className={`sow-balance__val${bump ? ' is-bump' : ''}`}>{num(shown)}</span>;
 }
 
 function Notifications() {
@@ -65,7 +54,7 @@ function Notifications() {
     api<Notification[]>('/me/notifications').then(setItems, (e) => setError(errorMessage(e)));
   };
   return (
-    <Dropdown ariaLabel="Notifications" buttonClass="sow-hbtn" label={<Icon name="bell" />} onOpen={load}>
+    <Dropdown ariaLabel="Notifications" buttonClass="sow-hbtn" label={<Solid name="bell" size={20} />} onOpen={load}>
       {() => (
         <div className="sow-notifs">
           <p className="sow-dd__title">Notifications</p>
@@ -95,146 +84,140 @@ function Notifications() {
   );
 }
 
-export function Header({ onChat }: { onChat: () => void }) {
-  const { me, openAuth, logout } = useAuth();
+function BalancePill({ me }: { me: Me }) {
   const { prefs } = usePrefs();
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const rows: [string, number][] = [
+    ['Available', me.balance],
+    ['Pending', me.pending_balance],
+    ['Total earned', me.lifetime_earned],
+  ];
+  return (
+    <div className="sow-balance">
+      <Dropdown
+        align="left"
+        ariaLabel={`Balance: ${num(toCoins(me.balance))} ${config.currencyPlural}. Show details`}
+        buttonClass="sow-balance__btn"
+        label={
+          <>
+            <Coin size={18} />
+            <BalanceValue value={toCoins(me.balance)} />
+            {prefs.local_currency && <span className="sow-balance__usd">≈{usd(me.balance)}</span>}
+            <Chevron size={14} />
+          </>
+        }
+      >
+        {() => (
+          <dl className="sow-balance__rows">
+            {rows.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>
+                  <Coin size={14} /> {num(toCoins(v))} <span className="sow-muted sow-small">{usd(v)}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </Dropdown>
+      <Link to="/withdraw" className="sow-btn sow-btn--primary sow-balance__wallet" aria-label="Wallet">
+        <Solid name="wallet" size={16} /> <span>Wallet</span>
+      </Link>
+    </div>
+  );
+}
+
+const MENU: { to: string; label: string; icon: SolidName }[] = [
+  { to: '/profile', label: 'Profile', icon: 'user' },
+  { to: '/affiliates', label: 'Affiliates', icon: 'affiliates' },
+  { to: '/profile/settings', label: 'Settings', icon: 'gear' },
+];
+
+function UserMenu({ me }: { me: Me }) {
+  const { logout } = useAuth();
+  const { prefs, setPrefs } = usePrefs();
   const navigate = useNavigate();
-  const loc = useLocation();
-  const bonusActive = BONUS.some((b) => loc.pathname.startsWith(b.to));
+  const name = me.display_name || me.public_name || me.email;
+  const dark = prefs.theme === 'dark';
+  return (
+    <Dropdown
+      ariaLabel={`Account menu for ${name}`}
+      buttonClass="sow-userpill"
+      label={
+        <>
+          <Avatar initial={name} color={me.avatar_color} size={34} />
+          <span className="sow-userpill__name">{name}</span>
+          <Chevron size={14} />
+        </>
+      }
+    >
+      {(close) => (
+        <>
+          <div className="sow-dd__head">
+            <Avatar initial={name} color={me.avatar_color} size={40} />
+            <span>
+              <strong>{name}</strong>
+              <span className="sow-muted sow-small">{me.email}</span>
+            </span>
+          </div>
+          {MENU.map((m) => (
+            <Link key={m.to} to={m.to} className="sow-dd__item" onClick={close}>
+              <Solid name={m.icon} /> {m.label}
+            </Link>
+          ))}
+          <button type="button" role="switch" aria-checked={dark} className="sow-dd__item" onClick={() => setPrefs({ theme: dark ? 'light' : 'dark' }).catch(() => undefined)}>
+            <Solid name="moon" /> Dark mode <span className={`sow-switch${dark ? ' is-on' : ''}`} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="sow-dd__item sow-dd__item--danger"
+            onClick={async () => {
+              close();
+              await logout();
+              navigate('/');
+            }}
+          >
+            <Icon name="logout" /> Sign Out
+          </button>
+        </>
+      )}
+    </Dropdown>
+  );
+}
 
-  useEffect(() => setMobileOpen(false), [loc.pathname]);
-
-  const doLogout = async () => {
-    await logout();
-    navigate('/');
-  };
-
-  const name = me ? me.display_name || me.public_name || me.email : '';
-
+export function Header({ navOpen, onNav }: { navOpen: boolean; onNav: () => void }) {
+  const { me, booting, openAuth } = useAuth();
   return (
     <header className="sow-header">
-      <div className="sow-header__inner">
-        <button type="button" className="sow-hbtn sow-burger" aria-expanded={mobileOpen} aria-controls="sow-mobile-nav" aria-label={mobileOpen ? 'Close menu' : 'Open menu'} onClick={() => setMobileOpen((o) => !o)}>
-          <Icon name={mobileOpen ? 'close' : 'menu'} />
-        </button>
+      <div className="sow-header__left">
+        {!navOpen && (
+          <button type="button" className="sow-hbtn" aria-expanded={false} aria-label="Show menu" onClick={onNav}>
+            <Icon name="menu" />
+          </button>
+        )}
         <Link to="/" className="sow-brand" aria-label={`${config.siteName} home`}>
           <Wordmark />
         </Link>
-
-        <nav className="sow-mainnav" aria-label="Main">
-          {MAIN.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `sow-mainnav__link${isActive ? ' is-active' : ''}`}>
-              {n.label}
-            </NavLink>
-          ))}
-          <Dropdown
-            align="left"
-            buttonClass={`sow-mainnav__link sow-mainnav__dd${bonusActive ? ' is-active' : ''}`}
-            label={
-              <>
-                Bonus <Chevron size={14} />
-              </>
-            }
-          >
-            {(close) =>
-              BONUS.map((b) => (
-                <Link key={b.to} to={b.to} className="sow-dd__item" onClick={close}>
-                  <Icon name={b.to === '/leaderboard' ? 'trophy' : 'gift'} size={16} /> {b.label}
-                </Link>
-              ))
-            }
-          </Dropdown>
-        </nav>
-
-        <div className="sow-header__right">
-          {me ? (
+      </div>
+      {me && <BalancePill me={me} />}
+      <div className="sow-header__right">
+        {me ? (
+          <>
+            <Notifications />
+            <UserMenu me={me} />
+          </>
+        ) : (
+          !booting && (
             <>
-              <Notifications />
-              <Dropdown
-                ariaLabel={`Account menu, balance ${num(toCoins(me.balance))} coins`}
-                buttonClass="sow-userpill"
-                label={
-                  <>
-                    <Avatar initial={name} color={me.avatar_color} size={28} />
-                    <Coin />
-                    <BalanceValue value={toCoins(me.balance)} />
-                    {prefs.local_currency && <span className="sow-userpill__usd">≈{usd(me.balance)}</span>}
-                    <Chevron size={14} />
-                  </>
-                }
-              >
-                {(close) => (
-                  <>
-                    <div className="sow-dd__head">
-                      <strong>{name}</strong>
-                      <span className="sow-muted sow-small">
-                        {num(toCoins(me.balance))} coins = {usd(me.balance)}
-                      </span>
-                    </div>
-                    <Link to="/profile" className="sow-dd__item" onClick={close}>
-                      <Icon name="users" size={16} /> Profile
-                    </Link>
-                    <Link to="/support" className="sow-dd__item" onClick={close}>
-                      <Icon name="info" size={16} /> Support
-                    </Link>
-                    <Link to="/faq" className="sow-dd__item" onClick={close}>
-                      <Icon name="info" size={16} /> FAQ
-                    </Link>
-                    <button
-                      type="button"
-                      className="sow-dd__item sow-dd__item--danger"
-                      onClick={() => {
-                        close();
-                        doLogout();
-                      }}
-                    >
-                      <Icon name="arrow" size={16} /> Log out
-                    </button>
-                  </>
-                )}
-              </Dropdown>
-              {config.shoutboxEnabled && (
-                <button type="button" className="sow-hbtn" onClick={onChat} aria-label="Open community chat">
-                  <Icon name="chat" />
-                </button>
-              )}
-            </>
-          ) : (
-            <>
-              <button type="button" className="sow-btn sow-btn--ghost sow-btn--sm" onClick={() => openAuth('login')}>
+              <button type="button" className="sow-btn sow-btn--ghost" onClick={() => openAuth('login')}>
                 Log in
               </button>
-              <button type="button" className="sow-btn sow-btn--primary sow-btn--sm" onClick={() => openAuth('register')}>
+              <button type="button" className="sow-btn sow-btn--primary" onClick={() => openAuth('register')}>
                 Sign up
               </button>
             </>
-          )}
-        </div>
+          )
+        )}
       </div>
-
-      {mobileOpen && (
-        <nav id="sow-mobile-nav" className="sow-mobilenav" aria-label="Mobile">
-          {[...MAIN, ...BONUS].map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => `sow-mobilenav__link${isActive ? ' is-active' : ''}`}>
-              {n.label}
-            </NavLink>
-          ))}
-          {me && (
-            <>
-              <NavLink to="/profile" className="sow-mobilenav__link">
-                Profile
-              </NavLink>
-              <NavLink to="/support" className="sow-mobilenav__link">
-                Support
-              </NavLink>
-            </>
-          )}
-          <NavLink to="/faq" className="sow-mobilenav__link">
-            FAQ
-          </NavLink>
-        </nav>
-      )}
     </header>
   );
 }

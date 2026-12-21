@@ -243,11 +243,28 @@ export interface Level {
 }
 
 export interface UiPrefs {
-  theme?: 'light' | string;
+  theme?: 'light' | 'dark' | string;
   language?: string;
   balance_animation?: boolean;
   earn_sound?: boolean;
   local_currency?: boolean;
+  activity_bar?: boolean;
+}
+
+/** An offer the user has opened (GET /me/tasks). */
+export interface StartedTask extends Omit<Offer, 'source'> {
+  source: string;
+  started_at: string;
+  earned_coins: number;
+  pending_coins: number;
+  /** false when the offer or its network is no longer active */
+  available: boolean;
+}
+
+export interface StartedTasks {
+  items: StartedTask[];
+  pending_coins: number;
+  earned_coins: number;
 }
 
 export interface Referral {

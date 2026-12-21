@@ -7,11 +7,12 @@ ships one built-in theme, and any WordPress theme can provide another. Admins pi
 A dashboard theme does **not** have to be the site's active WordPress theme. The site can keep its normal theme
 for the blog and pages, while the plugin serves your theme's template only on the user endpoint.
 
-Two complete example themes live in `wp-content/themes/`:
+Three complete example themes live in `wp-content/themes/`:
 
 | Theme | Folder | Look |
 | --- | --- | --- |
 | SOW Arcade | `sow-arcade` | Dark neon gaming style: sidebar, XP bar, live payout ticker, card grids |
+| SOW Classic | `sow-classic` | The plugin's original dashboard: top navigation, offer carousels, docked chat |
 | SOW Ledger | `sow-ledger` | Paper-white bank-statement style: one column, serif type, bottom tabs on phones |
 
 Each one is a standalone React + Vite app. Copy one to start your own.
@@ -145,6 +146,7 @@ Printed before your script by `simpleofferwall_theme_enqueue_app()`. It is also 
   "rememberMe": false,
   "recaptchaSiteKey": "",
   "shoutboxEnabled": true,
+  "racePrizes": { "daily": 0, "monthly": 9000 },
   "theme": "wp:my-rewards-theme",
   "themeAssetsUrl": "https://example.com/wp-content/themes/my-rewards-theme/",
   "themeContract": 1
@@ -154,6 +156,7 @@ Printed before your script by `simpleofferwall_theme_enqueue_app()`. It is also 
 - `userBaseUrl`: use it as the **router basename**. Admins can change the endpoint, so never hard-code `/surveys`.
 - `usdToCurrency`: the coin rate. Fields named `*_usd`, plus `balance` / `pending_balance` / `lifetime_*` on the
   user, are **USD**: multiply them by this rate to show coins. Fields named `*_coins` are already coins.
+- `racePrizes`: total leaderboard prize coins per period over both boards; `0` while prizes are off.
 - `rememberMe`: when `false`, keep the token in `sessionStorage` only.
 
 ---
@@ -214,13 +217,13 @@ send it as `ref` on register.
 | --- | --- | --- | --- |
 | 🔑 | `GET /me` | — | user + `needs_profile`, `currency_balance` |
 | 🔑 | `GET /me/profile` | — | user + `balance_coins`, `pending_coins`, `level {level, xp, progress 0–1, xp_to_next}`, `stats {…_coins}`, `referral {code, link, commission_pct, users_referred, total_earned_coins}`, `ui_prefs` |
-| 🔑 | `PUT /me/profile` | any of `display_name` (≤40), `profile_public`, `country_code`, `ui_prefs {theme, language, balance_animation, earn_sound, local_currency}` | updated profile |
+| 🔑 | `PUT /me/profile` | any of `display_name` (≤40), `profile_public`, `country_code`, `ui_prefs {theme, language, balance_animation, earn_sound, local_currency, activity_bar}` | updated profile |
 | 🔑 | `POST /me/delete-account` | `password` | `{ ok }` |
 | 🔑 | `GET /me/profile-questions` | — | `[{ question_id, kind: text\|select\|multiselect\|date\|number, label, options?, answer }]` |
 | 🔑 | `POST /me/profile-answers` | `{ answers: [{ question_id, answer }] }` (multiselect: array of values) | `{ ok, missing_profiler_qualifications }` |
 | 🔑 | `GET /me/notifications` | — | `[{ id, kind, title, body, status, at }]` |
 | 🔑 | `GET /me/achievements` | — | `[{ key, title, description, progress, target, unlocked }]` |
-| 🔑 | `GET /me/earnings-chart` | `range = 24h \| 7d \| 30d` | `{ range, bucket: hour\|day, points: [{ t, coins }] }` |
+| 🔑 | `GET /me/earnings-chart` | `range = 24h \| 7d \| 30d`, `type?` (one ledger type, e.g. `referral`) | `{ range, bucket: hour\|day, points: [{ t, coins }] }` |
 | 🔑 | `GET /me/transactions` | `page`, `per_page` (≤200), `type?` | `{ items: [{ id, type, direction: in\|out, reward_usd, offer_name, network, status, is_chargeback, created_at }], total, page, per_page }` |
 
 When `GET /me` returns `needs_profile: true`, survey networks are waiting for profile answers. Prompt the user to
@@ -236,6 +239,7 @@ answer the profile questions to unlock more surveys.
 | 🔑 | `GET /surveys` | `num` (≤50), `sort = loi\|payout\|cr\|eepm\|cph`, `min_payout?`, `targeting?`, `language?` | `{ surveys: [{ id, network, reward_coins, reward_usd, loi_minutes, category, is_new, rating_average, open_token, expires_at, … }], profiler, errors }` |
 | 🔑 | `POST /surveys/open` | `{ token: survey.open_token }` | `{ redirect_url }` |
 | 🔑 | `GET /offers` | `num` (≤100), `sort` (default `epc`), `network?`, `category?`, `conversion_type?` | `{ offers: [{ id, name, description, icon, category, platforms, reward_usd, instructions, … }], filters }` |
+| 🔑 | `GET /me/tasks` | — | `{ items: [offer + { started_at, earned_coins, pending_coins, available }], pending_coins, earned_coins }`: offers the user has opened (they no longer appear in `GET /offers`) |
 | 🔑 | `POST /offers/{id}/open` | — | `{ redirect_url }` |
 
 **Opening things:**

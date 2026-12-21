@@ -39,7 +39,7 @@ class ThemeService
     $default = [
       'default' => [
         'name' => 'SimpleOfferwall Default',
-        'description' => 'Light colour scheme with blue accents.',
+        'description' => 'Card dashboard with a side menu, live activity bar, level program and light and dark modes.',
         'screenshot' => plugins_url('assets/themes/default/screenshot.png', SOW_PLUGIN_FILE),
         'template' => SOW_PLUGIN_DIR . '/assets/themes/default/index.php',
         'dir' => SOW_PLUGIN_DIR . '/assets/themes/default',
@@ -197,6 +197,7 @@ class ThemeService
       'rememberMe' => (bool) Settings::get('remember_me_enabled'),
       'recaptchaSiteKey' => (string) Settings::get('recaptcha_site_key'),
       'shoutboxEnabled' => (bool) Settings::get('shoutbox_enabled'),
+      'racePrizes' => LeaderboardService::prizePools(),
       'footerBrandHtml' => Settings::sanitizeFooterBrand(Settings::get('footer_brand_html', '')),
       'footerLinksTitle' => (string) Settings::get('footer_links_title', ''),
       'footerLinks' => Settings::sanitizeFooterLinks(Settings::get('footer_links', [])),

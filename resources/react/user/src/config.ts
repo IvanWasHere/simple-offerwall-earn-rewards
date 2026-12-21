@@ -16,6 +16,8 @@ export interface SowConfig {
   footerLinksTitle: string;
   /** Admin-defined footer links, already sanitized server-side. */
   footerLinks: FooterLink[];
+  /** Total leaderboard prize coins per period; 0 = prizes are off. */
+  racePrizes: { daily: number; monthly: number };
   theme: string;
 }
 
@@ -55,5 +57,6 @@ export const config: SowConfig = {
   footerBrandHtml: typeof raw.footerBrandHtml === 'string' ? raw.footerBrandHtml : '',
   footerLinksTitle: typeof raw.footerLinksTitle === 'string' ? raw.footerLinksTitle : 'Legal', // '' = no heading
   footerLinks: Array.isArray(raw.footerLinks) ? raw.footerLinks.filter((l) => l && l.label && /^(https?:\/\/|mailto:|tel:|\/(?![\/\\]))/i.test(l.url)) : [],
+  racePrizes: { daily: Number(raw.racePrizes?.daily) || 0, monthly: Number(raw.racePrizes?.monthly) || 0 },
   theme: raw.theme || 'default',
 };

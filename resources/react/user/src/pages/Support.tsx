@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { api, errorMessage } from '../api/client';
 import type { Paginated, Ticket, Transaction } from '../api/types';
+import { PageHead } from '../components/brand';
 import { Modal } from '../components/Modal';
 import { Empty, ErrorBox, Notice, Pager, SkeletonRows, StatusChip } from '../components/ui';
 import { formatDate, humanize, usd } from '../lib/format';
@@ -60,8 +61,8 @@ function TicketForm({ onCreated }: { onCreated: (t: Ticket) => void }) {
   };
 
   return (
-    <form className="sow-card sow-form" onSubmit={submit} noValidate aria-labelledby="sow-ticket-form-title">
-      <h2 id="sow-ticket-form-title" className="sow-section__title">
+    <form className="sow-panel sow-form" onSubmit={submit} noValidate aria-labelledby="sow-ticket-form-title">
+      <h2 id="sow-ticket-form-title" className="sow-panel__title">
         Open a ticket
       </h2>
       <div className="sow-field">
@@ -145,9 +146,8 @@ export function SupportPage() {
   const tickets = useAsync(() => api<Paginated<Ticket>>('/me/tickets', { query: { page, per_page: 10 } }), [page]);
 
   return (
-    <div className="sow-page sow-support">
-      <h1 className="sow-page__title">Support</h1>
-      <p className="sow-muted">Completed an offer but didn't get credited? Let us know and we'll look into it. Please allow up to 48 hours for a response.</p>
+    <div className="sow-page">
+      <PageHead title="Support" subtitle="Completed a task but didn't get credited? Let us know and we'll look into it. Please allow up to 48 hours for a response." />
       {created && <Notice tone="success">Ticket #{created.id} created. We'll email you when there's an update.</Notice>}
       <div className="sow-two-col">
         <TicketForm
@@ -157,8 +157,8 @@ export function SupportPage() {
             else tickets.reload();
           }}
         />
-        <section className="sow-card" aria-labelledby="sow-my-tickets">
-          <h2 id="sow-my-tickets" className="sow-section__title">
+        <section className="sow-panel" aria-labelledby="sow-my-tickets">
+          <h2 id="sow-my-tickets" className="sow-panel__title">
             My tickets
           </h2>
           {tickets.loading && !tickets.data ? (
@@ -166,7 +166,7 @@ export function SupportPage() {
           ) : tickets.error ? (
             <ErrorBox message={tickets.error} onRetry={tickets.reload} />
           ) : !tickets.data || tickets.data.items.length === 0 ? (
-            <Empty title="No tickets yet" />
+            <Empty title="No tickets yet" icon="headset" />
           ) : (
             <>
               <ul className="sow-list">

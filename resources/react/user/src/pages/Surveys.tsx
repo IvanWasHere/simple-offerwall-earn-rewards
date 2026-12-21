@@ -1,15 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import type { Provider } from '../api/types';
-import { fetchSurveys, SURVEY_CACHE_TTL_MS } from '../lib/surveyCache';
 import { useAuth } from '../auth/AuthContext';
-import { Chevron, Icon, SectionHead } from '../components/brand';
+import { Chevron, Icon, PageHead, SectionHead } from '../components/brand';
 import { SurveyTile } from '../components/cards';
 import { Empty, ErrorBox, Notice, SkeletonCards } from '../components/ui';
+import { SURVEY_CACHE_TTL_MS } from '../lib/surveyCache';
+import { useSurveyList } from '../lib/surveyList';
 import { useAsync } from '../lib/useAsync';
-import { useOpenRedirect } from '../lib/useOpen';
-import { providerLogos } from './Earn';
+import { providerLogos, QualificationBanner, WallsSection } from './Earn';
 import { Teaser } from './LoginGate';
 
 const SORTS = [
@@ -23,33 +22,11 @@ function Member() {
   const { me } = useAuth();
   const [sort, setSort] = useState('cr');
   const [page, setPage] = useState(1);
-  const [nonce, setNonce] = useState(0);
-  const forceRef = useRef(false);
-  const surveys = useAsync(() => {
-    const force = forceRef.current;
-    forceRef.current = false;
-    return fetchSurveys(me?.id ?? 0, { sort, num: 50 }, force);
-  }, [sort, nonce, me?.id]);
-  const refresh = () => {
-    forceRef.current = true;
-    setNonce((n) => n + 1);
-  };
+  const surveys = useSurveyList({ sort, num: 50 });
+  const { open, openingId, error } = surveys.opener;
   const cachedAt = surveys.data?._cachedAt ?? 0;
   const ageMin = cachedAt ? Math.floor((Date.now() - cachedAt) / 60000) : 0;
   const providers = useAsync(() => api<Provider[]>('/me/providers'), []);
-  const { open, openingId, error, openedInTab } = useOpenRedirect();
-
-  // like the ayeT SDK: after a survey was opened in another tab, reload the list when the user returns
-  useEffect(() => {
-    const onFocus = () => {
-      if (openedInTab.current) {
-        openedInTab.current = false;
-        refresh();
-      }
-    };
-    window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
-  });
 
   useEffect(() => setPage(1), [sort]);
 
@@ -62,7 +39,10 @@ function Member() {
 
   return (
     <div className="sow-page">
-      <SectionHead title="Surveys" subtitle="Share your opinion and earn coins. New surveys arrive every day from several research partners.">
+      <PageHead title="Surveys" subtitle="Explore surveys to complete from all providers" />
+      {needsProfile && <QualificationBanner />}
+      <section className="sow-band">
+      <SectionHead title="All Surveys">
         <label className="sow-select">
           <Icon name="sort" size={14} />
           <span className="sow-sr-only">Sort surveys</span>
@@ -74,7 +54,7 @@ function Member() {
             ))}
           </select>
         </label>
-        <button type="button" className="sow-btn sow-btn--ghost sow-btn--sm" onClick={refresh} disabled={surveys.loading} title={`Survey lists are kept for ${SURVEY_CACHE_TTL_MS / 60000} minutes`}>
+        <button type="button" className="sow-btn sow-btn--ghost" onClick={surveys.refresh} disabled={surveys.loading} title={`Survey lists are kept for ${SURVEY_CACHE_TTL_MS / 60000} minutes`}>
           <Icon name="refresh" size={14} /> {cachedAt ? (ageMin < 1 ? 'Updated just now' : `Updated ${ageMin} min ago`) : 'Refresh'}
         </button>
       </SectionHead>
@@ -98,33 +78,20 @@ function Member() {
         </div>
       )}
 
-      {needsProfile && (
-        <div className="sow-banner sow-banner--blue">
-          <span className="sow-banner__icon">
-            <Icon name="spark" />
-          </span>
-          <div className="sow-banner__text">
-            <strong>Unlock more surveys</strong>
-            <span>Complete your survey profile to qualify for more high-paying surveys.</span>
-          </div>
-          <Link to="/profile-questions" className="sow-btn sow-btn--white">
-            Complete profile
-          </Link>
-        </div>
-      )}
-
       {error && <ErrorBox message={error} />}
       {surveys.loading && !surveys.data ? (
         <SkeletonCards count={10} />
       ) : surveys.error ? (
         <ErrorBox message={surveys.error} onRetry={surveys.reload} />
       ) : list.length === 0 ? (
-        <Empty title={surveys.data?.errors?.length ? 'Surveys are temporarily unavailable' : 'No surveys available right now'}>
-          New surveys are added throughout the day.{' '}
-          <button type="button" className="sow-link" onClick={surveys.reload}>
-            Refresh
-          </button>
-        </Empty>
+        <div className="sow-panel">
+          <Empty title={surveys.data?.errors?.length ? 'Surveys are temporarily unavailable' : 'No surveys available right now'} icon="survey">
+            New surveys are added throughout the day.{' '}
+            <button type="button" className="sow-link" onClick={surveys.refresh}>
+              Refresh
+            </button>
+          </Empty>
+        </div>
       ) : (
         <>
           {(surveys.data?.errors?.length || 0) > 0 && <Notice tone="warning">Some survey partners are temporarily unavailable — the list may be incomplete.</Notice>}
@@ -148,6 +115,8 @@ function Member() {
           )}
         </>
       )}
+      </section>
+      <WallsSection title="Survey Walls" subtitle="Each survey wall contains many more surveys to complete" only="Surveys" />
     </div>
   );
 }
@@ -158,7 +127,7 @@ export function SurveysPage() {
   if (me) return <Member />;
   return (
     <div className="sow-page">
-      <SectionHead title="Surveys" subtitle="Share your opinion and earn coins. New surveys arrive every day from several research partners." />
+      <PageHead title="Surveys" subtitle="Share your opinion and get rewarded. New surveys arrive every day." />
       <Teaser kind="surveys" count={10} />
     </div>
   );

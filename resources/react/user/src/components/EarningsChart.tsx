@@ -1,14 +1,14 @@
-import { useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { api } from '../api/client';
 import type { ChartData } from '../api/types';
+import { config } from '../config';
 import { num, parseDate } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
 import { Icon } from './brand';
 import { ErrorBox } from './ui';
 
 type Range = '30d' | '7d' | '24h';
-const W = 1200;
-const H = 300;
+const H = 280;
 const PAD = { l: 44, r: 12, t: 12, b: 28 };
 
 function niceMax(v: number): number {
@@ -24,12 +24,23 @@ function label(t: string, bucket: 'hour' | 'day'): string {
   return bucket === 'hour' ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 }
 
-/** Hand-rolled SVG line/bar chart with hover tooltip. */
-export function EarningsChart() {
+/** Hand-rolled SVG line/bar chart with hover tooltip. `type` limits it to one ledger type (e.g. referral). */
+export function EarningsChart({ title = 'Earnings', type = '' }: { title?: string; type?: string }) {
   const [range, setRange] = useState<Range>('7d');
   const [kind, setKind] = useState<'line' | 'bar'>('line');
   const [hover, setHover] = useState<number | null>(null);
-  const { data, error, reload } = useAsync(() => api<ChartData>('/me/earnings-chart', { query: { range } }), [range]);
+  const { data, error, reload } = useAsync(() => api<ChartData>('/me/earnings-chart', { query: { range, type } }), [range, type]);
+
+  // draw at the real pixel width so axis labels keep their size in narrow cards
+  const box = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(900);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => el.clientWidth > 0 && setW(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [error]);
 
   const pts = data?.points || [];
   const bucket = data?.bucket || 'day';
@@ -40,7 +51,7 @@ export function EarningsChart() {
   const y = (v: number) => PAD.t + ih - (v / max) * ih;
   const bw = pts.length ? Math.max(2, (iw / pts.length) * 0.6) : 0;
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((k) => k * max);
-  const every = Math.max(1, Math.ceil(pts.length / 7));
+  const every = Math.max(1, Math.ceil(pts.length / Math.max(2, Math.min(7, Math.floor(iw / 70)))));
   const total = pts.reduce((a, p) => a + p.coins, 0);
 
   const onMove = (e: MouseEvent<SVGSVGElement>) => {
@@ -54,9 +65,14 @@ export function EarningsChart() {
   return (
     <section className="sow-panel" aria-labelledby="sow-chart-title">
       <div className="sow-panel__head">
-        <h2 className="sow-panel__title" id="sow-chart-title">
-          Earnings
-        </h2>
+        <div>
+          <h2 className="sow-panel__title" id="sow-chart-title">
+            {title}
+          </h2>
+          <p className="sow-muted sow-small">
+            <strong>{num(total)}</strong> {config.currencyPlural.toLowerCase()} in the last {range === '30d' ? '30 days' : range === '7d' ? '7 days' : '24 hours'}
+          </p>
+        </div>
         <div className="sow-chart__ctrls">
           <div className="sow-seg" role="tablist" aria-label="Range">
             {(['30d', '7d', '24h'] as Range[]).map((r) => (
@@ -76,7 +92,7 @@ export function EarningsChart() {
       {error ? (
         <ErrorBox message={error} onRetry={reload} />
       ) : (
-        <div className="sow-chart">
+        <div className="sow-chart" ref={box}>
           <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Earnings chart: ${num(total)} coins in the selected period`} onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
             {ticks.map((t) => (
               <g key={t}>

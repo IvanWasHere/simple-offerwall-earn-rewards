@@ -131,3 +131,12 @@ export function platformLabel(p: string): string {
   if (l === 'ios') return 'iOS';
   return humanize(l);
 }
+
+/** Two-tone wordmark: the last word ("My Site") or camel-case part ("MySite") is the accent; a single plain word has none. */
+export function splitBrand(name: string): [string, string] {
+  const s = name.trim();
+  const space = s.lastIndexOf(' ');
+  if (space > 0) return [s.slice(0, space + 1), s.slice(space + 1)];
+  const camel = /^(.*[a-z0-9])([A-Z][^A-Z]*)$/.exec(s);
+  return camel ? [camel[1], camel[2]] : [s, ''];
+}

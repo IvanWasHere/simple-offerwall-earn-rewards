@@ -1,284 +1,267 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { api, errorMessage } from '../api/client';
 import type { DailyBonus, Quest, Quests } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { Coin, Icon } from '../components/brand';
+import { BadgeArt, CalendarArt, FlameArt, GiftArt, PeopleArt, TicketArt } from '../components/art';
+import { Carousel, Coin, Icon, PageHead, SectionHead, Solid } from '../components/brand';
 import { QuestCard } from '../components/cards';
-import { ReferralsCard } from '../components/Referrals';
+import { PromoCodeForm } from '../components/claims';
+import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
-import { ErrorBox, Notice, SkeletonRows } from '../components/ui';
+import { ErrorBox, Notice, SkeletonCards, SkeletonRows } from '../components/ui';
+import { config } from '../config';
 import { duration, num } from '../lib/format';
+import { buildTiers, tierWindow, type Tier } from '../lib/tiers';
 import { useAsync } from '../lib/useAsync';
 
-/** CSS/SVG flame with the streak number. */
-function Flame({ streak, lit }: { streak: number; lit: boolean }) {
+const coinsWord = () => config.currencyPlural.toLowerCase();
+
+function LevelBanner({ d, tiers }: { d: DailyBonus; tiers: Tier[] }) {
+  const lvl = d.level;
+  const current = tiers.reduce((best, t, i) => (t.unlocked ? i : best), 0);
   return (
-    <div className={`sow-flame${lit ? ' is-lit' : ''}`}>
-      <svg viewBox="0 0 120 150" width="110" height="138" aria-hidden="true">
-        <defs>
-          <linearGradient id="sow-fl-a" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={lit ? '#ffd25e' : '#9aa3b8'} />
-            <stop offset="1" stopColor={lit ? '#ff5a1f' : '#4b546b'} />
-          </linearGradient>
-        </defs>
-        <path d="M60 4C66 34 100 52 100 96c0 28-18 50-40 50S20 124 20 96c0-22 10-34 18-44 2 14 8 22 16 24-6-26 0-50 6-72z" fill="url(#sow-fl-a)" />
-        <path d="M60 70c4 16 22 24 22 44 0 14-10 24-22 24s-22-10-22-24c0-14 10-20 14-30 2 8 6 12 8 12-2-10-2-18 0-26z" fill={lit ? '#fff3c4' : '#c9cfdd'} opacity=".85" />
-      </svg>
-      <span className="sow-flame__num">{streak}</span>
-      <span className="sow-flame__label">day streak</span>
-    </div>
-  );
-}
-
-function DailyBonusCard() {
-  const { refreshMe } = useAuth();
-  const toast = useToast();
-  const { data, error, loading, reload, setData } = useAsync(() => api<DailyBonus>('/me/daily-bonus'), []);
-  const [busy, setBusy] = useState(false);
-  const [claimErr, setClaimErr] = useState<string | null>(null);
-
-  const claim = async () => {
-    setBusy(true);
-    setClaimErr(null);
-    try {
-      const res = await api<DailyBonus>('/me/daily-bonus/claim', { method: 'POST' });
-      setData(() => res);
-      toast(`+${num(res.claimed_coins ?? 0)} coins added to your balance!`);
-      refreshMe();
-    } catch (e) {
-      setClaimErr(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (loading && !data) return <SkeletonRows count={4} />;
-  if (error) return <ErrorBox message={error} onRetry={reload} />;
-  if (!data) return null;
-  if (!data.enabled) return <Notice>The daily bonus is currently paused.</Notice>;
-
-  const curDay = data.claimed_today ? data.streak : data.next_day;
-  const maxMult = data.steps.length ? data.steps[data.steps.length - 1].multiplier : 1;
-  const reason = data.claimed_today
-    ? `Already claimed today — come back in ${duration(data.next_reset_in_sec)}.`
-    : !data.eligible
-      ? `Earn at least ${num(data.min_earned_coins_30d)} coins in 30 days to unlock the daily bonus (${num(data.earned_coins_30d)} so far).`
-      : '';
-  const maxLevel = Math.max(100, ...data.levels.map((l) => l.level));
-  const pos = (lvl: number) => `${Math.min(100, (lvl / maxLevel) * 100)}%`;
-
-  return (
-    <>
-      <div className="sow-daily">
-        <Flame streak={data.streak} lit={data.streak > 0} />
-        <div className="sow-daily__text">
-          <h3>{data.streak > 0 ? 'Keep your streak going' : 'Start your streak'}</h3>
-          <p className="sow-muted">
-            Claim every day to grow your multiplier up to {maxMult}x, then keep it for as long as your streak lasts. Miss a day and it starts over.
-          </p>
-          <button type="button" className="sow-btn sow-btn--primary sow-claim" disabled={busy || data.claimed_today || !data.eligible} onClick={claim}>
-            {busy ? 'Claiming…' : data.claimed_today ? 'Claimed' : 'Claim'}
-            <span className="sow-coins">
-              <Coin size={15} /> {num(data.next_claim_coins)}
-            </span>
-          </button>
-          {reason && <p className="sow-muted sow-small">{reason}</p>}
-          {claimErr && <Notice tone="error">{claimErr}</Notice>}
+    <section className="sow-blue sow-lvlbanner" aria-label="Your level">
+      <div className="sow-lvlbanner__main">
+        <div className="sow-lvlbanner__head">
+          <BadgeArt tier={current} />
+          <div>
+            <h2>Level {lvl.level}</h2>
+            <p>
+              {num(lvl.xp_to_next)} XP to level {lvl.level + 1}. You earn 1 XP for every coin.
+            </p>
+          </div>
         </div>
-        <div className="sow-nextclaim">
-          <span className="sow-nextclaim__label">Next claim</span>
-          <span className="sow-nextclaim__value">
-            <Coin size={26} /> {num(data.next_claim_coins)}
-          </span>
-          <span className="sow-muted sow-small">
-            {num(data.base_coins)} base × <span className="sow-pill sow-pill--accent">{data.multiplier}x</span>
-          </span>
-        </div>
-      </div>
-
-      <div className="sow-subhead">
-        <h3>Streak multiplier</h3>
-        <span className="sow-muted sow-small">
-          Reach day {data.steps.length} to earn {maxMult}x every day
-        </span>
-      </div>
-      <ol className="sow-stepper">
-        {data.steps.map((s) => {
-          const state = s.day < curDay || (s.day === curDay && data.claimed_today) ? 'done' : s.day === curDay ? 'current' : 'locked';
-          return (
-            <li key={s.day} className={`sow-step sow-step--${state}`}>
-              <span className="sow-step__dot" aria-hidden="true">
-                {s.last ? <Icon name="crown" size={14} /> : state === 'locked' ? <Icon name="lock" size={13} /> : s.day}
+        <ol className="sow-lvlbanner__tiers">
+          {tierWindow(tiers).map((t) => (
+            <li key={t.level}>
+              <span className="sow-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(t.progress * 100)} aria-label={`Progress to level ${t.level}`}>
+                <span style={{ width: `${t.progress * 100}%` }} />
               </span>
-              <strong>{s.multiplier}x</strong>
-              <span className="sow-step__day">
-                Day {s.day}
-                {s.last ? '+' : ''}
-              </span>
-              <span className="sow-coins sow-small">
-                <Coin size={12} /> {num(s.coins)}
+              <span className="sow-lvlbanner__tier">
+                <BadgeArt tier={tiers.indexOf(t)} muted={!t.unlocked} />
+                <span>
+                  Level {t.level}
+                  <strong>{num(t.coins)} / day</strong>
+                </span>
               </span>
             </li>
-          );
-        })}
-      </ol>
-
-      {data.levels.length > 0 && (
-        <>
-          <div className="sow-subhead">
-            <h3>Base bonus by level</h3>
-          </div>
-          <div className="sow-levelbar">
-            <div className="sow-levelbar__labels">
-              <span>Level {data.levels[0].level}</span>
-              <span>Level {maxLevel}</span>
-            </div>
-            <div className="sow-levelbar__track">
-              <span className="sow-levelbar__fill" style={{ width: pos(data.level.level) }} />
-              <span className="sow-levelbar__marker" style={{ left: pos(data.level.level) }} title={`You are level ${data.level.level}`} />
-            </div>
-            <div className="sow-levelbar__ticks">
-              {data.levels.map((l) => (
-                <span key={l.level} style={{ left: pos(l.level) }} className={data.level.level >= l.level ? 'is-reached' : ''} title={`Level ${l.level}+`}>
-                  <Coin size={12} /> {num(l.coins)}
-                </span>
-              ))}
-            </div>
-            <p className="sow-muted sow-small">You are level {data.level.level} — the higher your level, the bigger your base daily bonus.</p>
-          </div>
-        </>
-      )}
-    </>
-  );
-}
-
-function QuestsCard() {
-  const { refreshMe } = useAuth();
-  const toast = useToast();
-  const { data, error, loading, reload, setData } = useAsync(() => api<Quests>('/me/quests'), []);
-  const [busyKey, setBusyKey] = useState<string | null>(null);
-  const [claimErr, setClaimErr] = useState<string | null>(null);
-
-  const claim = async (q: Quest) => {
-    setBusyKey(q.key);
-    setClaimErr(null);
-    try {
-      const res = await api<Quests>(`/me/quests/${encodeURIComponent(q.key)}/claim`, { method: 'POST' });
-      setData(() => res);
-      toast(`+${num(res.claimed_coins ?? q.reward_coins)} coins — quest complete!`);
-      refreshMe();
-    } catch (e) {
-      setClaimErr(errorMessage(e));
-    } finally {
-      setBusyKey(null);
-    }
-  };
-
-  if (loading && !data) return <SkeletonRows count={4} />;
-  if (error) return <ErrorBox message={error} onRetry={reload} />;
-  if (!data) return null;
-  if (!data.enabled) return <Notice>Quests are currently paused.</Notice>;
-
-  const group = (title: string, list: Quest[], resetIn?: number) =>
-    list.length > 0 && (
-      <>
-        <div className="sow-subhead">
-          <h3>{title}</h3>
-          {resetIn != null && (
-            <span className="sow-muted sow-small">
-              <Icon name="clock" size={13} /> New quests in {duration(resetIn)}
-            </span>
-          )}
-        </div>
-        <div className="sow-qgrid">
-          {list.map((q) => (
-            <QuestCard key={q.key} q={q} onClaim={claim} busy={busyKey === q.key} />
           ))}
-        </div>
-      </>
-    );
-
-  return (
-    <>
-      {claimErr && <Notice tone="error">{claimErr}</Notice>}
-      {group('Daily quests', data.daily, data.resets.daily)}
-      {group('Weekly quests', data.weekly, data.resets.weekly)}
-      {!data.daily.length && !data.weekly.length && <p className="sow-muted">No quests right now — check back tomorrow.</p>}
-    </>
-  );
-}
-
-function BonusCodeCard() {
-  const { refreshMe } = useAuth();
-  const toast = useToast();
-  const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!code.trim()) return;
-    setBusy(true);
-    setErr(null);
-    try {
-      const res = await api<{ ok: boolean; reward_coins: number }>('/me/bonus-code', { method: 'POST', body: { code: code.trim() } });
-      toast(`Code redeemed: +${num(res.reward_coins)} coins!`);
-      setCode('');
-      refreshMe();
-    } catch (ex) {
-      setErr(errorMessage(ex));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <section className="sow-panel" aria-labelledby="sow-bc-title">
-      <div className="sow-panel__head">
-        <h2 className="sow-panel__title" id="sow-bc-title">
-          <Icon name="gift" /> Bonus code
-        </h2>
+        </ol>
       </div>
-      <p className="sow-muted">Got a bonus code from a promotion or event? Enter it here to add the coins to your balance.</p>
-      <form className="sow-inline-form__row" onSubmit={submit}>
-        <label htmlFor="sow-bonus-code" className="sow-sr-only">
-          Bonus code
-        </label>
-        <input id="sow-bonus-code" type="text" placeholder="Enter bonus code" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
-        <button type="submit" className="sow-btn sow-btn--primary" disabled={busy || !code.trim()}>
-          {busy ? 'Checking…' : 'Claim'}
-        </button>
-      </form>
-      {err && <Notice tone="error">{err}</Notice>}
+      <div className="sow-lvlbanner__art">
+        <GiftArt />
+      </div>
     </section>
   );
 }
 
+function BonusCard({ tone, art, title, note, top, children }: { tone: string; art: ReactNode; title: string; note: ReactNode; top?: ReactNode; children: ReactNode }) {
+  return (
+    <div className={`sow-bonuscard sow-bonuscard--${tone}`}>
+      {top}
+      {art}
+      <h3>{title}</h3>
+      <p>{note}</p>
+      {children}
+    </div>
+  );
+}
+
+function StreakCard({ d, busy, onClaim }: { d: DailyBonus; busy: boolean; onClaim: () => void }) {
+  const day = d.claimed_today ? d.streak : d.next_day;
+  const shown = d.steps.slice(0, 7);
+  const missing = Math.max(0, d.min_earned_coins_30d - d.earned_coins_30d);
+  return (
+    <BonusCard
+      tone="orange"
+      art={<FlameArt lit={d.streak > 0 || d.eligible} />}
+      title="Daily streak"
+      note={
+        !d.enabled ? (
+          'Paused right now'
+        ) : d.claimed_today ? (
+          `Next claim in ${duration(d.next_reset_in_sec)}`
+        ) : (
+          <>
+            Day {day} · {d.multiplier}x bonus
+          </>
+        )
+      }
+      top={
+        <ol className="sow-days" aria-label={`Day ${day} of your streak`}>
+          {shown.map((s) => {
+            const done = s.day < day || (s.day === day && d.claimed_today);
+            return (
+              <li key={s.day} className={done ? 'is-done' : s.day === day ? 'is-now' : ''} title={`Day ${s.day}: ${s.multiplier}x, ${num(s.coins)} ${coinsWord()}`}>
+                {done ? <Solid name="flame" size={11} /> : s.day}
+              </li>
+            );
+          })}
+        </ol>
+      }
+    >
+      {d.enabled && d.eligible && !d.claimed_today ? (
+        <button type="button" className="sow-btn sow-btn--primary" onClick={onClaim} disabled={busy}>
+          {busy ? 'Claiming…' : `Claim ${num(d.next_claim_coins)}`}
+        </button>
+      ) : d.enabled && !d.claimed_today ? (
+        <Link to="/offers" className="sow-bonuscard__btn" title={`Earn at least ${num(d.min_earned_coins_30d)} ${coinsWord()} in 30 days to unlock the daily bonus`}>
+          Earn {num(missing)} more
+        </Link>
+      ) : (
+        <span className="sow-bonuscard__btn">{d.claimed_today ? 'Claimed today' : 'Unavailable'}</span>
+      )}
+    </BonusCard>
+  );
+}
+
+function QuestSummary({ title, list, resetIn, tone, art }: { title: string; list: Quest[]; resetIn?: number; tone: string; art: ReactNode }) {
+  const done = list.filter((q) => q.completed).length;
+  const claimable = list.filter((q) => q.completed && !q.claimed).length;
+  return (
+    <BonusCard tone={tone} art={art} title={title} note={list.length ? `${done} of ${list.length} completed` : 'Nothing right now'}>
+      <a href="#sow-missions" className="sow-bonuscard__btn">
+        {claimable > 0 ? `Claim ${claimable} reward${claimable === 1 ? '' : 's'}` : resetIn != null && list.length > 0 && done === list.length ? `New in ${duration(resetIn)}` : 'View missions'}
+      </a>
+    </BonusCard>
+  );
+}
+
+function TierCard({ t, index, d }: { t: Tier; index: number; d: DailyBonus }) {
+  const max = d.steps.length ? d.steps[d.steps.length - 1] : null;
+  return (
+    <article className={`sow-tier sow-tier--${index % 6}`}>
+      <BadgeArt tier={index} />
+      <h3>Level {t.level}</h3>
+      <p className="sow-muted sow-small">{t.unlocked ? 'Unlocked' : `${num(t.xpLeft)} XP more to unlock`}</p>
+      <p className="sow-tier__row">
+        <span>Daily bonus</span>
+        <strong>
+          <Coin size={15} /> {num(t.coins)}
+        </strong>
+      </p>
+      {max && (
+        <p className="sow-tier__perk">
+          <Solid name={t.unlocked ? 'check' : 'lock'} size={16} /> Up to {num(Math.round(t.coins * max.multiplier))} a day from day {max.day}
+        </p>
+      )}
+      <span className={`sow-tier__state${t.unlocked ? ' is-on' : ''}`}>
+        {t.unlocked ? (
+          <>
+            <Icon name="check" size={15} /> Unlocked
+          </>
+        ) : (
+          <>
+            <Solid name="lock" size={14} /> Locked
+          </>
+        )}
+      </span>
+    </article>
+  );
+}
+
 export function RewardsPage() {
+  const { refreshMe } = useAuth();
+  const toast = useToast();
+  const daily = useAsync(() => api<DailyBonus>('/me/daily-bonus'), []);
+  const quests = useAsync(() => api<Quests>('/me/quests'), []);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [promo, setPromo] = useState(false);
+
+  const run = async (key: string, fn: () => Promise<number>) => {
+    setBusy(key);
+    setErr(null);
+    try {
+      toast(`+${num(await fn())} ${coinsWord()} added to your balance!`);
+      refreshMe();
+    } catch (e) {
+      setErr(errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+  const claimDaily = () =>
+    run('daily', async () => {
+      const res = await api<DailyBonus>('/me/daily-bonus/claim', { method: 'POST' });
+      daily.setData(() => res);
+      return res.claimed_coins ?? 0;
+    });
+  const claimQuest = (q: Quest) =>
+    run(q.key, async () => {
+      const res = await api<Quests>(`/me/quests/${encodeURIComponent(q.key)}/claim`, { method: 'POST' });
+      quests.setData(() => res);
+      return res.claimed_coins ?? q.reward_coins;
+    });
+
+  const d = daily.data;
+  const tiers = d ? buildTiers(d.levels, d.level) : [];
+  const q = quests.data;
+  const missions = q?.enabled ? [...q.daily.map((x) => ({ x, label: 'Daily' })), ...q.weekly.map((x) => ({ x, label: 'Weekly' }))] : [];
+  const completed = missions.filter((m) => m.x.completed).length;
+
   return (
     <div className="sow-page">
-      <h1 className="sow-page__title sow-center-text">Rewards</h1>
-      <section className="sow-panel" aria-labelledby="sow-daily-title">
-        <div className="sow-panel__head">
-          <h2 className="sow-panel__title" id="sow-daily-title">
-            <Icon name="gift" /> Daily bonus
-          </h2>
+      <PageHead title="Rewards" subtitle="Level up by earning and enjoy even more benefits" />
+      {err && <Notice tone="error">{err}</Notice>}
+      {daily.error ? <ErrorBox message={daily.error} onRetry={daily.reload} /> : !d ? <SkeletonRows count={3} /> : <LevelBanner d={d} tiers={tiers} />}
+
+      <section className="sow-band">
+        <SectionHead title="Your bonuses" />
+        <div className="sow-bonusgrid">
+          {d && <StreakCard d={d} busy={busy === 'daily'} onClaim={claimDaily} />}
+          {q?.enabled && (
+            <>
+              <QuestSummary title="Daily missions" list={q.daily} resetIn={q.resets.daily} tone="blue" art={<CalendarArt />} />
+              <QuestSummary title="Weekly missions" list={q.weekly} resetIn={q.resets.weekly} tone="gold" art={<GiftArt />} />
+            </>
+          )}
+          <BonusCard tone="green" art={<PeopleArt />} title="Invite friends" note="Earn from what they make">
+            <Link to="/affiliates" className="sow-bonuscard__btn">
+              Get your link
+            </Link>
+          </BonusCard>
+          <BonusCard tone="red" art={<TicketArt />} title="Promo code" note="Got a code?">
+            <button type="button" className="sow-bonuscard__btn" onClick={() => setPromo(true)}>
+              Redeem
+            </button>
+          </BonusCard>
         </div>
-        <DailyBonusCard />
       </section>
-      <section className="sow-panel" aria-labelledby="sow-quests-title">
-        <div className="sow-panel__head sow-panel__head--stack">
-          <h2 className="sow-panel__title" id="sow-quests-title">
-            <Icon name="quest" /> Quests
-          </h2>
-          <p className="sow-muted sow-small">Personal goals that pay bonus coins. Daily quests refresh every day, weekly quests every Monday.</p>
-        </div>
-        <QuestsCard />
-      </section>
-      <div className="sow-two-col">
-        <BonusCodeCard />
-        <ReferralsCard />
+
+      {d && tiers.length > 0 && (
+        <section className="sow-band">
+          <SectionHead title="Level Program" subtitle="The higher your level, the bigger your daily bonus" />
+          <div className="sow-tiergrid">
+            {tiers.map((t, i) => (
+              <TierCard key={t.level} t={t} index={i} d={d} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <div id="sow-missions">
+        {quests.error ? (
+          <ErrorBox message={quests.error} onRetry={quests.reload} />
+        ) : !q ? (
+          <SkeletonCards count={4} />
+        ) : !q.enabled ? null : missions.length === 0 ? (
+          <Notice>No missions right now. Check back tomorrow.</Notice>
+        ) : (
+          <Carousel id="sow-missions-t" title="Missions" subtitle={`${completed} of ${missions.length} completed. Daily missions refresh every day, weekly missions every Monday.`}>
+            {missions.map(({ x, label }) => (
+              <QuestCard key={x.key} q={x} label={label} onClaim={claimQuest} busy={busy === x.key} />
+            ))}
+          </Carousel>
+        )}
       </div>
+
+      {promo && (
+        <Modal title="Redeem a promo code" onClose={() => setPromo(false)}>
+          <PromoCodeForm autoFocus onDone={() => setPromo(false)} />
+        </Modal>
+      )}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { humanize } from '../lib/format';
+import { IconBox, type SolidName } from './brand';
 
 export function Spinner({ label = 'Loading' }: { label?: string }) {
   return <span className="sow-spinner" role="status" aria-label={label} />;
@@ -50,11 +51,13 @@ export function Notice({ children, tone = 'info' }: { children: ReactNode; tone?
   );
 }
 
-export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+export function Empty({ title, icon, action, children }: { title: string; icon?: SolidName; action?: ReactNode; children?: ReactNode }) {
   return (
     <div className="sow-empty">
+      {icon && <IconBox name={icon} size={40} />}
       <p className="sow-empty__title">{title}</p>
       {children && <p className="sow-muted">{children}</p>}
+      {action}
     </div>
   );
 }
@@ -67,6 +70,8 @@ const STATUS_TONE: Record<string, string> = {
   in_review: 'info',
   processing: 'info',
   approved: 'info',
+  in_progress: 'info',
+  rewarded: 'success',
   confirmed: 'success',
   paid: 'success',
   resolved_granted: 'success',
