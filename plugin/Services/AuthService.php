@@ -335,14 +335,14 @@ class AuthService
     ]);
     [$device] = DeviceService::record((int) $user->id, hash('sha256', 'admin-created-' . $user->id), '0.0.0.0', 'admin-created', null, '', $country, false, true);
     Users::updateRow((int) $user->id, ['signup_device_id' => (int) $device->id]);
-    AuditService::log('created_by_admin', 'user', (int) $user->id, ['email' => $email]);
+    AuditService::log('created_by_admin', 'user', (int) $user->id, ['email' => $email, 'role' => $user->role]);
     if (!empty($input['email_credentials'])) {
       \SimpleOfferwall\Support\Mailer::queue(
         $email,
         /* translators: %s: site name */
         sprintf(__('Your %s account', 'simple-offerwall-earn-rewards'), get_bloginfo('name')),
         /* translators: 1: account email address, 2: generated password, 3: login URL */
-        sprintf(__("An account was created for you.\n\nEmail: %1\$s\nPassword: %2\$s\n\nLog in at %3\$s", 'simple-offerwall-earn-rewards'), $email, $password, home_url(Settings::userBase()))
+        sprintf(__("An account was created for you.\n\nEmail: %1\$s\nPassword: %2\$s\n\nLog in at %3\$s", 'simple-offerwall-earn-rewards'), $email, $password, home_url($user->role === 'admin' ? Settings::adminBase() : Settings::userBase()))
       );
     }
     return Users::findById((int) $user->id);

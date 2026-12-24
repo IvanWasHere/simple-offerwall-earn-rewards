@@ -5,6 +5,7 @@ import { useAsync } from '../hooks';
 import type { FooterLinkCfg, PayoutMethodCfg, SettingsData, Theme, FaqItemCfg } from '../types';
 import { asObject, safeUrl } from '../format';
 import { CONFIG, standaloneUrl } from '../config';
+import { Admins } from './settingsAdmins';
 import { ENGAGEMENT_KEYS, Engagement, cleanEngagementValue, validateQuests } from './settingsEngagement';
 import { Alert, Badge, Card, CopyButton, ErrorBox, Field, PageHeader, Spinner, Toggle } from '../components/ui';
 import { Tabs } from '../components/Tabs';
@@ -199,8 +200,8 @@ function General({ d, set }: { d: SettingsData; set: Setter }) {
     <div className="sow-stack">
       <Card title="Endpoints">
         <div className="sow-form-grid">
-          <TextField label="User portal endpoint" k="user_endpoint" d={d} set={set} mono hint="e.g. /surveys — rewrite rules are flushed on save." />
-          <TextField label="Admin endpoint" k="admin_endpoint" d={d} set={set} mono hint="e.g. /survey/admin" />
+          <TextField label="User portal endpoint" k="user_endpoint" d={d} set={set} mono hint="Default: /surveys. The old address stops working after you save." />
+          <TextField label="Admin endpoint" k="admin_endpoint" d={d} set={set} mono hint="Default: /survey/admin. The old address stops working after you save." />
         </div>
       </Card>
       <Card title="Currency & rewards">
@@ -544,6 +545,7 @@ function Danger({ armed, onChange }: { armed: boolean; onChange: (a: boolean) =>
 
 const TABS = [
   { key: 'general', label: 'General' },
+  { key: 'admins', label: 'Admins' },
   { key: 'payouts', label: 'Payouts' },
   { key: 'fraud', label: 'Fraud' },
   { key: 'integrations', label: 'Integrations' },
@@ -617,7 +619,7 @@ export function SettingsPage() {
   };
 
   const meta = draft?._meta;
-  const savable = !['themes', 'danger'].includes(tab);
+  const savable = !['admins', 'themes', 'danger'].includes(tab);
 
   return (
     <div className="sow-page">
@@ -661,6 +663,7 @@ export function SettingsPage() {
           <Tabs tabs={TABS} active={tab} onChange={setTab} />
           <div className="sow-tabpane">
             {tab === 'general' && <General d={draft} set={set} />}
+            {tab === 'admins' && <Admins />}
             {tab === 'payouts' && <Payouts d={draft} set={set} />}
             {tab === 'fraud' && <Fraud d={draft} set={set} />}
             {tab === 'integrations' && <Integrations d={draft} set={set} />}

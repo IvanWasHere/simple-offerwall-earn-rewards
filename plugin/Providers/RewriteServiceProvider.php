@@ -21,7 +21,8 @@ class RewriteServiceProvider extends ServiceProvider
     self::addRules();
     add_filter('query_vars', fn($v) => array_merge($v, ['sow_page', 'sow_path']));
     add_action('template_redirect', [$this, 'serve'], 0);
-    add_action('admin_init', function () {
+    // every request, not just wp-admin: endpoints can also be changed from the standalone admin panel
+    add_action('wp_loaded', function () {
       if (get_option('simpleofferwall_flush_rewrite')) {
         delete_option('simpleofferwall_flush_rewrite');
         self::addRules();

@@ -50,7 +50,7 @@ Every money movement is a row in the append-only ledger (`wp_sow_transactions`);
 
 1. Copy the plugin folder to `wp-content/plugins/` (it ships with `vendor/` and the built React apps in `assets/dist/`) and activate it.
 2. **Activation** runs the database migrations (all `wp_sow_*` tables), seeds default settings and fraud rules, schedules the cron jobs and creates **three default accounts**:
-   - `admin@example.com` — plugin **admin** (logs in at `/survey/admin`)
+   - `admin@example.com` — plugin **admin** (logs in at `/survey/admin` by default)
    - `user1@example.com`, `user2@example.com` — portal users
 
    Their random passwords are shown **once** on *wp-admin → SimpleOfferwall*. Store them, then change them.
@@ -59,23 +59,38 @@ Every money movement is a row in the append-only ledger (`wp_sow_transactions`);
    define('SOW_ENCRYPTION_KEY', '...'); // generate with: vendor/bin/generate-defuse-key
    ```
    Without it a key is generated and stored in the database (a warning banner reminds you).
-4. Log in to **`/survey/admin`** → **Networks** → **+ Add network**, configure credentials, copy the network's **postback URL** into the network's dashboard and enable it.
-5. Users can now earn at **`/surveys`**.
+4. Log in to **`/survey/admin`** (the default address) → **Networks** → **+ Add network**, configure credentials, copy the network's **postback URL** into the network's dashboard and enable it.
+5. Users can now earn at **`/surveys`** (the default address).
 
-| URL | What |
+| Default URL | What |
 | --- | --- |
 | `/surveys` (+ `/surveys/...`) | User portal |
 | `/survey/admin` (also `/surveys/admin`) | Admin panel — plugin admin accounts |
 | `wp-admin → SimpleOfferwall` | Plugin settings for WordPress administrators |
 | `/wp-json/simpleofferwall/v1/postback/<hash>` | Postback endpoint per network |
 
-Both endpoints are configurable in Settings → General.
+### Changing the dashboard routes
+
+`/surveys` and `/survey/admin` are only the **defaults**. Both routes can be changed under **Settings → General → Endpoints**, in the admin panel or in wp-admin:
+
+| Setting | Default | Example |
+| --- | --- | --- |
+| User portal endpoint | `/surveys` | `/rewards` → `https://your-site.com/rewards` |
+| Admin endpoint | `/survey/admin` | `/rewards-admin` → `https://your-site.com/rewards-admin` |
+
+- The new address works right after saving. The old one stops working and is **not redirected**, so update menu links, bookmarks and shared referral links.
+- The admin panel also opens at `<user portal endpoint>/admin` (`/surveys/admin` by default).
+- Use letters, digits, `-`, `_` and `/`. Pick an address that no existing page uses; routes starting with `/wp-` are rejected.
+- WordPress permalinks must not be set to *Plain* (wp-admin → Settings → Permalinks).
+- Postback URLs do not change, so nothing has to be updated at the networks.
+
+The rest of this document uses the default routes.
 
 ---
 
 ## 3. The user portal
 
-A React single-page app on `/surveys` with a side menu, light and dark modes, mobile-friendly. The previous dashboard lives on as the separate `sow-classic` dashboard theme. Users authenticate with a bearer session token (stored in `sessionStorage`, optional "remember me").
+A React single-page app on `/surveys` by default ([changeable](#changing-the-dashboard-routes)) with a side menu, light and dark modes, mobile-friendly. The previous dashboard lives on as the separate `sow-classic` dashboard theme. Users authenticate with a bearer session token (stored in `sessionStorage`, optional "remember me").
 
 ### Landing & sign-up
 Visitors see what the site offers; content previews are blurred until they sign up. Sign-up collects email, optional display name and password, plus a device fingerprint for fraud checks. Referral links (`/surveys/r/<code>`) pre-fill the referral.
@@ -138,7 +153,7 @@ A public chat in a floating panel. Everyone can read; posting unlocks after a mi
 
 ## 4. The admin panel
 
-The full admin panel lives at **`/survey/admin`** and uses **plugin admin accounts** (users with role `admin`), independent of WordPress logins. Admin accounts can't log into the user portal and vice versa. WordPress administrators only get the **Settings** page inside wp-admin.
+The full admin panel lives at **`/survey/admin`** by default ([changeable](#changing-the-dashboard-routes)) and uses **plugin admin accounts** (users with role `admin`), independent of WordPress logins. Admin accounts can't log into the user portal and vice versa. WordPress administrators only get the **Settings** page inside wp-admin.
 
 ![Admin login](docs/screenshots/admin-login.jpg)
 
@@ -210,8 +225,13 @@ Moderation feed (hide/unhide messages, mute users) and chat settings (minimum ac
 
 ![Shoutbox moderation](docs/screenshots/admin-shoutbox.jpg)
 
+### Admins
+Any admin can add more admins under **Settings → Admins → + Add admin**: enter an email, set or generate a password and optionally email the login details. All admins have the same full access. *Remove access* signs an admin out and turns the account into a normal portal user; you can't remove yourself or the last active admin. To promote an existing portal user, change their role under Users → Edit.
+
+WordPress administrators have the same tab in *wp-admin → SimpleOfferwall*, so they can add a new admin if nobody can log in to the panel anymore.
+
 ### Settings
-General (endpoints, currency & coin rate, reward share, payout limits, hold periods, sessions, external-identifier prefix), Payouts, Fraud (velocity limits, VPN detection), Integrations (reCAPTCHA, admin email), **Rewards & engagement** (referrals, daily bonus, quests, leaderboard prizes, images), **FAQ** (Help Center questions), Themes and a Danger zone (arm data deletion on uninstall).
+General (endpoints, currency & coin rate, reward share, payout limits, hold periods, sessions, external-identifier prefix), **Admins** (add or remove plugin admins), Payouts, Fraud (velocity limits, VPN detection), Integrations (reCAPTCHA, admin email), **Rewards & engagement** (referrals, daily bonus, quests, leaderboard prizes, images), **FAQ** (Help Center questions), Themes and a Danger zone (arm data deletion on uninstall).
 
 ![Settings](docs/screenshots/admin-settings.jpg)
 ![Rewards & engagement settings](docs/screenshots/admin-settings-rewards.jpg)

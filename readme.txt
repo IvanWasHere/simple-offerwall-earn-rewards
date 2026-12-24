@@ -194,10 +194,12 @@ If you enter PayPal API credentials and pay a withdrawal through PayPal, the plu
 1. Upload the plugin folder to `wp-content/plugins/` (it already contains `vendor/` and the built apps in `assets/dist/`) and activate it.
 2. Add an encryption key to `wp-config.php`: `define('SOW_ENCRYPTION_KEY', '...');`. Generate one with `vendor/bin/generate-defuse-key`. Without it a key is stored in the database, and an admin notice reminds you.
 3. On activation, three default accounts are created: a plugin admin (`admin@example.com`) and two portal users (`user1@example.com`, `user2@example.com`). Their random passwords are shown **once** on *wp-admin → SimpleOfferwall*. Change them right away.
-4. Open the admin panel at `/survey/admin` and log in with the plugin admin account. It is independent of WordPress users.
+4. Open the admin panel at `/survey/admin` (the default address) and log in with the plugin admin account. It is independent of WordPress users.
 5. Go to **Networks → + Add network**, enter your publisher IDs, and paste the network's **postback URL** into the network's dashboard.
 6. Use **Test postback** to dry-run a conversion, then switch the network on.
-7. Link `/surveys` from your menu and start earning.
+7. Link `/surveys` (the default address) from your menu and start earning.
+
+Both addresses are only defaults: change them any time under **Settings → General → Endpoints**.
 
 Step-by-step guide with screenshots: https://ivanwashere.github.io/simple-offerwall-earn-rewards/getting-started/quick-start/
 
@@ -232,6 +234,10 @@ Check *Admin → Fraud → events* for `postback_ip_blocked` or `postback_signat
 = Can I add a network that is not listed? =
 
 Yes. Any offerwall with a wall URL and postbacks works with the generic adapter: paste the URL with `{external_identifier}` and map its postback parameters. For native cards from an API, write a small adapter class.
+
+= Can I change the addresses of the user dashboard and admin panel? =
+
+Yes. `/surveys` (user dashboard) and `/survey/admin` (admin panel) are only the defaults. Change them under *Settings → General → Endpoints*, for example to `/rewards` and `/rewards-admin`. The new address works right after saving; the old one stops working and is not redirected, so update your menu links. Postback URLs stay the same.
 
 = Can I change how the portal looks? =
 

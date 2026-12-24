@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
+import { CONFIG } from '../config';
 import type { AdminUser } from '../types';
 import { money } from '../format';
 import { Modal } from '../components/Modal';
@@ -127,7 +128,7 @@ export function CreateUserModal({ open, onClose, onDone }: { open: boolean; onCl
             </button>
           </div>
         </Field>
-        <Field label="Role" hint={f.role === 'admin' ? 'Admins can log in to the admin panel at /survey/admin.' : undefined}>
+        <Field label="Role" hint={f.role === 'admin' ? `Admins can log in to the admin panel at ${CONFIG.adminBaseUrl}.` : undefined}>
           <select value={f.role} onChange={(e) => set('role', e.target.value)}>
             <option value="user">User</option>
             <option value="admin">Admin</option>
