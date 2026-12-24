@@ -11,12 +11,12 @@ A **network** is one connection to a provider: its credentials, display settings
 
 <Tabs>
   <TabItem label="Survey API">
-    **`survey_api`**: surveys are fetched **live for each user** from the provider's API and shown as native survey cards. Users answer **profiler questions** once to qualify for more surveys. Nothing is stored server-side; the browser caches the list for 15 minutes.
+    **`survey_api`**: surveys are fetched **live for each user** from the provider's API and shown as your own survey cards. Users answer **profiler questions** once to qualify for more surveys. Nothing is stored server-side; the browser caches the list for 15 minutes.
 
     *Built-in:* ayeT-Studios Surveywall (`ayetstudios`), BitLabs Surveys API (`bitlabs_surveys`).
   </TabItem>
   <TabItem label="Offerwall API">
-    **`offerwall_api`**: offers are requested **per user** (the provider does the targeting) and shown as native offer cards. Offers are saved as campaigns, so stats, tickets and the admin Offers page can reference them.
+    **`offerwall_api`**: offers are requested **per user** (the provider does the targeting) and shown as your own offer cards, not as a wall. Offers are saved as campaigns, so stats, tickets and the admin Offers page can reference them.
 
     *Built-in:* ayeT-Studios Offerwall API (`ayetstudios_offerwall`), PrimeEarn Offers API (`primeearn_offers`), BitLabs Offers API (`bitlabs_offers`).
   </TabItem>

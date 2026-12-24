@@ -66,8 +66,8 @@ Optional header: `X-Client-Hints: <JSON>`, used by fraud checks and survey targe
 | 🔑 | `POST /surveys/open` | `{ token: survey.open_token }` → `{ redirect_url }` |
 | 🔑 | `GET /offers` | `num` (≤ 100), `sort`, `network?`, `category?`, `conversion_type?` |
 | 🔑 | `POST /offers/{id}/open` | → `{ redirect_url }` |
-| 🔑 | `GET /me/walls` | Hosted walls with `action: { type: iframe \| new_tab \| route, url }` |
-| 🔑 | `GET /me/providers` | Logos and bonus badges for native cards |
+| 🔑 | `GET /me/walls` | Offerwalls with `action: { type: iframe \| new_tab \| route, url }` |
+| 🔑 | `GET /me/providers` | Logos and bonus badges for offer and survey cards |
 
 ### Payouts
 

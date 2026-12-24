@@ -9,21 +9,25 @@ import { Aside, Badge, Card, CardGrid } from '@astrojs/starlight/components';
   SimpleOfferwall is not affiliated with any network listed here. Networks change products, terms and acceptance criteria often. Confirm current payout terms, supported countries and postback features with each network before integrating.
 </Aside>
 
+There are two ways to connect a provider. An **offerwall** is the provider's own page, opened in your portal or a new tab. With an **API connection**, the plugin fetches the offers or surveys and shows them as your own cards. Some providers offer both.
+
 <CardGrid>
-  <Card title="Native API adapters" icon="seti:json">
-    The plugin fetches offers or surveys and renders **native cards** in your portal, with targeting, stats and per-offer support tickets.
+  <Card title="API connections" icon="seti:json">
+    The plugin fetches offers or surveys and shows them as **your own cards**, with targeting, stats and per-offer support tickets.
   </Card>
   <Card title="Offerwall presets" icon="approve-check">
-    Hosted walls with a **preset URL template, postback mapping and security**: TimeWall, PrimeEarn, Lootably, AdGate Rewards, RevU. Enter your IDs, paste the postback URL, done.
+    Offerwalls with a **preset URL template, postback mapping and security**: TimeWall, PrimeEarn, Lootably, AdGate Rewards, RevU. Enter your IDs, paste the postback URL, done.
   </Card>
-  <Card title="Hosted walls" icon="list-format">
+  <Card title="Other offerwalls" icon="list-format">
     Any network's wall in an iframe or new tab via the **generic offerwall adapter**. Add its postback mapping in the admin.
   </Card>
 </CardGrid>
 
 In every URL below, `{external_identifier}` is your user's private ID (e.g. `sowpl-42`) and `{app_id}` is the network's *App / placement ID* setting. Words in `CAPS` are values from your own publisher dashboard.
 
-## Native API adapters
+## API connections
+
+ayeT-Studios' **Offerwall API** is not a wall, despite its name: it sends a list of offers that your portal shows as cards.
 
 | Provider | Adapter | Content | What you configure | Postbacks |
 | --- | --- | --- | --- | --- |
@@ -42,7 +46,7 @@ Step-by-step tutorials: [Torox](/tutorials/torox/) · [BitLabs](/tutorials/bitla
 | Provider | Adapter | Default wall URL | Postbacks |
 | --- | --- | --- | --- |
 | [**TimeWall**](https://timewall.io) | `timewall` | `https://timewall.io/users/login?oid={app_id}&uid={external_identifier}` | <Badge text="Preset" variant="success" /> map, chargebacks, HMAC-SHA256 signature |
-| **PrimeEarn** (hosted wall) | `primeearn` | `https://primeearn.com/offerwall?app={app_id}&uuid={external_identifier}` | <Badge text="Preset" variant="success" /> map, chargebacks, HMAC-SHA256 signature |
+| **PrimeEarn** Offerwall | `primeearn` | `https://primeearn.com/offerwall?app={app_id}&uuid={external_identifier}` | <Badge text="Preset" variant="success" /> map, chargebacks, HMAC-SHA256 signature |
 | [**Lootably**](https://documentation.lootably.com/docs/postbacks) | `lootably` | `https://wall.lootably.com/?placementID={app_id}&sid={external_identifier}` | <Badge text="Preset" variant="success" /> map, chargebacks (`status=0`), documented SHA-256 signature |
 | [**AdGate Rewards**](https://docs.prodegeads.com/postbacks/postback-information) | `adgate` | `https://wall.adgaterewards.com/{app_id}/{external_identifier}` | <Badge text="Preset" variant="success" /> map, pending ignored, reversals (`state=rejected`), 9 published IPs |
 | [**RevU**](https://revu.co/docs/offerwall-integration) (Revenue Universe) | `revu` | `https://wall.revenueuniverse.com/{app_id}/offers/{external_identifier}` | <Badge text="Preset" variant="success" /> map, reversals (`status=2`), IP whitelist |
@@ -77,7 +81,7 @@ https://your-site.com/wp-json/simpleofferwall/v1/postback/HASH?actionid=$actioni
   - **RevU** documents no transaction ID, so the preset uses `$actionid$`. Its IP list comes from RevU's older docs; the current docs say to confirm the list with your account manager. Adjust it on the *Postback* tab if needed.
 </Aside>
 
-## Hosted walls: ready to connect
+## Other offerwalls: ready to connect
 
 These connect through the **generic offerwall adapter**. Add the network as *Offerwall (iframe)* or *Offerwall (link)*, paste the URL template, then set up its [postback mapping](/providers/any-offerwall/) from the network's postback docs.
 
@@ -85,7 +89,7 @@ These connect through the **generic offerwall adapter**. Add the network as *Off
 
 | Provider | Wall URL template |
 | --- | --- |
-| **ayeT-Studios** Offerwall (hosted) | `https://offerwall.ayet.io/offers?adSlot=ADSLOT_ID&externalIdentifier={external_identifier}` |
+| **ayeT-Studios** Offerwall | `https://offerwall.ayet.io/offers?adSlot=ADSLOT_ID&externalIdentifier={external_identifier}` |
 | **PrimeEarn** Offers wall | `https://monetize.primeearn.com/offers?app={app_id}&uuid={external_identifier}` |
 | [**Torox**](https://torox.io) (formerly OfferToro) | Use the wall URL from your Torox dashboard and put `{external_identifier}` in the user-ID position |
 | **Adscend Media** (asmwall) | `https://asmwall.com/adwall/publisher/PUBLISHER_ID/profile/PROFILE_ID?subid1={external_identifier}` |
@@ -95,7 +99,7 @@ These connect through the **generic offerwall adapter**. Add the network as *Off
 
 | Provider | Wall URL template |
 | --- | --- |
-| **ayeT-Studios** Surveywall (hosted) | `https://surveys.ayet.io/?adSlot=ADSLOT_ID&external_identifier={external_identifier}` |
+| **ayeT-Studios** Surveywall | `https://surveys.ayet.io/?adSlot=ADSLOT_ID&external_identifier={external_identifier}` |
 | [**CPX Research**](https://cpx-research.com) | `https://offers.cpx-research.com/index.php?app_id={app_id}&ext_user_id={external_identifier}` |
 | [**BitLabs**](https://bitlabs.ai) | `https://web.bitlabs.ai/?uid={external_identifier}&token=APP_TOKEN` |
 | **GrabCherries** | `https://grabcherries.com/wall?panelist_id={external_identifier}&supplier=SUPPLIER_CODE` |
@@ -107,7 +111,7 @@ These connect through the **generic offerwall adapter**. Add the network as *Off
 
 ## Other networks you can connect
 
-These offer hosted walls and postbacks too, so they work with the generic adapter. Their URL formats haven't been verified here yet.
+These have a wall and postbacks too, so they work with the generic adapter. Their URL formats haven't been verified here yet.
 
 | Network | Type | Notes |
 | --- | --- | --- |
@@ -121,15 +125,15 @@ These offer hosted walls and postbacks too, so they work with the generic adapte
 | [**inBrain**](https://inbrain.ai) | Surveys | Survey wall link for web, SDKs, API |
 | [**Pollfish**](https://pollfish.com) | Surveys | SDK-first; S2S callbacks must be enabled |
 
-## Native adapters on the roadmap
+## On the roadmap
 
 | Provider | Status |
 | --- | --- |
-| **Adscend Media** wall preset | Its postback variables are only in the logged-in publisher dashboard. Use the hosted wall meanwhile |
-| **AdToWall** wall preset | No public postback documentation found. Use the hosted wall meanwhile |
-| **RevU** Offers API (native cards) | The wall preset is available; the offers API still needs RevU's API documentation |
+| **Adscend Media** wall preset | Its postback variables are only in the logged-in publisher dashboard. Connect it as a custom offerwall meanwhile |
+| **AdToWall** wall preset | No public postback documentation found. Connect it as a custom offerwall meanwhile |
+| **RevU** Offers API (your own cards) | The wall preset is available; the offers API still needs RevU's API documentation |
 
-Need another network natively? [Write an adapter](/customize/adapters/): it's one PHP class.
+Need another provider's API? [Write an adapter](/customize/adapters/): it's one PHP class.
 
 ## Getting approved
 

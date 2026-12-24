@@ -36,7 +36,7 @@ The plugin is **independent of WordPress users**: it has its own accounts, sessi
 **The earning loop**
 
 1. A user signs up on `/surveys` (device fingerprint + IP are logged, fraud rules run).
-2. They browse **surveys** (fetched live from the network for that user), **offers** (saved campaigns) and **offerwalls** (hosted walls in an iframe or new tab).
+2. They browse **surveys** (fetched live from the network for that user), **offers** (saved campaigns) and **offerwalls** (the provider's own page, in an iframe or new tab).
 3. Opening a survey/offer sends them to the network with their **external identifier** (`<prefix>-<user id>`, e.g. `sowpl-42`) and tracking parameters.
 4. When they complete it, the network calls the network's **postback URL** (server-to-server). The plugin verifies it (IP whitelist / signature), maps the parameters, checks idempotency and fraud rules, and writes a **ledger transaction**. The user's balance goes up immediately, or after a hold period.
 5. A chargeback postback reverses the credit (and any referral commission).
@@ -249,10 +249,10 @@ WordPress administrators see only the Settings page (plus the one-time default-a
 
 | Type | Example | How users see it | Stored? |
 | --- | --- | --- | --- |
-| **Survey API** (`survey_api`) | ayeT-Studios Surveywall | Native survey cards, fetched live per user | No — browser cache 15 min |
-| **Offerwall API** (`offerwall_api`) | ayeT-Studios Offerwall API | Native offer cards, fetched per user | Yes — saved as campaigns |
-| **Static API** (`static_api`) | ayeT-Studios Static API | Native offer cards, catalog downloaded on a schedule; **we** target by country, device, OS, browser, daily cap | Yes — saved as campaigns |
-| **Offerwall (iframe / link)** | TimeWall, PrimeEarn, any wall | A wall tile; opens the network's hosted wall in an iframe or new tab | Not applicable |
+| **Survey API** (`survey_api`) | ayeT-Studios Surveywall | Your own survey cards, fetched live per user | No — browser cache 15 min |
+| **Offerwall API** (`offerwall_api`) | ayeT-Studios Offerwall API | Your own offer cards (not a wall), fetched per user | Yes — saved as campaigns |
+| **Static API** (`static_api`) | ayeT-Studios Static API | Your own offer cards, catalog downloaded on a schedule; **we** target by country, device, OS, browser, daily cap | Yes — saved as campaigns |
+| **Offerwall (iframe / link)** | TimeWall, PrimeEarn, any wall | A wall tile; opens the network's own page in an iframe or new tab | Not applicable |
 
 ### Adapters
 

@@ -30,7 +30,7 @@ Advertisers pay the **network** (e.g. ayeT-Studios, CPX Research, Lootably) for 
 = How it works, step by step =
 
 1. **Sign up**: a visitor creates an account on your portal (`/surveys` by default). Device fingerprint and IP checks run in the background.
-2. **Pick a task**: they browse native survey and offer cards, or open a partner offerwall.
+2. **Pick a task**: they browse survey and offer cards, or open a partner offerwall.
 3. **Complete it**: the user is sent to the network with a private ID (e.g. `sowpl-42`), never their e-mail.
 4. **Postback**: when they finish, the network calls your site server-to-server. SimpleOfferwall verifies it (IP whitelist and/or signature), blocks duplicates, runs fraud rules and credits the user.
 5. **Coins in**: the reward lands in the user's balance, immediately or after a hold period that protects you from chargebacks.
@@ -43,8 +43,8 @@ Example: the network pays you **$2.00** and your reward share is **70%**, so the
 **For your users**
 
 * Earn hub with featured offers, hot offerwalls and top surveys
-* Native survey list, fetched live per user, with a profile wizard that unlocks better surveys
-* Native offer cards with descriptions, requirements and rewards
+* Survey list, fetched live per user, with a profile wizard that unlocks better surveys
+* Offer cards with descriptions, requirements and rewards
 * Partner offerwalls in a modal or a new tab
 * Withdrawals: PayPal, crypto (USDT, BTC, ETH…) and gift cards
 * Daily streak bonus, daily & weekly quests, bonus codes
@@ -74,7 +74,7 @@ Example: the network pays you **$2.00** and your reward share is **70%**, so the
 
 = Supported providers =
 
-**Native API adapters** (offers and surveys rendered as cards in your portal):
+**API connections** (offers and surveys shown as your own cards):
 
 * ayeT-Studios Surveywall API: live surveys with profiler questions
 * ayeT-Studios Offerwall API: per-user offers, including multi-step games
@@ -92,10 +92,10 @@ Example: the network pays you **$2.00** and your reward share is **70%**, so the
 * AdGate Rewards (IP whitelist, pending held back)
 * RevU (Revenue Universe)
 
-**Hosted offerwalls**: connect any of these through the generic offerwall adapter:
+**Other offerwalls** (the provider's own page, in an iframe or new tab): connect any of these through the generic offerwall adapter:
 
 * Torox (formerly OfferToro), Adscend Media, AdToWall
-* CPX Research, BitLabs, GrabCherries, ayeT-Studios hosted walls, PrimeEarn walls
+* CPX Research, BitLabs, GrabCherries, ayeT-Studios Offerwall and Surveywall, PrimeEarn walls
 * …and any other network that has a wall URL and postbacks (AdGem, Wannads, MyChips, KiwiWall, PubScale, Notik, Monlix, Revlab, TheoremReach, inBrain…)
 
 = Where to apply as a publisher =
@@ -176,7 +176,7 @@ When you add and enable a network, the plugin contacts that network only. It sen
 * **PrimeEarn Offers API**: when a user opens the offer list or an offer, the plugin requests offers from `partners.primeearn.com`. It sends your app token, the user's anonymous ID, IP address and user agent. Documentation and terms: https://docs.primeearn.com, privacy policy: https://primeearn.com/privacy-policy
 * **Torox Publisher API**: on a schedule, the plugin downloads the offer catalog from `api.wall.torox.io` (or `api.wall.stage.torox.io` in staging mode) with your source ID and app key. When a user opens an offer, it sends the user's anonymous ID and country to get a click link. Website and documentation: https://torox.io/publisher-integration-guide/
 * **BitLabs APIs** (offers and surveys): when a user opens the offer or survey list, or an offer, the plugin sends a request to `api.bitlabs.ai` with your API token, the user's anonymous ID, IP address and user agent. Website: https://bitlabs.ai, documentation: https://developer.bitlabs.ai
-* **Hosted offerwalls** (TimeWall, PrimeEarn, Lootably, AdGate Rewards, RevU and any wall you add with the generic adapter): the wall is loaded from the network's own site in the user's browser, with your publisher ID and the user's anonymous ID in the URL. The network's own terms and privacy policy apply, and you accept them when you sign up as their publisher.
+* **Offerwalls** (TimeWall, PrimeEarn, Lootably, AdGate Rewards, RevU and any wall you add with the generic adapter): the wall is loaded from the network's own site in the user's browser, with your publisher ID and the user's anonymous ID in the URL. The network's own terms and privacy policy apply, and you accept them when you sign up as their publisher.
 * **Postbacks**: networks call your site to report completed tasks. These requests come in to your site; the plugin does not send any data out for them.
 
 = IP country and VPN detection (optional, off by default) =
@@ -238,7 +238,7 @@ Check *Admin → Fraud → events* for `postback_ip_blocked` or `postback_signat
 
 = Can I add a network that is not listed? =
 
-Yes. Any offerwall with a wall URL and postbacks works with the generic adapter: paste the URL with `{external_identifier}` and map its postback parameters. For native cards from an API, write a small adapter class.
+Yes. Any offerwall with a wall URL and postbacks works with the generic adapter: paste the URL with `{external_identifier}` and map its postback parameters. To show offers from an API as your own cards, write a small adapter class.
 
 = Can I change the addresses of the user dashboard and admin panel? =
 

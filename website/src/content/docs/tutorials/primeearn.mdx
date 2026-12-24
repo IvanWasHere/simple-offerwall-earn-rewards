@@ -1,6 +1,6 @@
 ---
 title: Connect PrimeEarn
-description: Use the PrimeEarn Offers API for native cards, or embed the hosted wall.
+description: Use the PrimeEarn Offers API for your own cards, or embed the PrimeEarn offerwall.
 ---
 
 import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -8,8 +8,8 @@ import Shot from '../../../components/Shot.astro';
 
 You can connect PrimeEarn in two ways:
 
-- **Offers API**: offers appear as native cards on your Tasks page.
-- **Hosted wall**: PrimeEarn's own page opens inside your portal. This is quicker to set up.
+- **Offers API**: offers appear as your own cards on your Tasks page.
+- **Offerwall**: PrimeEarn's own page opens inside your portal. This is quicker to set up.
 
 <Tabs syncKey="primeearn">
   <TabItem label="Offers API">
@@ -31,7 +31,7 @@ You can connect PrimeEarn in two ways:
 
     Tasks that are in progress or pending are accepted without a credit. Users are paid when PrimeEarn reports the task as completed, and reversals take the credit back.
   </TabItem>
-  <TabItem label="Hosted wall">
+  <TabItem label="Offerwall">
     You need the **app ID** and the **placement secret**.
 
     <Steps>
