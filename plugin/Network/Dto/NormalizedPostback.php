@@ -54,6 +54,8 @@ final class NormalizedPostback
   public bool $isChargeback = false;
   /** The transaction id of the original conversion (prefix stripped) — set for chargebacks. */
   public ?string $originalTransactionId = null;
+  /** A reversal that does not name its original conversion: PostbackService looks it up by user, offer and amount. */
+  public bool $matchOriginal = false;
   /** Set when a value_map chargeback field had an unmapped value (needs manual review). */
   public ?string $unmappedChargebackValue = null;
   /** Set when the map's "ignore" rule matched: acknowledge, never credit (e.g. progress / pending notifications). */

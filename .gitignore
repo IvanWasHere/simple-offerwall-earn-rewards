@@ -15,3 +15,6 @@ scripts/seed-example-providers.php
 
 # release zips built by .github/scripts/build-release.sh
 /build/
+
+# Local planning notes and API research
+/plans/

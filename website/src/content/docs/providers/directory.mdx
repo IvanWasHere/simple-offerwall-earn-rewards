@@ -31,6 +31,9 @@ In every URL below, `{external_identifier}` is your user's private ID (e.g. `sow
 | **ayeT-Studios** Offerwall API | `ayetstudios_offerwall` | Offers per user, incl. multi-step (CPE) | Adslot ID, sorting, CPE / mobile toggles | <Badge text="Preset" variant="success" /> |
 | **ayeT-Studios** Static API | `ayetstudios_static` | Full offer catalog, **you** target by country, device, OS, cap | Adslot ID, Static API key, pre-filters | <Badge text="Preset" variant="success" /> |
 | [**PrimeEarn** Offers API](https://docs.primeearn.com/offers/api) | `primeearn_offers` | Offers per user; a fresh personalised click link per user | App token, app hash, security salt, platform | <Badge text="Preset" variant="success" /> map with completed / in-progress / pending / reversal handling, IP whitelist |
+| [**Torox** Publisher API](https://torox.io/publisher-integration-guide/) | `torox` | Full offer catalog, **you** target by country and device; a click link per user | Source ID, app key, placement secret key, country / platform filters | <Badge text="Preset" variant="success" /> map, MD5 signature + IP whitelist, reversals |
+| [**BitLabs** Offers API](https://developer.bitlabs.ai/reference/getoffersv2) | `bitlabs_offers` | Offers and games per user | API token, app secret, games filter | <Badge text="Preset" variant="success" /> map with pending / completed / reconciled handling, HMAC-SHA1 signature, IP whitelist, callback template |
+| [**BitLabs** Surveys API](https://developer.bitlabs.ai/reference/getsurveysv2) | `bitlabs_surveys` | Surveys, live per user | API token, app secret (BitLabs must enable server-side requests) | <Badge text="Preset" variant="success" /> map, HMAC-SHA1 signature, IP whitelist, callback template |
 
 See the [ayeT-Studios guide](/providers/ayet-studios/) for a full walkthrough.
 
@@ -123,7 +126,6 @@ These offer hosted walls and postbacks too, so they work with the generic adapte
 
 | Provider | Status |
 | --- | --- |
-| **Torox** wall preset & Offers API | Waiting for Torox's publisher documentation. Use the hosted wall meanwhile |
 | **Adscend Media** wall preset | Its postback variables are only in the logged-in publisher dashboard. Use the hosted wall meanwhile |
 | **AdToWall** wall preset | No public postback documentation found. Use the hosted wall meanwhile |
 | **RevU** Offers API (native cards) | The wall preset is available; the offers API still needs RevU's API documentation |

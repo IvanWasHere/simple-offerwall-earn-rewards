@@ -15,6 +15,12 @@ final class PostbackParamMapper
   {
   }
 
+  /** Networks with string ids (UUIDs, hashes): a stable unsigned CRC32, because our id columns are integers. */
+  public static function numericId(string $id): int
+  {
+    return ctype_digit($id) ? (int) $id : ($id === '' ? 0 : (int) sprintf('%u', crc32($id)));
+  }
+
   /** Raw params for a transport: query (+form for GET/POST mixes), form body, or JSON body. */
   public static function extractRaw(\WP_REST_Request $req, string $transport): array
   {
@@ -49,6 +55,13 @@ final class PostbackParamMapper
       } elseif ($v !== null && $v !== '') {
         $n->unmappedChargebackValue = (string) $v;
       }
+    } elseif ($mode === 'negative') {
+      $is = (float) $n->payout_usd < 0 || (float) $n->currency_amount < 0;
+    }
+    // "also": {"param": ["VALUE", …]} — further params that mark a chargeback
+    foreach ((array) ($cb['also'] ?? []) as $field => $values) {
+      $v = AbstractAdapter::dataGet($raw, (string) $field);
+      $is = $is || ($v !== null && in_array(strtolower((string) $v), array_map(fn($x) => strtolower((string) $x), (array) $values), true));
     }
     $prefix = (string) ($cb['prefix'] ?? '');
     $tid = (string) $n->network_transaction_id;
@@ -56,8 +69,11 @@ final class PostbackParamMapper
     if ($prefix !== '' && $tid !== '' && stripos($tid, $prefix) === 0) {
       $is = true;
       $n->originalTransactionId = substr($tid, strlen($prefix));
+    } elseif ($is && $mode === 'negative') {
+      $n->matchOriginal = true;
     } elseif ($is) {
-      $n->originalTransactionId = $tid;
+      $ref = !empty($cb['original_field']) ? AbstractAdapter::dataGet($raw, (string) $cb['original_field']) : null;
+      $n->originalTransactionId = is_scalar($ref) && (string) $ref !== '' ? (string) $ref : $tid;
     }
     $n->isChargeback = $is;
     if ($is) {
@@ -124,6 +140,7 @@ final class PostbackParamMapper
     return match ($cast) {
       'int' => is_numeric($value) ? (int) $value : null,
       'float' => is_numeric($value) ? (float) $value : null,
+      'crc32' => is_scalar($value) ? self::numericId((string) $value) : null,
       'bool' => in_array(strtolower((string) $value), ['1', 'true', 'yes'], true) ? '1' : '0',
       default => $value,
     };
@@ -153,7 +170,7 @@ final class PostbackParamMapper
       if (!is_string($spec) && !(is_array($spec) && (isset($spec['param']) || isset($spec['json'])))) {
         $errors[] = "field '{$canonical}' needs a param name or json path";
       }
-      if (is_array($spec) && isset($spec['cast']) && !in_array($spec['cast'], ['int', 'float', 'bool'], true)) {
+      if (is_array($spec) && isset($spec['cast']) && !in_array($spec['cast'], ['int', 'float', 'bool', 'crc32'], true)) {
         $errors[] = "field '{$canonical}' has an unknown cast";
       }
     }
@@ -163,8 +180,8 @@ final class PostbackParamMapper
       }
     }
     $cb = $map['chargeback'] ?? [];
-    if ($cb && !in_array($cb['mode'] ?? '', ['bool_field', 'value_map', 'prefix', 'none'], true)) {
-      $errors[] = 'chargeback.mode must be bool_field, value_map, prefix or none';
+    if ($cb && !in_array($cb['mode'] ?? '', ['bool_field', 'value_map', 'prefix', 'negative', 'none'], true)) {
+      $errors[] = 'chargeback.mode must be bool_field, value_map, prefix, negative or none';
     }
     $sig = $map['signature'] ?? ['type' => 'none'];
     if (!in_array($sig['type'] ?? 'none', ['none', 'param_hash'], true)) {
@@ -173,11 +190,11 @@ final class PostbackParamMapper
       if (empty($sig['param'])) {
         $errors[] = 'signature.param is required';
       }
-      if (!in_array($sig['algorithm'] ?? 'hmac_sha256', ['hmac_sha256', 'sha256', 'sha1', 'md5'], true)) {
-        $errors[] = 'signature.algorithm must be hmac_sha256, sha256, sha1 or md5';
+      if (!in_array($sig['algorithm'] ?? 'hmac_sha256', ['hmac_sha256', 'hmac_sha1', 'sha256', 'sha1', 'md5'], true)) {
+        $errors[] = 'signature.algorithm must be hmac_sha256, hmac_sha1, sha256, sha1 or md5';
       }
-      if (isset($sig['payload']) && !in_array($sig['payload'], ['params', 'full_url'], true)) {
-        $errors[] = 'signature.payload must be params or full_url';
+      if (isset($sig['payload']) && !in_array($sig['payload'], ['params', 'full_url', 'raw_url'], true)) {
+        $errors[] = 'signature.payload must be params, full_url or raw_url';
       }
     }
     if (isset($map['ignore'])) {

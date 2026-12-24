@@ -150,6 +150,7 @@ class NetworksController extends BaseController
         'effective_postback_map' => $adapter ? NetworkRegistry::postbackMap($p, $adapter) : null,
         'canonical_fields' => NormalizedPostback::CANONICAL_FIELDS,
         'required_fields' => NormalizedPostback::REQUIRED_FIELDS,
+        'callback_url_template' => $adapter && ($q = $adapter->getCallbackQueryTemplate()) !== null ? NetworkRegistry::postbackUrl($p) . (str_contains(NetworkRegistry::postbackUrl($p), '?') ? '&' : '?') . $q : null,
         'sample_postback' => $adapter ? $adapter->getSamplePostback() : [],
       ];
     });

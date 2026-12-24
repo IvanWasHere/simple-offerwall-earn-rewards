@@ -7,12 +7,15 @@ use SimpleOfferwall\Network\AbstractAdapter;
 use SimpleOfferwall\Network\AyetstudiosAdapter;
 use SimpleOfferwall\Network\AyetstudiosOfferwallAdapter;
 use SimpleOfferwall\Network\AyetstudiosStaticAdapter;
+use SimpleOfferwall\Network\BitlabsOffersAdapter;
+use SimpleOfferwall\Network\BitlabsSurveysAdapter;
 use SimpleOfferwall\Network\PrimeearnAdapter;
 use SimpleOfferwall\Network\PrimeearnOffersAdapter;
 use SimpleOfferwall\Network\LootablyAdapter;
 use SimpleOfferwall\Network\AdgateAdapter;
 use SimpleOfferwall\Network\RevuAdapter;
 use SimpleOfferwall\Network\TimewallAdapter;
+use SimpleOfferwall\Network\ToroxAdapter;
 use SimpleOfferwall\Network\GenericOfferwallAdapter;
 use SimpleOfferwall\Support\ApiException;
 
@@ -44,6 +47,9 @@ class NetworkRegistry
       'timewall' => TimewallAdapter::class,
       'primeearn' => PrimeearnAdapter::class,
       'primeearn_offers' => PrimeearnOffersAdapter::class,
+      'torox' => ToroxAdapter::class,
+      'bitlabs_offers' => BitlabsOffersAdapter::class,
+      'bitlabs_surveys' => BitlabsSurveysAdapter::class,
       'lootably' => LootablyAdapter::class,
       'adgate' => AdgateAdapter::class,
       'revu' => RevuAdapter::class,

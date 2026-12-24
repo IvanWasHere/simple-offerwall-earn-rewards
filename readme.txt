@@ -80,6 +80,9 @@ Example: the network pays you **$2.00** and your reward share is **70%**, so the
 * ayeT-Studios Offerwall API: per-user offers, including multi-step games
 * ayeT-Studios Static API: full catalog with your own country, device and cap targeting
 * PrimeEarn Offers API: per-user offers with personalised click links
+* Torox Publisher API: full catalog with your own country and device targeting
+* BitLabs Offers API: per-user offers and games
+* BitLabs Surveys API: live surveys per user
 
 **Offerwall presets** (URL, postback mapping and security built in, just enter your IDs):
 
@@ -171,6 +174,8 @@ When you add and enable a network, the plugin contacts that network only. It sen
 
 * **ayeT-Studios APIs** (Surveywall, Offerwall and Static adapters): when a user opens the survey or offer list, the plugin requests offers from `www.ayetstudios.com`. It sends your adslot ID, the user's anonymous ID, IP address, user agent, browser language and, for surveys, the profile answers the user chose to give (as targeting data). Publisher terms: https://www.ayetstudios.com/publisher-terms, privacy policy: https://www.ayetstudios.com/privacy-policy
 * **PrimeEarn Offers API**: when a user opens the offer list or an offer, the plugin requests offers from `partners.primeearn.com`. It sends your app token, the user's anonymous ID, IP address and user agent. Documentation and terms: https://docs.primeearn.com, privacy policy: https://primeearn.com/privacy-policy
+* **Torox Publisher API**: on a schedule, the plugin downloads the offer catalog from `api.wall.torox.io` (or `api.wall.stage.torox.io` in staging mode) with your source ID and app key. When a user opens an offer, it sends the user's anonymous ID and country to get a click link. Website and documentation: https://torox.io/publisher-integration-guide/
+* **BitLabs APIs** (offers and surveys): when a user opens the offer or survey list, or an offer, the plugin sends a request to `api.bitlabs.ai` with your API token, the user's anonymous ID, IP address and user agent. Website: https://bitlabs.ai, documentation: https://developer.bitlabs.ai
 * **Hosted offerwalls** (TimeWall, PrimeEarn, Lootably, AdGate Rewards, RevU and any wall you add with the generic adapter): the wall is loaded from the network's own site in the user's browser, with your publisher ID and the user's anonymous ID in the URL. The network's own terms and privacy policy apply, and you accept them when you sign up as their publisher.
 * **Postbacks**: networks call your site to report completed tasks. These requests come in to your site; the plugin does not send any data out for them.
 

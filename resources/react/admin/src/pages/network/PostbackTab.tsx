@@ -124,6 +124,15 @@ export function PostbackTab({ detail, onSaved, reload }: { detail: NetworkDetail
         </Card>
       )}
 
+      {detail.callback_url_template && (
+        <Card title="Callback URL template" actions={<CopyButton text={detail.callback_url_template} label="Copy template" />}>
+          <p className="sow-small">
+            Paste this as the callback URL in the {detail.adapter_name || detail.display_name} dashboard, exactly as shown. The network fills in the placeholders; the mapping expects these parameter names.
+          </p>
+          <pre className="sow-json sow-break">{detail.callback_url_template}</pre>
+        </Card>
+      )}
+
       <Card
         title="IP whitelist"
         actions={

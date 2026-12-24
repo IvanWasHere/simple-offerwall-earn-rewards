@@ -21,6 +21,8 @@ function current_time($type) { return $type === 'timestamp' ? time() : gmdate($t
 function apply_filters($tag, $value) { return $value; }
 function is_email($e) { return (bool) filter_var($e, FILTER_VALIDATE_EMAIL); }
 function __($s) { return $s; }
+function wp_unslash($v) { return is_string($v) ? stripslashes($v) : $v; }
+function esc_html($s) { return htmlspecialchars((string) $s, ENT_QUOTES); }
 function wp_kses($s, $allowed) {
   // test stub: keep allowed tags, drop their disallowed attributes and javascript: links
   $s = strip_tags((string) $s, array_map(fn($t) => "<{$t}>", array_keys($allowed)));

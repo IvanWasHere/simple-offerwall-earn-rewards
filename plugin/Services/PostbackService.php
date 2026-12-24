@@ -215,7 +215,7 @@ class PostbackService
   private function handleChargeback(object $user, NormalizedPostback $p, string $storedTid): HandleResult
   {
     $origTid = (string) ($p->originalTransactionId ?: preg_replace('/^r-/', '', (string) $p->network_transaction_id));
-    $orig = Transactions::findByNetworkTid($p->network, $origTid);
+    $orig = $p->matchOriginal ? self::matchOriginal((int) $user->id, $p) : Transactions::findByNetworkTid($p->network, $origTid);
     if (!$orig || $orig->type !== 'credit') {
       if (!$this->dryRun) {
         FraudService::logEvent('chargeback', (int) $user->id, ['result' => 'NO_ORIGINAL_TX', 'transaction_id' => $p->network_transaction_id, 'network' => $p->network]);
@@ -227,6 +227,35 @@ class PostbackService
     }
     $result = self::reverseTransaction($orig, $storedTid, (string) $p->chargeback_reason, $p->raw, $p->currency_amount);
     return new HandleResult($result ? 'CHARGED_BACK' : 'ALREADY_PROCESSED', ['original' => (int) $orig->id]);
+  }
+
+  /**
+   * The credit a reversal without a reference belongs to: same user, network, offer and amount, not reversed yet.
+   * The same event wins, then the newest. Null when nothing matches; the chargeback is then logged for an admin.
+   */
+  private static function matchOriginal(int $userId, NormalizedPostback $p): ?object
+  {
+    global $wpdb;
+    if (!$p->offer_id) {
+      return null;
+    }
+    [$col, $amount] = (float) $p->payout_usd != 0.0 ? ['payout_usd', abs((float) $p->payout_usd)] : ['currency_amount', abs((float) $p->currency_amount)];
+    $rows = $wpdb->get_results($wpdb->prepare(
+      "SELECT id, raw_payload FROM %i WHERE user_id = %d AND network = %s AND offer_id = %d AND type = 'credit' AND status <> 'reversed' AND ABS(%i - %f) < 0.0001 ORDER BY id DESC LIMIT 200",
+      Transactions::t(),
+      $userId,
+      $p->network,
+      $p->offer_id,
+      $col,
+      $amount
+    )) ?: [];
+    $event = $p->raw['event'] ?? null;
+    foreach ($event !== null ? $rows : [] as $r) {
+      if ((json_decode((string) $r->raw_payload, true)['event'] ?? null) === $event) {
+        return Transactions::findById((int) $r->id);
+      }
+    }
+    return $rows ? Transactions::findById((int) $rows[0]->id) : null;
   }
 
   /**

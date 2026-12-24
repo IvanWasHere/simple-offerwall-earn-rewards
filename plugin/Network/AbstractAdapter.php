@@ -112,6 +112,12 @@ abstract class AbstractAdapter implements NetworkAdapterInterface
     return null;
   }
 
+  /** Query string (with the network's macros) to append to the postback URL in its dashboard; null = nothing to configure. */
+  public function getCallbackQueryTemplate(): ?string
+  {
+    return null;
+  }
+
   public function getSamplePostback(): array
   {
     return [];
@@ -123,7 +129,10 @@ abstract class AbstractAdapter implements NetworkAdapterInterface
    *    empty → http_build_query of every raw param except the hash param, sorted by key.
    *  - payload "full_url": this network's postback URL + "?" + the query (http_build_query, original order) without
    *    the hash param and any "exclude" params, e.g. networks that sign SHA1(fullUrlWithoutHash . salt).
-   *  - hmac_sha256: hash_hmac('sha256', payload, secret); sha256/sha1/md5: hash(alg, payload . secret).
+   *  - payload "raw_url": the postback URL + the query string byte for byte as received, without the hash param
+   *    (networks that sign the URL they call, where re-encoding would change it).
+   *  - "separator": put after every included field, e.g. "-" → md5(a-b-secret).
+   *  - hmac_sha256 / hmac_sha1: hash_hmac(alg, payload, secret); sha256/sha1/md5: hash(alg, payload . secret).
    */
   public function verifyPostbackSignature(array $raw, array $signatureSpec, array $fieldSpecs = []): bool
   {
@@ -142,12 +151,20 @@ abstract class AbstractAdapter implements NetworkAdapterInterface
       $params = array_diff_key($raw, array_flip($exclude));
       $base = $this->provider ? \SimpleOfferwall\Services\NetworkRegistry::postbackUrl($this->provider) : '';
       $payload = $base . ($params ? (str_contains($base, '?') ? '&' : '?') . http_build_query($params) : '');
+    } elseif (($signatureSpec['payload'] ?? 'params') === 'raw_url') {
+      $query = $this->rawQuery($raw, $param);
+      if ($query === null) {
+        return false;
+      }
+      $base = $this->provider ? strtok(\SimpleOfferwall\Services\NetworkRegistry::postbackUrl($this->provider), '?') : '';
+      $payload = $base . '?' . preg_replace('/(?:^|&)' . preg_quote($param, '/') . '=[^&]*/', '', $query);
     } elseif ($include) {
+      $sep = (string) ($signatureSpec['separator'] ?? '');
       $payload = '';
       foreach ($include as $canonical) {
         $spec = $fieldSpecs[$canonical] ?? $canonical;
         $source = is_array($spec) ? ($spec['param'] ?? $spec['json'] ?? $canonical) : $spec;
-        $payload .= (string) self::dataGet($raw, (string) $source);
+        $payload .= (string) self::dataGet($raw, (string) $source) . $sep;
       }
     } else {
       $params = array_diff_key($raw, array_flip($exclude));
@@ -158,9 +175,26 @@ abstract class AbstractAdapter implements NetworkAdapterInterface
       'sha256' => hash('sha256', $payload . $secret),
       'sha1' => sha1($payload . $secret),
       'md5' => md5($payload . $secret),
+      'hmac_sha1' => hash_hmac('sha1', $payload, $secret),
       default => hash_hmac('sha256', $payload, $secret),
     };
     return hash_equals(strtolower($expected), strtolower($given));
+  }
+
+  /**
+   * The current request's query string, untouched, when $raw came from it. Null when $raw holds a parameter that is
+   * not in the query (e.g. smuggled in through a body), because the signature would not cover it. For payloads that
+   * did not arrive as a request (admin "Test postback") the query is rebuilt from the parameters.
+   */
+  private function rawQuery(array $raw, string $param): ?string
+  {
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- hashed byte for byte, never output or stored
+    $query = (string) parse_url('http://x' . wp_unslash($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_QUERY);
+    parse_str($query, $parsed);
+    if (!isset($parsed[$param]) || $parsed[$param] !== ($raw[$param] ?? null)) {
+      return isset($parsed[$param]) ? null : http_build_query($raw);
+    }
+    return array_diff_key($raw, $parsed) ? null : $query;
   }
 
   /**

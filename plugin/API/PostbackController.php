@@ -22,7 +22,8 @@ class PostbackController extends BaseController
 {
   public function dispatch()
   {
-    $hash = strtolower((string) $this->param('hash'));
+    // from the path only: get_param() prefers the query, where many networks send their signature as ?hash=
+    $hash = strtolower((string) ($this->request->get_url_params()['hash'] ?? ''));
     $provider = preg_match('/^[a-z0-9]{6}$/', $hash) ? Providers::findByProviderHash($hash) : null;
     if (!$provider || !(int) $provider->is_enabled) {
       return $this->gone();

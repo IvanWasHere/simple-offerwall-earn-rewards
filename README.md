@@ -258,7 +258,11 @@ WordPress administrators see only the Settings page (plus the one-time default-a
 
 An **adapter** knows one API's request parameters and JSON response structure, so its data parses correctly. When adding an **API** network you choose its adapter; you can add several networks with the same adapter (e.g. one per adslot). **Offerwalls need no adapter** — they use the generic offerwall adapter (URL template with `{external_identifier}`, `{user_id}`, `{app_id}` + a postback mapping).
 
-Built-in adapters: `ayetstudios` (Surveywall), `ayetstudios_offerwall` (Offerwall API), `ayetstudios_static` (Static API), `primeearn_offers` (PrimeEarn Offers API), `generic_offerwall`, and the offerwall presets `timewall`, `primeearn`, `lootably`, `adgate`, `revu` (pick a preset in *Add network*).
+Built-in adapters: `ayetstudios` (Surveywall), `ayetstudios_offerwall` (Offerwall API), `ayetstudios_static` (Static API), `primeearn_offers` (PrimeEarn Offers API), `torox` (Torox Publisher API, type Static API), `bitlabs_offers` (BitLabs Offers API, type Offerwall API), `bitlabs_surveys` (BitLabs Surveys API, type Survey API), `generic_offerwall`, and the offerwall presets `timewall`, `primeearn`, `lootably`, `adgate`, `revu` (pick a preset in *Add network*).
+
+**Setting up Torox** — *Add network → Static API → Torox Publisher API*. Enter the source ID, app key and placement secret key, and paste the postback URL into the Torox placement. Turn on reversal postbacks there if you want chargebacks. A Torox reversal does not name the original conversion, so it is matched by user, offer and amount; reversals that match nothing are logged under Fraud. Most Torox offers are limited to countries: a user whose country is unknown (IP country detection is off by default, Settings → Fraud) only sees worldwide offers.
+
+**Setting up BitLabs** — offers and surveys are two networks, each with its own callback URL, so use a separate BitLabs app for each. Enter the app's API token and secret, then copy the **Callback URL template** from the network's *Postback* tab into the BitLabs dashboard. For surveys, ask BitLabs to enable server-side requests (`client_ip`). `PENDING` callbacks are acknowledged without a credit, `COMPLETED` credits, `RECONCILED` reverses.
 
 For ayeT-Studios networks, **User reward** chooses how users are paid:
 - `share` (default): `payout_usd × reward share %`
@@ -270,8 +274,8 @@ Each network has its own unguessable endpoint: `/wp-json/simpleofferwall/v1/post
 
 Processing pipeline:
 
-1. **IP whitelist** (per network; ayeT's published IPs by default, refreshed weekly) and/or **signature** (`param_hash`: HMAC-SHA256, SHA-256 or MD5 over chosen fields with the network secret).
-2. **Mapping** — the network's postback map turns the incoming query / form / JSON body into canonical fields (`network_transaction_id`, `external_identifier`, `payout_usd`, …) and detects chargebacks (boolean field, value map, or `r-` prefix).
+1. **IP whitelist** (per network; ayeT's published IPs by default, refreshed weekly) and/or **signature** (`param_hash`: HMAC-SHA256, HMAC-SHA1, SHA-256, SHA-1 or MD5 over chosen fields or the full URL, with the network secret).
+2. **Mapping** — the network's postback map turns the incoming query / form / JSON body into canonical fields (`network_transaction_id`, `external_identifier`, `payout_usd`, …) and detects chargebacks (boolean field, value map, `r-` prefix or negative amount).
 3. **Ignore rule & idempotency** — postbacks matching the map's optional `ignore` rule (e.g. progress / pending notifications) are acknowledged as `IGNORED` without a ledger row; `(network, transaction id)` is unique, so retries answer `ALREADY_PROCESSED`.
 4. **User lookup** by external identifier; **fraud rules** (`postback` scope), unexpected-device and pending-limit checks → `block`, `void`, `review` (held) or allow.
 5. **Reward** (share or currency mode) and **status**: `confirmed` for surveys/conversions, `pending` with a hold window for installation / optional / IAP / IAA callbacks, `held` for review.

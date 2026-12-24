@@ -54,7 +54,7 @@ class SurveyService
         profileAnswers: $answers,
         deviceId: $deviceId,
       );
-      $cacheKey = 'sow_surveys_' . $user->id . '_' . md5($provider->code . serialize([$sr->sort, $sr->numSurveys, $sr->minimumPayout, $sr->targeting, $answers]));
+      $cacheKey = 'sow_surveys_' . $user->id . '_' . md5($provider->code . serialize([$sr->sort, $sr->numSurveys, $sr->minimumPayout, $sr->targeting, $answers, (int) get_transient('sow_surveys_rev_' . $user->id)]));
       $resp = get_transient($cacheKey);
       if (!$resp) {
         $resp = $adapter->getSurveyList($sr);
@@ -176,6 +176,8 @@ class SurveyService
     FraudService::logEvent('survey_opened', (int) $user->id, ['network' => $d['n'], 'survey_id' => (int) $d['s'], 'name' => $name], 'info');
     StatsService::incrementDaily(['clicks' => 1]);
     StatsService::incrementCampaign((string) $d['n'], 'survey', (int) $d['s'], $name, ['clicks' => 1]);
+    // opened links are used up at some networks (BitLabs): the next list must be fetched again
+    set_transient('sow_surveys_rev_' . $user->id, time(), 300);
     return ['redirect_url' => (string) $d['url']];
   }
 
@@ -259,8 +261,8 @@ class SurveyService
     $hashOk = true;
     foreach (Providers::enabled(['survey_api']) as $p) {
       $adapter = NetworkRegistry::instantiate($p);
-      if (!$adapter) {
-        continue;
+      if (!$adapter || !$adapter->getProfileQuestions()) {
+        continue; // this network does not use our profile answers
       }
       try {
         $ua = ClientContext::userAgent($req);

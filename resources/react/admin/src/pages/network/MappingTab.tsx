@@ -7,7 +7,7 @@ import { parseJson } from '../../components/JsonView';
 import { useToast } from '../../components/Toast';
 import { useDialogs } from '../../components/Dialogs';
 
-type Cast = '' | 'int' | 'float' | 'bool';
+type Cast = '' | 'int' | 'float' | 'bool' | 'crc32';
 interface Row {
   source: string;
   cast: Cast;
@@ -88,16 +88,16 @@ export function validateMap(m: unknown, canonical: string[], required: string[])
   for (const [k, spec] of Object.entries(map.fields)) {
     if (!canonical.includes(k)) errors.push(`unknown canonical field '${k}'`);
     if (typeof spec !== 'string' && !(isPlainObject(spec) && (spec.param !== undefined || spec.json !== undefined))) errors.push(`field '${k}' needs a param name or json path`);
-    if (isPlainObject(spec) && spec.cast !== undefined && !['int', 'float', 'bool'].includes(String(spec.cast))) errors.push(`field '${k}' has an unknown cast`);
+    if (isPlainObject(spec) && spec.cast !== undefined && !['int', 'float', 'bool', 'crc32'].includes(String(spec.cast))) errors.push(`field '${k}' has an unknown cast`);
   }
   for (const r of required) if (!(r in map.fields)) errors.push(`required field '${r}' is not mapped`);
   const cb = map.chargeback;
-  if (cb && isPlainObject(cb) && Object.keys(cb).length && !['bool_field', 'value_map', 'prefix', 'none'].includes(String(cb.mode))) errors.push('chargeback.mode must be bool_field, value_map, prefix or none');
+  if (cb && isPlainObject(cb) && Object.keys(cb).length && !['bool_field', 'value_map', 'prefix', 'negative', 'none'].includes(String(cb.mode))) errors.push('chargeback.mode must be bool_field, value_map, prefix, negative or none');
   const sg = map.signature || { type: 'none' };
   if (!['none', 'param_hash'].includes(String(sg.type ?? 'none'))) errors.push('signature.type must be none or param_hash');
   else if (sg.type === 'param_hash') {
     if (!sg.param) errors.push('signature.param is required');
-    if (!['hmac_sha256', 'sha256', 'md5'].includes(String(sg.algorithm ?? 'hmac_sha256'))) errors.push('signature.algorithm must be hmac_sha256, sha256 or md5');
+    if (!['hmac_sha256', 'hmac_sha1', 'sha256', 'sha1', 'md5'].includes(String(sg.algorithm ?? 'hmac_sha256'))) errors.push('signature.algorithm must be hmac_sha256, hmac_sha1, sha256, sha1 or md5');
   }
   return errors;
 }
@@ -284,6 +284,7 @@ export function MappingTab({ detail, draft, setDraft, onSaved }: { detail: Netwo
                             <option value="int">int</option>
                             <option value="float">float</option>
                             <option value="bool">bool</option>
+                            <option value="crc32">crc32 (text id → number)</option>
                           </select>
                         </td>
                         <td className="is-center">
@@ -305,6 +306,7 @@ export function MappingTab({ detail, draft, setDraft, onSaved }: { detail: Netwo
                   <option value="bool_field">bool_field — a 1/0 param</option>
                   <option value="value_map">value_map — a type param mapped to true/false</option>
                   <option value="prefix">prefix — transaction id prefix only</option>
+                  <option value="negative">negative — negative amount, matched by user, offer and amount</option>
                 </select>
               </Field>
               {(cb.mode === 'bool_field' || cb.mode === 'value_map') && (
@@ -372,7 +374,9 @@ export function MappingTab({ detail, draft, setDraft, onSaved }: { detail: Netwo
                   <Field label="Algorithm">
                     <select value={String(sg.algorithm || 'hmac_sha256')} onChange={(e) => setSg({ algorithm: e.target.value })}>
                       <option value="hmac_sha256">hmac_sha256</option>
+                      <option value="hmac_sha1">hmac_sha1</option>
                       <option value="sha256">sha256</option>
+                      <option value="sha1">sha1</option>
                       <option value="md5">md5</option>
                     </select>
                   </Field>

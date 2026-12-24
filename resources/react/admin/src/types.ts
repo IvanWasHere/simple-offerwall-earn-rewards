@@ -321,13 +321,13 @@ export interface SchemaField {
   placeholder?: string;
 }
 
-export type FieldSpec = string | { param?: string; json?: string; cast?: 'int' | 'float' | 'bool'; optional?: boolean; default?: unknown };
+export type FieldSpec = string | { param?: string; json?: string; cast?: 'int' | 'float' | 'bool' | 'crc32'; optional?: boolean; default?: unknown };
 
 export interface PostbackMap {
   transport: 'get_query' | 'post_form' | 'post_json' | string;
   fields: Record<string, FieldSpec>;
   chargeback?: {
-    mode?: 'bool_field' | 'value_map' | 'prefix' | 'none' | string;
+    mode?: 'bool_field' | 'value_map' | 'prefix' | 'negative' | 'none' | string;
     field?: string;
     true_values?: string[];
     value_map?: Record<string, boolean>;
@@ -339,7 +339,7 @@ export interface PostbackMap {
   signature?: {
     type?: 'none' | 'param_hash' | string;
     param?: string;
-    algorithm?: 'hmac_sha256' | 'sha256' | 'md5' | string;
+    algorithm?: 'hmac_sha256' | 'hmac_sha1' | 'sha256' | 'sha1' | 'md5' | string;
     secret_ref?: string;
     include?: string[];
     [k: string]: unknown;
@@ -359,6 +359,7 @@ export interface NetworkDetail extends NetworkSummary {
   effective_postback_map: PostbackMap | null;
   canonical_fields: string[];
   required_fields: string[];
+  callback_url_template: string | null;
   sample_postback: Record<string, unknown> | unknown[];
 }
 
