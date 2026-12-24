@@ -97,7 +97,7 @@ export function PostbackTab({ detail, onSaved, reload }: { detail: NetworkDetail
     }
   };
 
-  const isAyet = detail.code.startsWith('ayetstudios');
+  const isAyet = (detail.adapter || detail.code).startsWith('ayetstudios');
   const tpl = ayetCallbackTemplate(detail.postback_url);
 
   return (

@@ -1,0 +1,59 @@
+---
+title: Pay out users
+description: Process PayPal, crypto and gift-card withdrawals from the payout queue.
+---
+
+import { Steps, Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+
+When a user asks for a payout, the amount and fee leave their balance at once. The request then waits in your queue.
+
+<Shot src="/screenshots/admin-payouts.jpg" alt="Payout queue with requests" />
+
+## Before you approve
+
+Click the user's name and check the *Fraud*, *Devices* and *IP addresses* tabs. For a first or large payout, also look at *Earnings*: are the rewards confirmed, and do they look like real activity?
+
+## Pay by method
+
+<Tabs>
+  <TabItem label="PayPal file">
+    <Steps>
+
+    1. Filter the queue by **PayPal** and select the requests you want to pay.
+    2. Click **Export PayPal CSV**. The requests move to *processing*.
+    3. Upload the file to PayPal Payouts.
+    4. Back in the queue, open the *processing* tab. For each one click **Mark paid** and enter the PayPal transaction ID. The user gets an email.
+
+    </Steps>
+  </TabItem>
+  <TabItem label="PayPal API">
+    Enter your PayPal client ID and secret under *Settings → Payouts* and switch on **Use the PayPal Payouts API**. **Approve** then sends the money directly.
+
+    Try it in sandbox mode first. Turn **Sandbox mode** off when you go live.
+  </TabItem>
+  <TabItem label="Crypto">
+    <Steps>
+
+    1. Click **Approve**.
+    2. Send the coins from your own wallet to the address shown. Check the currency and network.
+    3. Click **Mark paid** and paste the transaction hash.
+
+    </Steps>
+  </TabItem>
+  <TabItem label="Gift cards">
+    A code is reserved when the user makes the request. Click **Approve** and the user sees the code in their wallet. Then click **Mark paid** to close the request.
+
+    Keep codes in stock under *Payouts → Gift cards*. Paste one per line as `brand,value,code`, for example `amazon_us,10,AAAA-BBBB-CCCC`.
+
+    <Shot src="/screenshots/admin-gift-cards.jpg" alt="Gift card stock and import form" />
+  </TabItem>
+</Tabs>
+
+## Reject a request
+
+Click **Reject** and enter a reason. The user sees the reason, and the amount and fee go back to their balance.
+
+<Aside type="caution">
+  Rejecting returns the money. If the user cheated, also reverse the fraudulent credits in *Transactions* and block the account.
+</Aside>

@@ -1,0 +1,58 @@
+---
+title: Connect BitLabs
+description: Add BitLabs offers and surveys as native cards, with signed callbacks.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+
+BitLabs has two products, and SimpleOfferwall treats them as **two networks**. Add one or both:
+
+| You want | Type | Adapter |
+| --- | --- | --- |
+| Offers and games on the Tasks page | Offerwall API | BitLabs Offers API |
+| Surveys on the Surveys page | Survey API | BitLabs Surveys API |
+
+**You need** a BitLabs publisher account. Create a **separate BitLabs app for each network**, because each one has its own callback URL. From each app, copy the **API token** and the **app secret**.
+
+<Steps>
+
+1. **Add the network.** Open *Networks → + Add network*, choose the type and adapter from the table above, enter a name and click **Create network**.
+
+   <Shot src="/screenshots/admin-add-bitlabs.jpg" alt="Add network dialog with BitLabs Offers API selected" />
+
+2. **Enter the token and secret.** Fill in **App API token** and **App secret** on the *Settings* tab. For offers you can also choose to show only games, or everything except games.
+
+   <Shot src="/screenshots/admin-bitlabs-settings.jpg" alt="BitLabs settings tab" />
+
+3. **Copy the callback URL template.** Open the *Postback* tab and click **Copy template**. Paste it into the callback setting of the same BitLabs app, exactly as shown. BitLabs fills in the `[%…%]` parts.
+
+   <Shot src="/screenshots/admin-bitlabs-postback.jpg" alt="BitLabs callback URL template" />
+
+4. **For surveys, contact BitLabs.** Ask your BitLabs contact to enable server-side requests with `client_ip` for your app. Without this, no surveys load.
+
+5. **Enable and save.** Then log in to the portal with a test user and check that offers or surveys appear.
+
+6. **Send a test callback** from BitLabs, using that test user's external ID (for example `sowpl-42`, shown under *Users*). The credit appears in *Transactions*.
+
+</Steps>
+
+<Aside type="caution" title="Paste the template unchanged">
+  BitLabs signs the complete URL, so the signature check covers every parameter. Don't add, remove or reorder parameters.
+</Aside>
+
+## What the offer states mean
+
+| BitLabs sends | What happens |
+| --- | --- |
+| `PENDING` | Accepted, but nothing is credited yet |
+| `COMPLETED` | The user is credited |
+| `RECONCILED` | The credit is taken back |
+
+## If something is wrong
+
+| What you see | What to do |
+| --- | --- |
+| *Test postback* shows an invalid signature | Expected with the sample data, which isn't signed with your secret. Use BitLabs' own test callback instead |
+| Real callbacks have an invalid signature | The app secret belongs to a different BitLabs app, or the callback URL was edited |
+| No surveys load | Server-side requests aren't enabled for your app yet |

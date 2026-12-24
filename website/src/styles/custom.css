@@ -59,10 +59,6 @@
   color: var(--sl-color-gray-2);
   max-width: 38rem;
 }
-.hero img {
-  border-radius: 24px;
-  box-shadow: 0 30px 80px -24px rgb(37 99 235 / 0.5), 0 0 0 1px var(--sl-color-gray-5);
-}
 [data-has-hero] .page {
   background:
     radial-gradient(60rem 30rem at 85% -10%, rgb(59 130 246 / 0.16), transparent 60%),
@@ -97,6 +93,15 @@
   border: 1px solid var(--sl-color-gray-5);
   box-shadow: 0 18px 50px -24px rgb(0 0 0 / 0.55);
 }
+.shot a {
+  display: block;
+  border-radius: 12px;
+  cursor: zoom-in;
+}
+.shot a img {
+  display: block;
+  height: auto;
+}
 .shot figcaption {
   font-size: var(--sl-text-sm);
   color: var(--sl-color-gray-3);
@@ -113,75 +118,115 @@
 }
 
 /* ---------- landing sections ---------- */
-.sow-kicker {
-  display: inline-block;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  background: var(--sow-grad);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+[data-has-hero] .hero {
+  grid-template-columns: 1fr;
+  text-align: center;
 }
-.sow-stats {
+[data-has-hero] .hero .stack {
+  align-items: center;
+  text-align: center;
+  margin-inline: auto;
+}
+[data-has-hero] .hero .tagline {
+  margin-inline: auto;
+}
+[data-has-hero] .hero .actions {
+  justify-content: center;
+}
+[data-has-hero] .sl-markdown-content > :is(h2, .sl-heading-wrapper.level-h2) {
+  margin-top: clamp(4rem, 9vw, 7rem);
+}
+[data-has-hero] .sl-markdown-content :is(h2) {
+  font-size: clamp(1.7rem, 3.4vw, 2.4rem);
+  letter-spacing: -0.02em;
+}
+[data-has-hero] .sl-markdown-content > .sl-heading-wrapper.level-h3 {
+  margin-top: 3rem;
+}
+
+/* portal in front, admin panel overlapping its corner */
+.sow-stage {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(12, 1fr);
+}
+.sow-stage .shot {
+  margin: 0;
+}
+.sow-stage .shot:first-child {
+  grid-area: 1 / 1 / 2 / 11;
+}
+.sow-stage .shot:last-child {
+  z-index: 1;
+  grid-area: 1 / 6 / 2 / 13;
+  align-self: end;
+  margin-bottom: -4rem;
+}
+.sow-stage .shot:first-child figcaption {
+  text-align: left;
+}
+@media (max-width: 50rem) {
+  .sow-stage {
+    display: block;
+  }
+  .sow-stage .shot + .shot {
+    margin: 1.5rem 0 0;
+  }
+}
+
+/* numbered provider setup steps */
+.sl-markdown-content .sow-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: 2.5rem 1.5rem;
+  margin: 2rem 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.sl-markdown-content .sow-steps > li {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   gap: 1rem;
+  margin: 0;
+  counter-increment: step;
+}
+.sow-steps h3::before {
+  content: counter(step) '. ';
+  color: var(--sl-color-text-accent);
+}
+.sl-markdown-content .sow-steps p {
+  margin-top: 0.35rem;
+  color: var(--sl-color-gray-2);
+}
+
+/* crop to the open panel (right) or dialog (centre) so the text stays readable; the link opens the full shot */
+.sow-steps .shot img {
+  aspect-ratio: 8 / 7;
+  object-fit: cover;
+  object-position: right;
+}
+.sow-steps li:first-child .shot img {
+  object-position: center;
+}
+
+/* text next to a large screenshot */
+.sow-feature {
+  display: grid;
+  gap: 1.25rem;
+  align-items: center;
   margin: 2rem 0;
 }
-.sow-stat {
-  border: 1px solid var(--sl-color-gray-5);
-  border-radius: var(--sow-radius);
-  padding: 1.1rem 1.25rem;
+.sl-markdown-content .sow-feature > *,
+.sl-markdown-content .sow-steps .shot {
+  margin: 0;
 }
-.sow-stat b {
-  display: block;
-  font-size: 1.9rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  background: var(--sow-grad);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.sow-stat span {
-  color: var(--sl-color-gray-3);
-  font-size: var(--sl-text-sm);
-}
-.sow-flow {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 0.75rem;
-  counter-reset: flow;
-  margin: 1.5rem 0;
-}
-.sow-flow > div {
-  counter-increment: flow;
-  border: 1px solid var(--sl-color-gray-5);
-  border-radius: var(--sow-radius);
-  padding: 1rem;
-  position: relative;
-}
-.sow-flow > div::before {
-  content: counter(flow);
-  display: grid;
-  place-items: center;
-  width: 1.8rem;
-  height: 1.8rem;
-  border-radius: 50%;
-  background: var(--sow-grad);
-  color: #fff;
-  font-weight: 800;
-  font-size: 0.85rem;
-  margin-bottom: 0.6rem;
-}
-.sow-flow b {
-  display: block;
-}
-.sow-flow span {
-  color: var(--sl-color-gray-3);
-  font-size: var(--sl-text-sm);
+@media (min-width: 50rem) {
+  .sow-feature {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 9fr);
+    gap: 2.5rem;
+    margin: 3rem 0;
+  }
 }
 
 /* ---------- provider directory ---------- */
@@ -192,41 +237,6 @@
 }
 table {
   font-size: var(--sl-text-sm);
-}
-
-/* Starlight adds margin-top to every sibling in markdown content; grid children must not get it */
-.sl-markdown-content :is(.sow-stats, .sow-flow, .shots) > * {
-  margin-top: 0;
-}
-.sl-markdown-content .sow-kicker {
-  margin-top: 3rem;
-}
-
-/* landing: supported providers */
-.sl-markdown-content .sow-providers {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  gap: 0.75rem;
-  margin: 1.5rem 0 1rem;
-}
-.sl-markdown-content .sow-providers > div {
-  margin-top: 0;
-  border: 1px solid var(--sl-color-gray-5);
-  border-radius: var(--sow-radius);
-  padding: 1rem 1.15rem;
-}
-.sow-providers b {
-  display: block;
-  margin-bottom: 0.35rem;
-  background: var(--sow-grad);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.sow-providers span {
-  color: var(--sl-color-gray-2);
-  font-size: var(--sl-text-sm);
-  line-height: 1.7;
 }
 
 /* long URLs in tables wrap instead of overflowing */

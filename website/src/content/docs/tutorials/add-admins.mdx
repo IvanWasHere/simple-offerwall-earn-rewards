@@ -1,0 +1,43 @@
+---
+title: Add another admin
+description: Give a teammate access to the admin panel, or take it away.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+
+Give every teammate their own login. The audit log then shows who did what.
+
+<Aside type="caution" title="All admins have full access">
+  There are no limited roles. Every admin can pay users, change settings and add or remove other admins.
+</Aside>
+
+## Add an admin
+
+<Steps>
+
+1. Open *Settings → Admins* and click **+ Add admin**.
+
+   <Shot src="/screenshots/admin-settings-admins.jpg" alt="Admins tab with three admins" />
+
+2. Enter an email address that has no account yet. A password is generated for you.
+
+3. Keep **Email the login details to the new admin** checked, or copy the password now. It isn't shown again.
+
+   <Shot src="/screenshots/admin-add-admin.jpg" alt="Add admin dialog" />
+
+4. Click **Add admin**. They log in at your admin address.
+
+</Steps>
+
+## Promote an existing user
+
+Open *Users*, select the person, click **Edit** and change their role to admin. They can then no longer log in to the portal with that account.
+
+## Remove an admin
+
+Click **Remove access** next to their name. They are signed out and become a normal portal user. You can't remove yourself or the last active admin.
+
+## Locked out?
+
+Log in to wp-admin as a WordPress administrator and open **SimpleOfferwall**. The same Admins tab is there, so you can add a new admin.

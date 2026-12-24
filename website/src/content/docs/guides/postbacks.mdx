@@ -105,7 +105,7 @@ The **Test postback** tab runs mapping, user lookup, fraud and reward calculatio
 
 | Result | Meaning |
 | --- | --- |
-| `OK` | Would be credited |
+| `DRY_RUN` | Success: would be credited (a real postback returns `OK`) |
 | `ALREADY_PROCESSED` | Duplicate transaction ID |
 | `IGNORED` | Matched the `ignore` rule (e.g. in-progress or pending); acknowledged, nothing written |
 | `USER_NOT_FOUND` | No user with that external identifier |

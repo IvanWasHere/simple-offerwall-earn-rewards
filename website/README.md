@@ -16,12 +16,14 @@ npm run preview   # serve dist/ locally
 | `astro.config.mjs` | Site title, logo, **sidebar**; set `site` (and `base`) before deploying |
 | `src/content/docs/index.mdx` | Landing page |
 | `src/content/docs/getting-started/` | Introduction, installation, quick start, go-live checklist |
+| `src/content/docs/tutorials/` | Step-by-step tutorials: connecting providers, running the site |
 | `src/content/docs/guides/` | How earning works, portal, admin, networks, postbacks, money, fraud, engagement, stats & cron |
 | `src/content/docs/providers/` | Choosing providers, provider directory, ayeT-Studios, adding any offerwall |
 | `src/content/docs/customize/` | Dashboard themes, building a theme, custom adapters |
 | `src/content/docs/reference/` | REST API, settings, hooks, security, development, FAQ |
 | `src/styles/custom.css` | Brand colours and landing-page components |
-| `src/assets/` | Logo and hero image |
+| `src/components/Shot.astro` | Framed screenshot that opens full size |
+| `src/assets/` | Logo |
 | `public/screenshots/` | Screenshots (copies of `../docs/screenshots` + theme previews) |
 
 When plugin screenshots change, re-copy them: `cp ../docs/screenshots/*.jpg public/screenshots/`.

@@ -1,0 +1,44 @@
+---
+title: Connect Lootably, AdGate, RevU or TimeWall
+description: Add a hosted offerwall from a preset. The wall URL, postback mapping and security are already filled in.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+
+These walls open inside your portal. Each has a **preset**, so you only enter your IDs and copy one URL.
+
+| Provider | What to enter | How postbacks are checked |
+| --- | --- | --- |
+| Lootably | Placement ID and postback secret | Signature |
+| AdGate Rewards | Offer wall code from your wall URL | IP whitelist |
+| RevU | Offerwall ID | IP whitelist |
+| TimeWall | Offerwall ID and placement secret | Signature |
+
+<Steps>
+
+1. **Add the network.** Open *Networks → + Add network*. Choose **Offerwall (iframe)** to show the wall inside the portal, or **Offerwall (link)** to open it in a new tab. Pick your provider under **Preset** and click **Create network**.
+
+   <Shot src="/screenshots/admin-add-network.jpg" alt="Add network dialog with the Lootably preset" />
+
+2. **Enter your IDs** on the *Settings* tab, using the table above. Leave the URL template empty to use the preset's.
+
+   <Shot src="/screenshots/admin-preset-settings.jpg" alt="Lootably settings tab" />
+
+3. **Make it look good.** Under *Portal display*, pick a logo from the media library. You can add a bonus badge and mark the wall as hot.
+
+4. **Set the postback URL.** For Lootably, AdGate and RevU, copy the matching URL from [Postback URLs to paste into each network](/providers/directory/#postback-urls-to-paste-into-each-network) and replace `HASH` with the one from your *Postback* tab. For TimeWall, paste the URL from the *Postback* tab.
+
+5. **Test it.** Run *Test postback* and check the reward and the user.
+
+6. **Enable and save**, then open the wall as a test user.
+
+</Steps>
+
+<Aside type="tip" title="The wall stays blank?">
+  Some networks don't allow their page inside another site. Set **Open mode** to `new_tab`.
+</Aside>
+
+<Aside type="caution" title="RevU: confirm the IP list">
+  RevU's preset IPs come from its older documentation. Ask your account manager for the current list and enter it on the *Postback* tab if it differs.
+</Aside>

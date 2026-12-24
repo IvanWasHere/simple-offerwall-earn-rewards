@@ -1,0 +1,47 @@
+---
+title: Set up your site
+description: The first hour after activation - passwords, encryption key, routes, coins, payouts and your first test user.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+
+Do this once, after you [install and activate the plugin](/getting-started/installation/).
+
+<Steps>
+
+1. **Save the default passwords.** In wp-admin, open **SimpleOfferwall**. The passwords of the default accounts are shown **once**. Copy the one for `admin@example.com`.
+
+2. **Add the encryption key** to `wp-config.php` before you enter any API keys. See [Installation](/getting-started/installation/#install).
+
+3. **Log in to the admin panel** at `/survey/admin`. This login is separate from WordPress.
+
+   <Shot src="/screenshots/admin-login.jpg" alt="Admin login screen" />
+
+4. **Create your own admin account** and remove the default one. See [Add another admin](/tutorials/add-admins/).
+
+5. **Choose your addresses.** Under *Settings → General*, change the portal (`/surveys`) and admin (`/survey/admin`) routes if you like. Do it now: the old addresses stop working and are not redirected.
+
+   <Shot src="/screenshots/admin-settings.jpg" alt="General settings with endpoints and currency" />
+
+6. **Set your coins.** On the same page, set the coin name, **1 USD = N coins** and the **Default reward share %**. With a share of 70%, a $1.00 task gives the user $0.70 and leaves you $0.30.
+
+7. **Set up payouts.** Under *Settings → Payouts*, switch on the methods you will offer and set fees, minimums and the minimum account age.
+
+   <Shot src="/screenshots/admin-settings-payouts.jpg" alt="Payout settings" />
+
+8. **Turn on protection.** Under *Settings → Fraud*, keep the rules engine on and consider **VPN / proxy detection**. Under *Settings → Integrations*, add your reCAPTCHA keys and the support email.
+
+   <Shot src="/screenshots/admin-settings-fraud.jpg" alt="Fraud settings with velocity limits" />
+
+9. **Connect one provider.** [Pick a tutorial](/tutorials/#connect-providers) and finish it before you add the next.
+
+10. **Try it as a user.** Sign up on the portal in a private window, complete a task and request a payout.
+
+</Steps>
+
+<Aside type="caution" title="Settle these before launch">
+  Changing the coin rate later changes how every balance looks. The external ID prefix is locked after the first transaction.
+</Aside>
+
+Next: go through the [go-live checklist](/getting-started/go-live-checklist/).

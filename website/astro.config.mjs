@@ -38,6 +38,30 @@ export default defineConfig({
           ],
         },
         {
+          label: 'Tutorials: providers',
+          items: [
+            { label: 'All tutorials', slug: 'tutorials' },
+            { label: 'Torox', slug: 'tutorials/torox' },
+            { label: 'BitLabs', slug: 'tutorials/bitlabs' },
+            { label: 'ayeT-Studios', slug: 'providers/ayet-studios' },
+            { label: 'PrimeEarn', slug: 'tutorials/primeearn' },
+            { label: 'Lootably, AdGate, RevU, TimeWall', slug: 'tutorials/offerwall-presets' },
+            { label: 'Any other offerwall', slug: 'providers/any-offerwall' },
+          ],
+        },
+        {
+          label: 'Tutorials: running your site',
+          items: [
+            { label: 'Set up your site', slug: 'tutorials/first-setup' },
+            { label: 'Add another admin', slug: 'tutorials/add-admins' },
+            { label: 'Your daily routine', slug: 'tutorials/daily-routine' },
+            { label: 'Pay out users', slug: 'tutorials/payouts' },
+            { label: 'Answer support tickets', slug: 'tutorials/support-tickets' },
+            { label: 'Review fraud', slug: 'tutorials/fraud-review' },
+            { label: 'Run a promotion', slug: 'tutorials/promotions' },
+          ],
+        },
+        {
           label: 'Guides',
           items: [
             { label: 'How earning works', slug: 'guides/how-it-works' },
@@ -56,8 +80,6 @@ export default defineConfig({
           items: [
             { label: 'Choosing providers', slug: 'providers/overview' },
             { label: 'Supported providers', slug: 'providers/directory' },
-            { label: 'ayeT-Studios', slug: 'providers/ayet-studios' },
-            { label: 'Adding any offerwall', slug: 'providers/any-offerwall' },
           ],
         },
         {

@@ -1,0 +1,15 @@
+---
+/** Framed screenshot that opens full size on click. `src` is root-relative; rehype-base-links adds the base path. */
+interface Props {
+  src: string;
+  alt: string;
+  caption?: string;
+  eager?: boolean;
+}
+const { src, alt, caption, eager = false } = Astro.props;
+---
+
+<figure class="shot not-content">
+  <a href={src} aria-label={`Open full-size screenshot: ${alt}`}><img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" /></a>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

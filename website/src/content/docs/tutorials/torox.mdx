@@ -1,0 +1,50 @@
+---
+title: Connect Torox
+description: Show Torox app and game offers as native cards, with verified postbacks and reversals.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+
+Torox offers appear as cards on your Tasks page. The plugin downloads the catalog on a schedule and shows each user the offers for their country and device.
+
+**You need** a Torox publisher account with an app placement, and three values from it: the **source ID**, the **app key** and the **placement secret key**.
+
+<Steps>
+
+1. **Add the network.** Open *Networks → + Add network*. Choose type **Static API** and adapter **Torox Publisher API**, enter a name and click **Create network**.
+
+   <Shot src="/screenshots/admin-add-torox.jpg" alt="Add network dialog with Static API and Torox selected" />
+
+2. **Enter your keys.** On the *Settings* tab, fill in **Source ID**, **App key** and **Placement secret key**. The secret key checks that postbacks really come from Torox.
+
+   <Shot src="/screenshots/admin-torox-settings.jpg" alt="Torox settings tab" />
+
+3. **Limit the offers, if you like.** Under *Options* you can keep only some countries (`US, DE, GB`) or platforms (`ios,android,web`). Leave both empty to get everything.
+
+4. **Enable and save.** Switch on **Enabled** and save. Then click **Force refresh catalog**. The line at the top shows how many offers are cached.
+
+5. **Copy the postback URL.** Open the *Postback* tab, click **Copy** and paste the URL into the postback setting of your Torox placement. Torox adds its own parameters. Its server IP is already whitelisted.
+
+   <Shot src="/screenshots/admin-torox-postback.jpg" alt="Torox postback tab with URL and IP whitelist" />
+
+6. **Turn on reversals.** Enable reversal postbacks at Torox, so cancelled conversions are taken back automatically.
+
+7. **Test it.** Open *Test postback* and click **Run test postback**. You want **Status** `DRY_RUN` and **Signature** `valid`. Nothing is credited.
+
+   <Shot src="/screenshots/admin-torox-test.jpg" alt="Successful Torox dry run" />
+
+</Steps>
+
+<Aside type="caution" title="Offers need a known country">
+  Most Torox offers are limited to certain countries. If a user has no country, they only see worldwide offers. Users can set one in their profile, or you can turn on **VPN / proxy detection** under *Settings → Fraud*, which also looks up the country. It sends visitor IPs to the lookup provider, so mention it in your privacy policy.
+</Aside>
+
+## If something is wrong
+
+| What you see | What to do |
+| --- | --- |
+| The catalog refresh fails | Check the source ID and app key, and that your placement is approved. Offers you already saved stay in place |
+| Offers are cached, but a user sees none | Check the user's country and device, and your country and platform filters |
+| Signature shows `invalid` | Use the placement **secret key**, not the app key, unless Torox gave you one key for both |
+| A reversal took nothing back | Torox doesn't name the original conversion, so it is matched by user, offer and amount. Look under *Fraud → Events* and reverse the credit by hand in *Transactions* |

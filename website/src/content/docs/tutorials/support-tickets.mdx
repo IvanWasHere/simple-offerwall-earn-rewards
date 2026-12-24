@@ -1,0 +1,42 @@
+---
+title: Answer support tickets
+description: Check a missing-reward claim and grant, reject or close the ticket.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+
+Most tickets are about a missing reward. The ticket page has what you need to decide.
+
+<Steps>
+
+1. **Open the oldest ticket.** *Tickets* lists open requests with the claimed amount and age.
+
+   <Shot src="/screenshots/admin-tickets.jpg" alt="Ticket queue" />
+
+2. **Click Start review**, so other admins know you are on it.
+
+3. **Check the claim.**
+   - **Claimed transaction**: did a postback arrive? If it is *pending*, the reward is only on hold.
+   - **Click evidence**: did the user open the offer before the date they claim?
+   - **User fraud snapshot**: many devices, VPN use or repeated claims are warning signs.
+
+   <Shot src="/screenshots/admin-ticket-detail.jpg" alt="Ticket detail with evidence" />
+
+4. **Decide.**
+
+   | Button | Use it when | What happens |
+   | --- | --- | --- |
+   | **Grant reward** | The claim holds up | You confirm the amount, the user is credited and emailed |
+   | **Reject** | The claim is wrong | The user gets your explanation by email |
+   | **Close** | It's a duplicate or spam | No money moves |
+
+</Steps>
+
+<Aside type="tip" title="The reward is only pending?">
+  Don't grant it, or the user is paid twice. Explain the hold period, or approve the transaction early under *Transactions*.
+</Aside>
+
+<Aside type="caution" title="Granted rewards come out of your pocket">
+  If the network never sent a postback, it hasn't paid you either. For larger amounts, ask the network first and give them the user's external ID and the click time.
+</Aside>

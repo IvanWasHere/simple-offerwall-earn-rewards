@@ -4,6 +4,7 @@ description: A step-by-step recipe for connecting an offerwall that has no prese
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
 
 Almost every offerwall and survey router offers the same two things: a **wall URL** that takes your user ID, and a **postback** with macros. That is all SimpleOfferwall needs.
 
@@ -30,6 +31,8 @@ Almost every offerwall and survey router offers the same two things: a **wall UR
    https://offers.example-network.com/wall?pubid=12345&uid={external_identifier}
    ```
 
+   <Shot src="/screenshots/admin-custom-wall-settings.jpg" alt="Settings of a custom offerwall with its URL template" />
+
    If the URL also needs your app or placement ID, store it in **App / placement ID** and write `{app_id}`. You can switch the **open mode** between iframe and new tab later, and adjust the iframe sandbox flags if needed.
 
 3. **Display.** Pick a logo from the media library, and set the category (Offers or Surveys), an optional bonus badge, the hot flag and the sort order.
@@ -40,7 +43,10 @@ Almost every offerwall and survey router offers the same two things: a **wall UR
    https://your-site.com/wp-json/simpleofferwall/v1/postback/ab12cd?tx={transaction_id}&uid={user_id}&usd={payout}&st={status}&name={offer_name}&sig={signature}
    ```
 
-5. **Mapping.** On *Postback mapping*:
+5. **Mapping.** On *Postback mapping*, match their parameter names to the plugin's fields:
+
+   <Shot src="/screenshots/admin-network-mapping.jpg" alt="Postback mapping form" />
+
    - `network_transaction_id` ← `tx`
    - `external_identifier` ← `uid`
    - `payout_usd` ← `usd` (cast `float`). If the network only sends **points**, ask them to add a USD payout macro.
@@ -49,7 +55,7 @@ Almost every offerwall and survey router offers the same two things: a **wall UR
 
 6. **Security.** Paste their **IP list** into the whitelist, and/or configure a **signature**: the parameter name, algorithm (`hmac_sha256`, `hmac_sha1`, `sha256`, `sha1`, `md5`), the fields it covers. Store the key in the network's **Postback secret** setting. The plugin refuses to accept a network with neither.
 
-7. **Test.** Paste a sample callback into *Test postback* and fix the mapping until it shows `OK`. Then trigger the network's own test postback and confirm it appears under *Transactions*.
+7. **Test.** Paste a sample callback into *Test postback* and fix the mapping until it shows `DRY_RUN`. Then trigger the network's own test postback and confirm it appears under *Transactions*.
 
 8. **Enable** the network.
 

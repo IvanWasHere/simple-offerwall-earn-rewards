@@ -4,95 +4,159 @@ description: Turn WordPress into a Get-Paid-To rewards portal with surveys, offe
 template: splash
 hero:
   title: Launch a rewards portal on WordPress
-  tagline: SimpleOfferwall connects your site to survey and offer networks, credits users through verified postbacks, pays them out, and keeps fraud in check, with a modern React portal and admin panel out of the box.
-  image:
-    file: ../../assets/hero.png
-    alt: The SimpleOfferwall user portal showing featured offers and offerwalls
+  tagline: Your users earn coins from surveys and offers and cash them out. You connect the networks, approve payouts and answer tickets from one admin panel.
   actions:
-    - text: Get started
-      link: getting-started/introduction/  # relative: resolves under any base path
+    - text: Install the plugin
+      link: getting-started/installation/  # relative: resolves under any base path
       icon: right-arrow
-    - text: Supported providers
-      link: providers/directory/
+    - text: Browse the tutorials
+      link: tutorials/
       icon: open-book
       variant: minimal
 ---
 
-import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { Tabs, TabItem, LinkCard, CardGrid } from '@astrojs/starlight/components';
+import Shot from '../../components/Shot.astro';
 
-<div class="sow-stats">
-  <div class="sow-stat"><b>4</b><span>network types: survey API, offerwall API, static catalog, hosted walls</span></div>
-  <div class="sow-stat"><b>3</b><span>payout rails: PayPal, crypto and gift cards</span></div>
-  <div class="sow-stat"><b>4</b><span>layers of fraud protection with a rules engine</span></div>
-  <div class="sow-stat"><b>0</b><span>WordPress user accounts needed: users, sessions and admins are independent</span></div>
+<div class="sow-stage">
+  <Shot src="/screenshots/portal-earn.jpg" alt="User portal home page with balance, level and recommended tasks" caption="What your users see" eager />
+  <Shot src="/screenshots/admin-dashboard.jpg" alt="Admin dashboard with activity and money charts" caption="What you see" eager />
 </div>
 
-<span class="sow-kicker">The earning loop</span>
+## The portal your users get
 
-## From click to cash-out
+Ready on day one, on desktop and mobile, in light and dark mode. Pick a page:
 
-<div class="sow-flow">
-  <div><b>Sign up</b><span>Email, device fingerprint and IP checks run on registration.</span></div>
-  <div><b>Pick a task</b><span>Native survey and offer cards, or a partner offerwall.</span></div>
-  <div><b>Complete it</b><span>The user is sent to the network with a private external ID.</span></div>
-  <div><b>Postback</b><span>The network calls your server. It's verified, mapped, de-duplicated and fraud-checked.</span></div>
-  <div><b>Coins in, cash out</b><span>An append-only ledger credits the user, who withdraws when ready.</span></div>
-</div>
+<Tabs>
+  <TabItem label="Surveys">
+    <Shot src="/screenshots/portal-surveys.jpg" alt="Survey list with rewards and lengths" caption="Surveys matched to each user, with reward, length and rating" />
+  </TabItem>
+  <TabItem label="Tasks">
+    <Shot src="/screenshots/portal-offers.jpg" alt="Task catalog with featured tasks" caption="Apps, games and sign-ups, filtered by device and provider" />
+  </TabItem>
+  <TabItem label="Wallet">
+    <Shot src="/screenshots/portal-withdraw.jpg" alt="Wallet with PayPal, crypto and gift cards" caption="Cash out by PayPal, crypto or gift card" />
+  </TabItem>
+  <TabItem label="Rewards">
+    <Shot src="/screenshots/portal-rewards.jpg" alt="Rewards page with level, streak and missions" caption="Levels, daily streak, missions and promo codes" />
+  </TabItem>
+  <TabItem label="Leaderboard">
+    <Shot src="/screenshots/portal-leaderboard.jpg" alt="Daily leaderboard with podium" caption="Daily and monthly leaderboards with optional prizes" />
+  </TabItem>
+  <TabItem label="Chat">
+    <Shot src="/screenshots/portal-chat.jpg" alt="Community chat open next to the page" caption="Community chat opens next to the page" />
+  </TabItem>
+  <TabItem label="Dark mode">
+    <Shot src="/screenshots/portal-dark.jpg" alt="Portal home page in dark mode" caption="Each user picks light or dark" />
+  </TabItem>
+</Tabs>
 
-<span class="sow-kicker">Everything included</span>
+[Tour every portal page →](/guides/user-portal/)
 
-## Built for running a real GPT site
+## Connect a provider in four steps
+
+This is Torox. The other built-in providers work the same way: enter your IDs, copy one URL, test it.
+
+<ol class="sow-steps">
+  <li>
+    <div><h3>Add the network</h3><p>Choose the type and the provider. The plugin already knows its API.</p></div>
+    <Shot src="/screenshots/admin-add-torox.jpg" alt="Add network dialog with Torox selected" />
+  </li>
+  <li>
+    <div><h3>Enter your keys</h3><p>Copy them from the provider's dashboard. They are stored encrypted.</p></div>
+    <Shot src="/screenshots/admin-torox-settings.jpg" alt="Torox settings with source ID and keys" />
+  </li>
+  <li>
+    <div><h3>Copy the postback URL</h3><p>Paste it at the provider, so your site hears about every completed task.</p></div>
+    <Shot src="/screenshots/admin-torox-postback.jpg" alt="Postback tab with the URL and IP whitelist" />
+  </li>
+  <li>
+    <div><h3>Test and go live</h3><p>A dry run shows what the user would earn, without crediting anyone.</p></div>
+    <Shot src="/screenshots/admin-torox-test.jpg" alt="Test postback result with reward and valid signature" />
+  </li>
+</ol>
+
+### Provider tutorials
 
 <CardGrid>
-  <Card title="Native surveys & offers" icon="list-format">
-    Live survey lists per user, offer catalogs that you target by country, device, OS and daily cap, plus hosted offerwalls in an iframe or new tab.
-  </Card>
-  <Card title="Verified postbacks" icon="approve-check">
-    A unique endpoint per network, IP whitelists, HMAC signatures, configurable parameter mapping, chargeback detection and idempotent processing.
-  </Card>
-  <Card title="Payouts" icon="rocket">
-    PayPal (CSV mass payout or API), crypto and encrypted gift-card stock. Escrow on request, refunds on rejection, limits and fee support.
-  </Card>
-  <Card title="Fraud engine" icon="warning">
-    Device fingerprints, VPN/proxy detection, velocity limits and a JSON rules engine with block, flag, review and void actions.
-  </Card>
-  <Card title="Gamification" icon="star">
-    Levels and XP, daily streak bonus, daily and weekly quests, bonus codes, referrals with commission, and leaderboards with prizes.
-  </Card>
-  <Card title="Themeable portal" icon="puzzle">
-    Ship your own dashboard as a WordPress theme. The plugin detects compatible themes and lets admins switch with one click.
-  </Card>
+  <LinkCard title="Torox" description="App and game offers as native cards." href="/tutorials/torox/" />
+  <LinkCard title="BitLabs" description="Offers and surveys, set up as two networks." href="/tutorials/bitlabs/" />
+  <LinkCard title="ayeT-Studios" description="Surveys, offers and hosted walls." href="/providers/ayet-studios/" />
+  <LinkCard title="PrimeEarn" description="Native offers or the hosted wall." href="/tutorials/primeearn/" />
+  <LinkCard title="Lootably, AdGate, RevU, TimeWall" description="Hosted walls with ready-made presets." href="/tutorials/offerwall-presets/" />
+  <LinkCard title="Any other offerwall" description="CPX Research, Adscend, AdToWall and more." href="/providers/any-offerwall/" />
 </CardGrid>
 
-<span class="sow-kicker">Supported providers</span>
+[See all supported providers →](/providers/directory/)
 
-## Connect the networks you already use
+## Run the site from one panel
 
-<div class="sow-providers">
-  <div><b>Native API adapters</b><span>ayeT-Studios Surveywall · ayeT-Studios Offerwall API · ayeT-Studios Static API · PrimeEarn Offers API · Torox Publisher API · BitLabs Offers API · BitLabs Surveys API</span></div>
-  <div><b>Offerwall presets</b><span>TimeWall · PrimeEarn · Lootably · AdGate Rewards · RevU</span></div>
-  <div><b>Hosted offerwalls</b><span>Torox · Adscend Media · AdToWall · PrimeEarn · ayeT-Studios · any wall with postbacks</span></div>
-  <div><b>Survey walls</b><span>CPX Research · BitLabs · GrabCherries · PrimeEarn · ayeT-Studios</span></div>
+<div class="sow-feature">
+  <div>
+
+### See what earns
+
+Clicks, conversions, revenue and margin per network and per campaign, compared with the period before.
+
+[Tutorial: your daily routine →](/tutorials/daily-routine/)
+
+  </div>
+  <Shot src="/screenshots/admin-networks.jpg" alt="Networks page with revenue per network" />
 </div>
 
-Any other offerwall with a wall URL and postbacks connects through the generic adapter. [See all supported providers →](/providers/directory/)
+<div class="sow-feature">
+  <div>
 
-<span class="sow-kicker">See it</span>
+### Pay your users
 
-## A polished portal and a serious admin panel
+Approve requests one by one or in bulk, export a PayPal file, and let gift-card codes go out by themselves.
 
-<div class="shots">
-  <figure class="shot"><img src="/screenshots/portal-surveys.jpg" alt="Survey list in the user portal" loading="lazy" /><figcaption>Surveys fetched live for each user</figcaption></figure>
-  <figure class="shot"><img src="/screenshots/portal-rewards.jpg" alt="Daily bonus and streak" loading="lazy" /><figcaption>Daily streak bonus and quests</figcaption></figure>
-  <figure class="shot"><img src="/screenshots/admin-dashboard.jpg" alt="Admin dashboard" loading="lazy" /><figcaption>Admin dashboard with period comparisons</figcaption></figure>
-  <figure class="shot"><img src="/screenshots/admin-network-mapping.jpg" alt="Postback mapping editor" loading="lazy" /><figcaption>Postback mapping for any network</figcaption></figure>
+[Tutorial: pay out users →](/tutorials/payouts/)
+
+  </div>
+  <Shot src="/screenshots/admin-payouts.jpg" alt="Payout queue with approve, mark paid and reject buttons" />
 </div>
 
-## Start here
+<div class="sow-feature">
+  <div>
+
+### Settle missing rewards
+
+A ticket shows the claimed task, the user's clicks and their fraud record on one page. Grant the reward from there.
+
+[Tutorial: answer support tickets →](/tutorials/support-tickets/)
+
+  </div>
+  <Shot src="/screenshots/admin-ticket-detail.jpg" alt="Support ticket with transaction, clicks and fraud snapshot" />
+</div>
+
+<div class="sow-feature">
+  <div>
+
+### Stop abuse early
+
+Rules block VPN sign-ups, duplicate devices and banned users, and hold suspicious rewards until you decide.
+
+[Tutorial: review fraud →](/tutorials/fraud-review/)
+
+  </div>
+  <Shot src="/screenshots/admin-fraud.jpg" alt="Fraud rules list" />
+</div>
+
+### Admin tutorials
 
 <CardGrid>
-  <LinkCard title="Install the plugin" description="Requirements, activation, default accounts and the encryption key." href="/getting-started/installation/" />
-  <LinkCard title="Connect your first network" description="Add a network, paste its postback URL and test it end to end." href="/getting-started/quick-start/" />
-  <LinkCard title="Choose providers" description="Offerwalls, survey routers and mobile SDKs, and how to pick a mix." href="/providers/overview/" />
-  <LinkCard title="Build a dashboard theme" description="Ship a custom React (or any) front-end against the REST API." href="/customize/building-a-theme/" />
+  <LinkCard title="Set up your site" description="Passwords, routes, coins, payouts: the first hour." href="/tutorials/first-setup/" />
+  <LinkCard title="Add another admin" description="Give your team their own logins." href="/tutorials/add-admins/" />
+  <LinkCard title="Run a promotion" description="Bonus codes, prizes and network boosts." href="/tutorials/promotions/" />
+  <LinkCard title="Go-live checklist" description="What to check before you invite users." href="/getting-started/go-live-checklist/" />
+</CardGrid>
+
+## Get started
+
+You need WordPress 6.6 and PHP 8.1. The plugin keeps its own users, so portal members never appear in wp-admin.
+
+<CardGrid>
+  <LinkCard title="Install the plugin" description="Upload, activate, save the passwords." href="/getting-started/installation/" />
+  <LinkCard title="Build your own look" description="Ship a custom front end as a theme." href="/customize/building-a-theme/" />
 </CardGrid>

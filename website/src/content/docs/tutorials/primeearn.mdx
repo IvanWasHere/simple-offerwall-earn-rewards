@@ -1,0 +1,51 @@
+---
+title: Connect PrimeEarn
+description: Use the PrimeEarn Offers API for native cards, or embed the hosted wall.
+---
+
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+
+You can connect PrimeEarn in two ways:
+
+- **Offers API**: offers appear as native cards on your Tasks page.
+- **Hosted wall**: PrimeEarn's own page opens inside your portal. This is quicker to set up.
+
+<Tabs syncKey="primeearn">
+  <TabItem label="Offers API">
+    From your PrimeEarn dashboard you need the **app token**, the **app hash** and the **security hash salt**.
+
+    <Steps>
+
+    1. Open *Networks → + Add network*. Choose type **Offerwall API** and adapter **PrimeEarn Offers API**, then click **Create network**.
+
+    2. On *Settings*, enter the **App token**, **App hash** and **Security Hash Salt**. Leave **Platform** on default, so each user gets offers for their own device.
+
+    3. Copy the URL from the *Postback* tab into your app's postback setting at PrimeEarn. PrimeEarn's server IPs are already whitelisted.
+
+    4. Run *Test postback*. You want status `DRY_RUN`.
+
+    5. Enable the network, save, and check the Tasks page with a test user.
+
+    </Steps>
+
+    Tasks that are in progress or pending are accepted without a credit. Users are paid when PrimeEarn reports the task as completed, and reversals take the credit back.
+  </TabItem>
+  <TabItem label="Hosted wall">
+    You need the **app ID** and the **placement secret**.
+
+    <Steps>
+
+    1. Open *Networks → + Add network*. Choose type **Offerwall (iframe)** and preset **PrimeEarn**, then click **Create network**.
+
+    2. On *Settings*, enter the **App ID** and the **Placement secret**.
+
+    3. Copy the URL from the *Postback* tab into PrimeEarn.
+
+    4. Run *Test postback*, then enable the network and save.
+
+    </Steps>
+  </TabItem>
+</Tabs>
+
+<Shot src="/screenshots/admin-networks.jpg" alt="Networks list with live networks" caption="A working network shows live, with the time of its last postback" />

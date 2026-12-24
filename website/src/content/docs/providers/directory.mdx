@@ -35,24 +35,7 @@ In every URL below, `{external_identifier}` is your user's private ID (e.g. `sow
 | [**BitLabs** Offers API](https://developer.bitlabs.ai/reference/getoffersv2) | `bitlabs_offers` | Offers and games per user | API token, app secret, games filter | <Badge text="Preset" variant="success" /> map with pending / completed / reconciled handling, HMAC-SHA1 signature, IP whitelist, callback template |
 | [**BitLabs** Surveys API](https://developer.bitlabs.ai/reference/getsurveysv2) | `bitlabs_surveys` | Surveys, live per user | API token, app secret (BitLabs must enable server-side requests) | <Badge text="Preset" variant="success" /> map, HMAC-SHA1 signature, IP whitelist, callback template |
 
-See the [ayeT-Studios guide](/providers/ayet-studios/) for a full walkthrough.
-
-### Setting up Torox
-
-1. *Networks → + Add network → Static API → Torox Publisher API*. Enter the source ID, app key and placement secret key.
-2. Paste the network's postback URL into your Torox placement. Turn on **reversal postbacks** there if you want chargebacks.
-3. Most Torox offers are limited to countries. A user whose country is unknown only sees worldwide offers, so turn on IP country detection under *Settings → Fraud* (off by default).
-
-A Torox reversal doesn't name the original conversion, so it is matched by user, offer and amount. Reversals that match nothing are logged under *Fraud*.
-
-### Setting up BitLabs
-
-1. Offers and surveys are **two networks** with their own callback URLs, so create a separate BitLabs app for each. Add *Offerwall API → BitLabs Offers API* and/or *Survey API → BitLabs Surveys API*.
-2. Enter the app's API token and app secret.
-3. Copy the **Callback URL template** from the network's *Postback* tab into the BitLabs dashboard, exactly as shown.
-4. For surveys, ask BitLabs to enable server-side requests (`client_ip`) for your app.
-
-`PENDING` callbacks are acknowledged without a credit, `COMPLETED` credits the user and `RECONCILED` reverses the credit.
+Step-by-step tutorials: [Torox](/tutorials/torox/) · [BitLabs](/tutorials/bitlabs/) · [ayeT-Studios](/providers/ayet-studios/) · [PrimeEarn](/tutorials/primeearn/).
 
 ## Offerwall presets
 
@@ -64,7 +47,7 @@ A Torox reversal doesn't name the original conversion, so it is matched by user,
 | [**AdGate Rewards**](https://docs.prodegeads.com/postbacks/postback-information) | `adgate` | `https://wall.adgaterewards.com/{app_id}/{external_identifier}` | <Badge text="Preset" variant="success" /> map, pending ignored, reversals (`state=rejected`), 9 published IPs |
 | [**RevU**](https://revu.co/docs/offerwall-integration) (Revenue Universe) | `revu` | `https://wall.revenueuniverse.com/{app_id}/offers/{external_identifier}` | <Badge text="Preset" variant="success" /> map, reversals (`status=2`), IP whitelist |
 
-Add one under *Networks → + Add network → Offerwall (iframe / link) → Preset*. You can override the URL template in the network's settings.
+Add one under *Networks → + Add network → Offerwall (iframe / link) → Preset*. You can override the URL template in the network's settings. [Preset tutorial →](/tutorials/offerwall-presets/)
 
 ### Postback URLs to paste into each network
 
@@ -137,7 +120,6 @@ These offer hosted walls and postbacks too, so they work with the generic adapte
 | [**TheoremReach**](https://theoremreach.com) | Surveys | Survey wall, S2S reward callbacks |
 | [**inBrain**](https://inbrain.ai) | Surveys | Survey wall link for web, SDKs, API |
 | [**Pollfish**](https://pollfish.com) | Surveys | SDK-first; S2S callbacks must be enabled |
-| [**Tapjoy**](https://tapjoy.com) | Offerwall | SDK-first (mobile apps) |
 
 ## Native adapters on the roadmap
 

@@ -1,0 +1,52 @@
+---
+title: Review fraud
+description: Decide on held rewards, investigate suspicious users and adjust the fraud rules.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+
+## Decide on held rewards
+
+A rule with the action **review** doesn't reject a reward. It holds it for you.
+
+<Steps>
+
+1. Open *Transactions* and filter by status **held**. Hover over the status to see why it was held.
+
+   <Shot src="/screenshots/admin-transactions.jpg" alt="Transactions with held and pending rewards" />
+
+2. Click the user's ID to open their account.
+
+3. Click **Approve** to pay the reward out to their balance, or **Reverse** to cancel it. You have to give a reason for a reversal.
+
+</Steps>
+
+## Investigate a user
+
+<Shot src="/screenshots/admin-user-detail.jpg" alt="User detail page" />
+
+| Tab | Look for |
+| --- | --- |
+| **Devices** | Many devices, or one flagged as VPN. You can ban a single device |
+| **IP addresses** | An address shared with other accounts |
+| **Earnings** | Many chargebacks, or income that starts all at once |
+| **Fraud** | Which rules fired, and how often |
+
+Click **Block** if you are sure. The user is signed out everywhere, and your reason is logged.
+
+<Aside type="tip">
+  A shared IP alone proves little. Families, dorms and mobile networks share addresses. Look for several signs together.
+</Aside>
+
+## Adjust the rules
+
+*Fraud → Rules* lists the active rules. The plugin ships with a useful set.
+
+<Shot src="/screenshots/admin-fraud.jpg" alt="Fraud rules" />
+
+1. Change **one** rule at a time, for example the daily pending amount that triggers a review.
+2. Use **Test** in the rule editor before you save.
+3. Watch *Fraud → Events* for a few days. If honest users get caught, use **review** instead of **block**.
+
+Daily and hourly limits, such as sign-ups per IP, are under *Settings → Fraud*. More in [Fraud prevention](/guides/fraud/).

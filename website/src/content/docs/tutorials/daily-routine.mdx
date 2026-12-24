@@ -1,0 +1,37 @@
+---
+title: Your daily routine
+description: What to check each day and each week to keep your rewards site healthy.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+
+## Every day
+
+<Steps>
+
+1. **Start on the Dashboard.** The counters show what waits for you: pending payouts, held transactions, open tickets and fraud alerts. Click one to open its list.
+
+   <Shot src="/screenshots/admin-dashboard-cards.jpg" alt="Dashboard counters and period cards" />
+
+2. **Check that postbacks arrive.** On *Networks*, every live network should show a recent **last postback** with `ok`. A network that has gone quiet, or shows an error, needs a look first: users are doing tasks without being paid.
+
+   <Shot src="/screenshots/admin-networks.jpg" alt="Networks with last postback status" />
+
+3. **Decide on held transactions.** In *Transactions*, filter by status **held**. See [Review fraud](/tutorials/fraud-review/).
+
+4. **Process payouts.** See [Pay out users](/tutorials/payouts/).
+
+5. **Answer tickets**, oldest first. See [Answer support tickets](/tutorials/support-tickets/).
+
+</Steps>
+
+## Every week
+
+- **Compare campaigns.** *Campaigns* shows clicks, conversions, chargebacks and margin per offer. Many clicks with no conversions usually means a broken offer.
+
+  <Shot src="/screenshots/admin-campaigns.jpg" alt="Campaigns with revenue and margin" />
+
+- **Watch chargebacks.** If one network's rate climbs, lower its reward share or ask your contact there.
+- **Check gift-card stock** under *Payouts → Gift cards*.
+- **Read the chat.** Hide messages or mute users on the *Shoutbox* page.
