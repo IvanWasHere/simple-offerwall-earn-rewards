@@ -145,7 +145,7 @@ The Help Center shows the questions admins write under Settings → FAQ, with se
 ![Help Center](docs/screenshots/portal-faq.jpg)
 
 ### Community chat
-A public chat in a floating panel. Everyone can read; posting unlocks after a minimum account age and lifetime earnings (both configurable). Messages are filtered (links, profanity) and rate-limited.
+A public chat that opens in a column next to the page, which narrows to make room (on screens under 1200px it opens as a floating panel). Everyone can read; posting unlocks after a minimum account age and lifetime earnings (both configurable). Messages are filtered (links, profanity) and rate-limited.
 
 ![Community chat](docs/screenshots/portal-chat.jpg)
 

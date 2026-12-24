@@ -63,7 +63,7 @@ function RefCapture() {
   return null;
 }
 
-/** /shoutbox opens the chat panel over the home page. */
+/** /shoutbox opens the chat panel next to the home page. */
 function ShoutboxRoute({ onOpen }: { onOpen: () => void }) {
   useEffect(() => {
     onOpen();
@@ -83,9 +83,12 @@ function ScrollToTop() {
 
 const NAV_KEY = 'sow_nav';
 
-/** Sidebar state: remembered on wide screens; on small screens it is an overlay that starts closed. */
-function useNav() {
-  const wide = useMedia('(min-width: 1100px)');
+/**
+ * Sidebar state: remembered on wide screens; on small screens it is an overlay that starts closed.
+ * The docked chat takes 376px, so the sidebar needs that much more room to stay next to the page.
+ */
+function useNav(chatDocked: boolean) {
+  const wide = useMedia(chatDocked ? '(min-width: 1476px)' : '(min-width: 1100px)');
   const { pathname, search } = useLocation();
   const [docked, setDocked] = useState(() => {
     try {
@@ -116,7 +119,8 @@ function useNav() {
 function Shell() {
   const { prefs } = usePrefs();
   const [chat, setChat] = useState(false);
-  const nav = useNav();
+  const chatFits = useMedia('(min-width: 1200px)');
+  const nav = useNav(chat && chatFits && config.shoutboxEnabled);
   const navigate = useNavigate();
   const loc = useLocation();
   const openChat = useCallback(() => setChat(true), []);
@@ -164,7 +168,7 @@ function Shell() {
           </main>
           <Footer />
         </div>
-        <ChatDock open={chat} onOpen={openChat} onClose={closeChat} />
+        <ChatDock open={chat} docked={chatFits} onOpen={openChat} onClose={closeChat} />
         <AuthModal />
       </ToastProvider>
     </div>
