@@ -13,17 +13,17 @@ A **network** is one connection to a provider: its credentials, display settings
   <TabItem label="Survey API">
     **`survey_api`**: surveys are fetched **live for each user** from the provider's API and shown as native survey cards. Users answer **profiler questions** once to qualify for more surveys. Nothing is stored server-side; the browser caches the list for 15 minutes.
 
-    *Built-in:* ayeT-Studios Surveywall (`ayetstudios`).
+    *Built-in:* ayeT-Studios Surveywall (`ayetstudios`), BitLabs Surveys API (`bitlabs_surveys`).
   </TabItem>
   <TabItem label="Offerwall API">
     **`offerwall_api`**: offers are requested **per user** (the provider does the targeting) and shown as native offer cards. Offers are saved as campaigns, so stats, tickets and the admin Offers page can reference them.
 
-    *Built-in:* ayeT-Studios Offerwall API (`ayetstudios_offerwall`), PrimeEarn Offers API (`primeearn_offers`).
+    *Built-in:* ayeT-Studios Offerwall API (`ayetstudios_offerwall`), PrimeEarn Offers API (`primeearn_offers`), BitLabs Offers API (`bitlabs_offers`).
   </TabItem>
   <TabItem label="Static API">
     **`static_api`**: the full offer **catalog is downloaded on a schedule** (default every 10 minutes, minimum 5). **You** target each offer by country, device, OS, browser and daily cap. Expired offers are ended automatically.
 
-    *Built-in:* ayeT-Studios Static API (`ayetstudios_static`).
+    *Built-in:* ayeT-Studios Static API (`ayetstudios_static`), Torox Publisher API (`torox`).
   </TabItem>
   <TabItem label="Offerwall (iframe / link)">
     **`iframe` / `redirect`**: the provider **hosts** the wall. Users see a tile; it opens in an iframe (sandboxed, configurable flags) or a new tab. No adapter is needed: you set a URL template and a postback mapping. **This works with almost any offerwall.**
@@ -42,6 +42,9 @@ An **adapter** knows one provider API's request parameters and response format, 
 | `ayetstudios_offerwall` | Offerwall API | Per-user offers incl. CPE tasks |
 | `ayetstudios_static` | Static API | Scheduled catalog, local targeting |
 | `primeearn_offers` | Offerwall API | PrimeEarn Rewarded Offers API: per-user offers, fresh per-user click links, status-aware postbacks |
+| `torox` | Static API | Torox Publisher API: full catalog, a click link per user, signed postbacks, reversals |
+| `bitlabs_offers` | Offerwall API | BitLabs Offers API: per-user offers and games, status-aware callbacks |
+| `bitlabs_surveys` | Survey API | BitLabs Surveys API: live surveys per user |
 | `generic_offerwall` | Offerwall | Any wall: URL template, App / placement ID, postback secret, open mode, sandbox flags |
 | `timewall` | Offerwall | Preset for TimeWall |
 | `primeearn` | Offerwall | Preset for PrimeEarn |

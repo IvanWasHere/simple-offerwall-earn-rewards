@@ -9,8 +9,8 @@ Settings live in *Admin → Settings*. WordPress administrators can also reach t
 
 | Setting | Default | Notes |
 | --- | --- | --- |
-| User portal endpoint | `/surveys` | Rewrite rules are flushed on save |
-| Admin endpoint | `/survey/admin` | |
+| User portal endpoint | `/surveys` | The new address works right after saving; the old one is not redirected |
+| Admin endpoint | `/survey/admin` | Same as above |
 | Currency code / coin names | `USD` / `Coin`, `Coins` | |
 | 1 USD = N coins | `100` | Display rate; the ledger is in USD |
 | Default reward share | `70%` | Each network can override it |
@@ -18,6 +18,10 @@ Settings live in *Admin → Settings*. WordPress administrators can also reach t
 | Hold days per callback type | `installation`, `optional`, `iap`, `iaa`: 7 days | |
 | Session length | 30 days | "Remember me" is off by default |
 | Trusted proxy header | none (`REMOTE_ADDR`) | `HTTP_CF_CONNECTING_IP` or `HTTP_X_FORWARDED_FOR` behind a proxy |
+
+## Admins
+
+Add or remove plugin admin accounts. See [Adding admins](/guides/admin-panel/#adding-admins).
 
 ## Payouts
 

@@ -48,14 +48,21 @@ import { Steps, Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## URLs
 
-| URL | What |
+| Default URL | What |
 | --- | --- |
 | `/surveys` (and `/surveys/...`) | User portal |
 | `/survey/admin` (also `/surveys/admin`) | Admin panel (plugin admin accounts) |
 | *wp-admin → SimpleOfferwall* | Settings for WordPress administrators |
 | `/wp-json/simpleofferwall/v1/postback/<hash>` | Postback endpoint, one per network |
 
-Both endpoints can be changed under *Settings → General*. Rewrite rules are flushed automatically.
+### Changing the routes
+
+`/surveys` and `/survey/admin` are only the defaults. Change them under **Settings → General → Endpoints**, for example to `/rewards` and `/rewards-admin`.
+
+- The new address works right after saving. The old one stops working and is **not redirected**, so update menu links and shared referral links.
+- The admin panel also opens at `<user portal endpoint>/admin`.
+- Pick an address no existing page uses. Routes starting with `/wp-` are rejected.
+- Postback URLs stay the same, so nothing has to change at the networks.
 
 ## Behind a proxy or CDN
 

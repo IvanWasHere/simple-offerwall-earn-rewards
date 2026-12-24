@@ -5,7 +5,7 @@ description: A tour of the admin panel at /survey/admin.
 
 import { Aside } from '@astrojs/starlight/components';
 
-The admin panel lives at **`/survey/admin`** and uses **plugin admin accounts** (users with role `admin`), independent of WordPress logins. Admin accounts can't log into the portal and vice versa. WordPress administrators get only the **Settings** page inside wp-admin, plus a button that opens the panel.
+The admin panel lives at **`/survey/admin`** by default ([changeable](/getting-started/installation/#changing-the-routes)) and uses **plugin admin accounts** (users with role `admin`), independent of WordPress logins. Admin accounts can't log into the portal and vice versa. WordPress administrators get only the **Settings** page inside wp-admin, plus a button that opens the panel.
 
 <figure class="shot"><img src="/screenshots/admin-dashboard.jpg" alt="Admin dashboard" /></figure>
 
@@ -24,7 +24,7 @@ The admin panel lives at **`/survey/admin`** and uses **plugin admin accounts** 
 | **Fraud** | Rules engine, fraud event log, postback IP whitelists, admin audit log |
 | **Rewards** | Bonus codes and the leaderboard prize history |
 | **Shoutbox** | Moderation (hide or unhide, mute) and chat settings |
-| **Settings** | General, Payouts, Fraud, Integrations, Rewards & engagement, Themes, Danger zone |
+| **Settings** | General, Admins, Payouts, Fraud, Integrations, Rewards & engagement, FAQ, Themes, Danger zone |
 
 <div class="shots">
   <figure class="shot"><img src="/screenshots/admin-users.jpg" alt="Users" loading="lazy" /><figcaption>Users</figcaption></figure>
@@ -35,6 +35,14 @@ The admin panel lives at **`/survey/admin`** and uses **plugin admin accounts** 
   <figure class="shot"><img src="/screenshots/admin-fraud.jpg" alt="Fraud" loading="lazy" /><figcaption>Fraud</figcaption></figure>
 </div>
 
+## Adding admins
+
+Any admin can add more under **Settings → Admins → + Add admin**: enter an email, set or generate a password, and optionally email the login details. All admins have the same full access.
+
+*Remove access* signs an admin out and turns the account into a normal portal user. You can't remove yourself or the last active admin. To promote an existing portal user, change their role under *Users → Edit*.
+
+WordPress administrators have the same tab in *wp-admin → SimpleOfferwall*, so they can add a new admin if nobody can log in to the panel anymore.
+
 ## Network drawer
 
 Clicking a network opens a drawer with four tabs:
@@ -42,7 +50,7 @@ Clicking a network opens a drawer with four tabs:
 | Tab | What |
 | --- | --- |
 | **Settings** | Title, enable switch, reward share, sort order, credentials (encrypted and masked; *Reveal* is audit-logged), options and portal display (logo from the media library, bonus badge, hot flag, description) |
-| **Postback** | Postback URL, regenerate hash, ready-made callback template (ayeT-Studios), IP whitelist |
+| **Postback** | Postback URL, regenerate hash, ready-made callback template (ayeT-Studios, BitLabs), IP whitelist |
 | **Postback mapping** | Which incoming parameter feeds which field, chargeback detection, signature, reply body |
 | **Test postback** | Dry-run a payload through the full pipeline without writing a transaction |
 

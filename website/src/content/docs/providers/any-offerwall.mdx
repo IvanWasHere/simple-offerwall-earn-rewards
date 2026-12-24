@@ -47,7 +47,7 @@ Almost every offerwall and survey router offers the same two things: a **wall UR
    - chargeback: `value_map` on `st` (e.g. `{"1": false, "2": true}`), or `bool_field`, or `prefix`
    - reply: what they expect, e.g. status `200`, body `1`
 
-6. **Security.** Paste their **IP list** into the whitelist, and/or configure a **signature**: the parameter name, algorithm (`hmac_sha256`, `sha256`, `md5`), the fields it covers. Store the key in the network's **Postback secret** setting. The plugin refuses to accept a network with neither.
+6. **Security.** Paste their **IP list** into the whitelist, and/or configure a **signature**: the parameter name, algorithm (`hmac_sha256`, `hmac_sha1`, `sha256`, `sha1`, `md5`), the fields it covers. Store the key in the network's **Postback secret** setting. The plugin refuses to accept a network with neither.
 
 7. **Test.** Paste a sample callback into *Test postback* and fix the mapping until it shows `OK`. Then trigger the network's own test postback and confirm it appears under *Transactions*.
 

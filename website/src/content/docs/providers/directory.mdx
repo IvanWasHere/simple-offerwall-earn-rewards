@@ -37,6 +37,23 @@ In every URL below, `{external_identifier}` is your user's private ID (e.g. `sow
 
 See the [ayeT-Studios guide](/providers/ayet-studios/) for a full walkthrough.
 
+### Setting up Torox
+
+1. *Networks → + Add network → Static API → Torox Publisher API*. Enter the source ID, app key and placement secret key.
+2. Paste the network's postback URL into your Torox placement. Turn on **reversal postbacks** there if you want chargebacks.
+3. Most Torox offers are limited to countries. A user whose country is unknown only sees worldwide offers, so turn on IP country detection under *Settings → Fraud* (off by default).
+
+A Torox reversal doesn't name the original conversion, so it is matched by user, offer and amount. Reversals that match nothing are logged under *Fraud*.
+
+### Setting up BitLabs
+
+1. Offers and surveys are **two networks** with their own callback URLs, so create a separate BitLabs app for each. Add *Offerwall API → BitLabs Offers API* and/or *Survey API → BitLabs Surveys API*.
+2. Enter the app's API token and app secret.
+3. Copy the **Callback URL template** from the network's *Postback* tab into the BitLabs dashboard, exactly as shown.
+4. For surveys, ask BitLabs to enable server-side requests (`client_ip`) for your app.
+
+`PENDING` callbacks are acknowledged without a credit, `COMPLETED` credits the user and `RECONCILED` reverses the credit.
+
 ## Offerwall presets
 
 | Provider | Adapter | Default wall URL | Postbacks |

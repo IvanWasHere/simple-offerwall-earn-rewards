@@ -77,22 +77,26 @@ The *Postback mapping* tab edits a JSON map. A typical one:
 ```
 
 - **`transport`**: `get_query`, `post_form` or `post_json`. JSON fields can use dot paths (`{"json": "offer.id"}`).
-- **`fields`**: each canonical field takes a parameter name, or an object with `param` / `json`, `cast` (`int`, `float`, `bool`), `optional` and `default`.
+- **`fields`**: each canonical field takes a parameter name, or an object with `param` / `json`, `cast` (`int`, `float`, `bool`, or `crc32` to turn a text ID such as a UUID into a number), `optional` and `default`.
 - **`chargeback.mode`**:
   - `bool_field`: a flag parameter is true;
   - `value_map`: a status parameter's value says which it is, e.g. `{"mode": "value_map", "field": "status", "value_map": {"1": false, "2": true}}`;
   - `prefix`: the transaction ID starts with e.g. `r-` (case-insensitive; the prefix is stripped to find the original);
+  - `negative`: a negative payout or amount, for networks whose reversals don't name the original. It is matched by user, offer and amount;
   - `none`.
+
+  Optional extras: `original_field` is the parameter holding the original transaction ID, and `also` lists more values that mark a chargeback, e.g. `{"type": ["RECONCILIATION"]}`.
 - **`ignore`** (optional): acknowledge but never credit postbacks whose `field` has one of `values`, or whose transaction ID starts with one of `tid_prefixes` (both case-insensitive).
 - **`signature`**: `param_hash` with `algorithm` one of:
   - `hmac_sha256`: `hash_hmac('sha256', payload, secret)`;
+  - `hmac_sha1`: `hash_hmac('sha1', payload, secret)`;
   - `sha256`: `sha256(payload . secret)`;
   - `sha1`: `sha1(payload . secret)`;
   - `md5`: `md5(payload . secret)`.
 
-  With `"payload": "full_url"`, the payload is this network's postback URL plus the query string, without the hash parameter and any `exclude` parameters. Use it for networks that sign the whole URL.
+  With `"payload": "full_url"`, the payload is this network's postback URL plus the query string, without the hash parameter and any `exclude` parameters. Use it for networks that sign the whole URL. `"payload": "raw_url"` does the same with the query string exactly as received, without re-encoding it.
 
-  The payload is the `include` fields concatenated in order. If `include` is empty, it is the URL-encoded query of all parameters except the hash parameter, sorted by key.
+  The payload is the `include` fields concatenated in order, each followed by `separator` if you set one. If `include` is empty, it is the URL-encoded query of all parameters except the hash parameter, sorted by key.
 - **`ack`**: the status and body the network expects (some networks want `1`, `OK` or a JSON body).
 
 ## Testing
