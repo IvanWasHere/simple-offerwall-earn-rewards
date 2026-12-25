@@ -13,6 +13,7 @@ use SimpleOfferwall\Models\UserSessions;
 use SimpleOfferwall\Services\AuditService;
 use SimpleOfferwall\Services\AuthService;
 use SimpleOfferwall\Services\PayoutService;
+use SimpleOfferwall\Services\TaskPayoutService;
 use SimpleOfferwall\Services\TicketService;
 use SimpleOfferwall\Services\UsersService;
 use SimpleOfferwall\Support\ApiException;
@@ -191,6 +192,20 @@ class UsersController extends BaseController
       $in = $this->body();
       $txId = UsersService::grantReward((int) $u->id, (float) ($in['amount_usd'] ?? 0), (string) ($in['reason'] ?? ''), !empty($in['allow_negative']));
       return ['transaction_id' => $txId, 'user' => $this->adminRow(Users::findById((int) $u->id))];
+    });
+  }
+
+  /** The tasks of one offer (network + campaign_id) with their payout state for this user. */
+  public function taskPayouts()
+  {
+    return $this->run(fn() => TaskPayoutService::forUser((int) $this->user()->id, sanitize_key((string) $this->param('network', '')), $this->int('campaign_id')));
+  }
+
+  public function payTasks()
+  {
+    return $this->run(function () {
+      $in = $this->body();
+      return TaskPayoutService::pay((int) $this->user()->id, sanitize_key((string) ($in['network'] ?? '')), (int) ($in['campaign_id'] ?? 0), (array) ($in['tasks'] ?? []), !empty($in['ticket_id']) ? (int) $in['ticket_id'] : null, !empty($in['finish']), (string) ($in['response'] ?? ''));
     });
   }
 

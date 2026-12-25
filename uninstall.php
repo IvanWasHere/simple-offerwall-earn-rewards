@@ -20,7 +20,7 @@ if (get_option('simpleofferwall_delete_data_on_uninstall') !== 'DELETE') {
 }
 
 global $wpdb;
-$simpleofferwall_tables = ['users', 'user_devices', 'user_sessions', 'user_profile_answers', 'surveys', 'transactions', 'payouts', 'gift_card_codes', 'fraud_events', 'fraud_rules', 'audit_log', 'providers', 'offers', 'offer_impressions', 'daily_stats', 'campaign_daily_stats', 'support_tickets', 'shoutbox_messages', 'bonus_codes', 'bonus_code_redemptions', 'quest_claims', 'leaderboard_payouts'];
+$simpleofferwall_tables = ['users', 'user_devices', 'user_sessions', 'user_profile_answers', 'surveys', 'transactions', 'payouts', 'gift_card_codes', 'fraud_events', 'fraud_rules', 'audit_log', 'providers', 'offers', 'offer_impressions', 'daily_stats', 'campaign_daily_stats', 'support_tickets', 'task_payouts', 'shoutbox_messages', 'bonus_codes', 'bonus_code_redemptions', 'quest_claims', 'leaderboard_payouts'];
 foreach ($simpleofferwall_tables as $simpleofferwall_table) {
   // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- uninstall: drop the plugin's own tables
   $wpdb->query($wpdb->prepare('DROP TABLE IF EXISTS %i', $wpdb->prefix . 'ow_earn_reward_' . $simpleofferwall_table));

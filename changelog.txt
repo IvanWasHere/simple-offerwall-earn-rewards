@@ -1,5 +1,10 @@
 Simple Offerwall Earn Rewards: changelog
 
+= Unreleased =
+* Task payouts: users can ask to be paid for single tasks of an offer they started (My Tasks → Request payout). The request is a support ticket.
+* Admins can select any number of tasks and pay them together, from the ticket or from Users → Clicked offers → Pay tasks, whether the user asked for them or not. Each task is paid once per user.
+* Database: adds the `ow_earn_reward_task_payouts` table.
+
 = 0.1.0 =
 * New providers: Torox Publisher API, BitLabs Offers API and BitLabs Surveys API.
 * Add more plugin admins under Settings → Admins.

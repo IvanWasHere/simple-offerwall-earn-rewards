@@ -2394,3 +2394,9 @@ body.admin-bar .sow-overlay--drawer {
 .sow-faqed__foot > :last-child {
   margin-left: auto;
 }
+
+/* task payouts */
+.sow-taskpay {
+  display: grid;
+  gap: 14px;
+}

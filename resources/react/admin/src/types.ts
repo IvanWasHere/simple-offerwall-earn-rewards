@@ -205,8 +205,35 @@ export interface TicketList extends Paginated<Ticket> {
   counters: { open: number; in_review: number; resolved_today: number };
 }
 
+export interface OfferTaskPayout {
+  key: string;
+  name: string;
+  /** null when it can't be derived from the network's data */
+  reward_usd: number | null;
+  network_reward: string | null;
+  status: 'available' | 'requested' | 'paid' | 'rejected';
+  /** The network already sent a reward for this task. */
+  network_credit: 'credited' | 'credit_pending' | null;
+  ticket_id: number | null;
+  transaction_id: number | null;
+  paid_usd: number | null;
+  resolved_at: string | null;
+}
+
+/** GET /admin/users/{id}/task-payouts */
+export interface TaskPayouts {
+  network: string;
+  network_offer_id: number;
+  offer_name: string;
+  tasks: OfferTaskPayout[];
+}
+
 export interface TicketDetail {
   ticket: Ticket;
+  /** Every task of the ticket's offer; null when the ticket isn't about an offer. */
+  task_payouts: TaskPayouts | null;
+  /** The tasks this ticket asks for. */
+  requested_tasks: { key: string; name: string; status: string; reward_usd: number | null }[];
   transaction: Transaction | null;
   click_evidence: { kind: string; event: string; created_at: string; device_id: Num; ip: string | null }[];
   user_snapshot: {

@@ -193,6 +193,8 @@ export interface Ticket {
   resolved_at: string | null;
   created_at: string;
   updated_at: string;
+  /** Tasks of a task payout request; not part of the ticket list. */
+  tasks?: { key: string; name: string; status: 'requested' | 'paid' | 'rejected'; reward_usd: number | null }[];
 }
 
 export interface Device {
@@ -259,6 +261,23 @@ export interface StartedTask extends Omit<Offer, 'source'> {
   pending_coins: number;
   /** false when the offer or its network is no longer active */
   available: boolean;
+}
+
+export interface OfferTask {
+  key: string;
+  name: string;
+  /** null when the network reports no value we can convert; network_reward is then its own text */
+  coins: number | null;
+  network_reward: string | null;
+  status: 'available' | 'requested' | 'paid' | 'rejected' | 'credited' | 'credit_pending';
+  requestable: boolean;
+}
+
+/** GET /me/tasks/{offer id} */
+export interface OfferTasks {
+  offer_id: number;
+  offer_name: string;
+  tasks: OfferTask[];
 }
 
 export interface StartedTasks {

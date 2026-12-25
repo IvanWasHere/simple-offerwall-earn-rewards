@@ -22,13 +22,19 @@ class TicketService
 
   public static function create(object $user, array $input): object
   {
-    $category = in_array($input['category'] ?? '', self::CATEGORIES, true) ? $input['category'] : 'other';
+    // a request to be paid for single tasks of an offer the user started
+    $request = !empty($input['tasks']) ? TaskPayoutService::validateRequest($user, (int) ($input['offer_id'] ?? 0), (array) $input['tasks']) : null;
+    $category = $request ? TaskPayoutService::CATEGORY : (in_array($input['category'] ?? '', self::CATEGORIES, true) ? $input['category'] : 'other');
     $subject = trim(sanitize_text_field((string) ($input['subject'] ?? '')));
+    if ($request && $subject === '') {
+      /* translators: %s: offer name */
+      $subject = mb_substr(sprintf(__('Task payout: %s', 'simple-offerwall-earn-rewards'), $request['offer']->name), 0, 191);
+    }
     $message = trim(sanitize_textarea_field((string) ($input['message'] ?? '')));
     if ($subject === '' || mb_strlen($subject) > 191) {
       throw new ApiException('ow_earn_reward_invalid_subject', esc_html__('Please enter a subject (max 191 characters).', 'simple-offerwall-earn-rewards'), 422);
     }
-    if (mb_strlen($message) < 10 || mb_strlen($message) > 5000) {
+    if ((!$request && mb_strlen($message) < 10) || mb_strlen($message) > 5000) {
       throw new ApiException('ow_earn_reward_invalid_message', esc_html__('Please describe the problem (10–5000 characters).', 'simple-offerwall-earn-rewards'), 422);
     }
     $txId = !empty($input['transaction_id']) ? (int) $input['transaction_id'] : null;
@@ -40,6 +46,12 @@ class TicketService
     }
     $network = !empty($input['network']) ? sanitize_key((string) $input['network']) : null;
     $campaign = !empty($input['network_campaign_id']) ? (int) $input['network_campaign_id'] : null;
+    $claimed = isset($input['amount_claimed_usd']) && is_numeric($input['amount_claimed_usd']) ? max(0, round((float) $input['amount_claimed_usd'], 2)) : null;
+    if ($request) {
+      $network = $request['offer']->network;
+      $campaign = (int) $request['offer']->network_offer_id;
+      $claimed = $request['amount'];
+    }
 
     global $wpdb;
     $hourLimit = (int) Settings::get('velocity.tickets_per_hour', 0);
@@ -54,14 +66,15 @@ class TicketService
     if (FraudService::velocityExceeded('tickets_per_day', $today, (int) Settings::get('velocity.tickets_per_day', 3), (int) $user->id)) {
       throw new ApiException('ow_earn_reward_velocity', esc_html__("You've reached the limit of support tickets for today. Please try again tomorrow.", 'simple-offerwall-earn-rewards'), 429);
     }
-    if ($campaign) {
+    // task requests are limited per task instead: the tasks of one offer are completed on different days
+    if ($campaign && !$request) {
       $same = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE user_id = %d AND network_campaign_id = %d AND created_at >= %s', SupportTickets::t(), $user->id, $campaign, $since));
       if (FraudService::velocityExceeded('tickets_per_campaign_day', $same, (int) Settings::get('velocity.tickets_per_campaign_day', 1), (int) $user->id, ['campaign' => $campaign])) {
         throw new ApiException('ow_earn_reward_velocity', esc_html__("You've already opened a ticket for this offer today.", 'simple-offerwall-earn-rewards'), 429);
       }
     }
     $now = current_time('mysql');
-    $id = SupportTickets::insertRow([
+    $row = [
       'user_id' => (int) $user->id,
       'category' => $category,
       'subject' => $subject,
@@ -70,11 +83,21 @@ class TicketService
       'transaction_id' => $txId,
       'network' => $network ? mb_substr($network, 0, 40) : null,
       'network_campaign_id' => $campaign,
-      'amount_claimed_usd' => isset($input['amount_claimed_usd']) && is_numeric($input['amount_claimed_usd']) ? max(0, round((float) $input['amount_claimed_usd'], 2)) : null,
+      'amount_claimed_usd' => $claimed,
       'created_at' => $now,
       'updated_at' => $now,
-    ]);
-    $decision = FraudService::evaluate('ticket', ['user' => FraudService::userContext($user), 'category' => $category, 'amount_claimed_usd' => (float) ($input['amount_claimed_usd'] ?? 0)]);
+    ];
+    if ($request) {
+      $id = TaskPayoutService::transaction(function () use ($row, $user, $request) {
+        $id = SupportTickets::insertRow($row);
+        TaskPayoutService::addToTicket((int) $user->id, $id, $request['offer'], $request['tasks']);
+        return $id;
+      });
+      $message = trim("Tasks:\n- " . implode("\n- ", array_column($request['tasks'], 'name')) . "\n\n" . $message);
+    } else {
+      $id = SupportTickets::insertRow($row);
+    }
+    $decision = FraudService::evaluate('ticket', ['user' => FraudService::userContext($user), 'category' => $category, 'amount_claimed_usd' => (float) $claimed]);
     if ($decision->matches) {
       FraudService::logEvent('ticket_flagged', (int) $user->id, ['ticket_id' => $id, 'reason' => $decision->reason], 'info', $decision->ruleId);
     }
@@ -114,7 +137,7 @@ class TicketService
   }
 
   /** Atomically move a ticket between states (prevents double resolution). */
-  private static function claim(int $id, array $from, array $set): void
+  public static function claim(int $id, array $from, array $set): void
   {
     global $wpdb;
     $set['updated_at'] = current_time('mysql');
@@ -153,6 +176,10 @@ class TicketService
     if ($amount <= 0) {
       throw new ApiException('ow_earn_reward_invalid_amount', 'Amount must be positive.', 422);
     }
+    if (TaskPayoutService::forTicket($id)) {
+      // a lump sum would leave the tasks unpaid, so they could be requested and paid again
+      throw new ApiException('ow_earn_reward_use_task_payouts', 'This ticket is about single tasks: pay the tasks instead.', 409);
+    }
     self::claim($id, ['open', 'in_review'], ['status' => 'resolved_granted', 'resolved_at' => current_time('mysql'), 'resolved_by' => (string) (\SimpleOfferwall\Support\AdminGate::actorId() ?: 0)]);
     $txId = UsersService::grantReward((int) $t->user_id, $amount, sprintf('Support ticket #%d: %s', $id, $t->subject), false, 'ticket', true);
     SupportTickets::updateRow($id, ['granted_reward_usd' => round($amount, 2), 'granted_tx_id' => $txId, 'admin_response' => $response]);
@@ -169,7 +196,10 @@ class TicketService
     if (trim($response) === '') {
       throw new ApiException('ow_earn_reward_response_required', 'A response is required when rejecting.', 422);
     }
-    self::claim($id, ['open', 'in_review'], ['status' => 'resolved_rejected', 'admin_response' => $response, 'resolved_at' => current_time('mysql'), 'resolved_by' => (string) (\SimpleOfferwall\Support\AdminGate::actorId() ?: 0)]);
+    // tasks of this ticket that were already paid stay paid: only the rest is rejected
+    $status = TaskPayoutService::paidForTicket($id) > 0 ? 'resolved_granted' : 'resolved_rejected';
+    self::claim($id, ['open', 'in_review'], ['status' => $status, 'admin_response' => $response, 'resolved_at' => current_time('mysql'), 'resolved_by' => (string) (\SimpleOfferwall\Support\AdminGate::actorId() ?: 0)]);
+    TaskPayoutService::rejectOpen($id);
     StatsService::incrementDaily(['tickets_resolved' => 1]);
     AuditService::log('ticket_rejected', 'ticket', $id);
     self::notifyUser($t, $response);
@@ -180,6 +210,7 @@ class TicketService
   {
     self::load($id, ['open', 'in_review']);
     self::claim($id, ['open', 'in_review'], ['status' => 'closed', 'admin_response' => $response !== '' ? $response : null, 'resolved_at' => current_time('mysql'), 'resolved_by' => (string) (\SimpleOfferwall\Support\AdminGate::actorId() ?: 0)]);
+    TaskPayoutService::rejectOpen($id);
     AuditService::log('ticket_closed', 'ticket', $id);
     return SupportTickets::findById($id);
   }

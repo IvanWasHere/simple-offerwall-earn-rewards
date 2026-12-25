@@ -8,7 +8,7 @@ import { DataTable, Pagination, type Column } from '../components/Table';
 import { Badge, ErrorBox, PageHeader, StatusBadge, type Tone } from '../components/ui';
 import { Counter } from '../components/StatCard';
 
-export const CATEGORY_TONES: Record<string, Tone> = { missing_reward: 'purple', payout: 'blue', account: 'amber', other: 'grey' };
+export const CATEGORY_TONES: Record<string, Tone> = { task_payout: 'green', missing_reward: 'purple', payout: 'blue', account: 'amber', other: 'grey' };
 
 const STATUS_OPTS = [
   { v: 'open,in_review', l: 'Open + in review' },

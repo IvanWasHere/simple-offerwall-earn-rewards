@@ -64,6 +64,12 @@ class PortalController extends BaseController
     return $this->run(fn() => OfferService::startedTasks($this->requireUser()));
   }
 
+  /** The tasks of one started offer and which of them can be requested as a payout. */
+  public function offerTasks()
+  {
+    return $this->run(fn() => \SimpleOfferwall\Services\TaskPayoutService::forPortal($this->requireUser(), $this->int('id')));
+  }
+
   public function achievements()
   {
     return $this->run(fn() => ProfileService::achievements($this->requireUser()));

@@ -2,11 +2,13 @@ import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAsync } from '../hooks';
-import type { AdminUser, ClickRow, Device, FraudEvent, IpRow, Payout, Session, Ticket, Transaction } from '../types';
+import type { AdminUser, ClickRow, Device, FraudEvent, IpRow, Payout, Session, TaskPayouts, Ticket, Transaction } from '../types';
 import { dt, money, money4, shortHash, truthy, relAge, parseMysql } from '../format';
 import { DataTable, Pagination, type Column } from '../components/Table';
 import { Badge, Card, CopyButton, ErrorBox, KV, PageHeader, RoleChip, Spinner, StatusBadge, Toggle } from '../components/ui';
 import { Tabs } from '../components/Tabs';
+import { Modal } from '../components/Modal';
+import { TaskPayoutPanel } from '../components/TaskPayoutPanel';
 import { JsonToggle } from '../components/JsonView';
 import { useToast } from '../components/Toast';
 import { useDialogs } from '../components/Dialogs';
@@ -93,6 +95,27 @@ function Overview({ u }: { u: AdminUser }) {
   );
 }
 
+function TaskPayoutsModal({ userId, offer, onClose, onPaid }: { userId: number; offer: ClickRow; onClose: () => void; onPaid: () => void }) {
+  const res = useAsync(() => api.get<TaskPayouts>(`/admin/users/${userId}/task-payouts`, { network: offer.network, campaign_id: Number(offer.campaign_id) }), [userId, offer]);
+  return (
+    <Modal open size="lg" title={`Task payouts · ${offer.name}`} onClose={onClose}>
+      <ErrorBox error={res.error} onRetry={res.reload} />
+      {res.data ? (
+        <TaskPayoutPanel
+          userId={userId}
+          data={res.data}
+          onPaid={(d) => {
+            res.setData(d);
+            onPaid();
+          }}
+        />
+      ) : (
+        res.loading && <Spinner />
+      )}
+    </Modal>
+  );
+}
+
 export function UserDetailPage() {
   const { id } = useParams();
   const userId = Number(id);
@@ -103,6 +126,7 @@ export function UserDetailPage() {
   const [tab, setTab] = useState('overview');
   const [visited, setVisited] = useState<Set<string>>(new Set(['overview']));
   const [dialog, setDialog] = useState<'grant' | 'mute' | 'edit' | null>(null);
+  const [taskOffer, setTaskOffer] = useState<ClickRow | null>(null);
   const [reload, setReload] = useState<Record<string, number>>({});
   const u = user.data;
 
@@ -156,9 +180,16 @@ export function UserDetailPage() {
             key: 'link',
             header: '',
             render: (r) => (
-              <Link className="sow-btn sow-btn--xs" to={`/campaigns/${r.network}/${r.campaign_id}`}>
-                Campaign
-              </Link>
+              <span className="sow-row">
+                {r.campaign_type === 'offer' && (
+                  <button type="button" className="sow-btn sow-btn--xs" onClick={() => setTaskOffer(r)}>
+                    Pay tasks
+                  </button>
+                )}
+                <Link className="sow-btn sow-btn--xs" to={`/campaigns/${r.network}/${r.campaign_id}`}>
+                  Campaign
+                </Link>
+              </span>
             ),
           },
         ]}
@@ -307,6 +338,7 @@ export function UserDetailPage() {
         userId={userId}
         tab="tickets"
         paged
+        reloadKey={reload.tickets}
         rowKey={(r) => r.id}
         columns={[
           { key: 'id', header: 'ID', render: (r) => `#${r.id}` },
@@ -396,6 +428,18 @@ export function UserDetailPage() {
             </div>
           ))}
         </>
+      )}
+      {taskOffer && (
+        <TaskPayoutsModal
+          userId={userId}
+          offer={taskOffer}
+          onClose={() => setTaskOffer(null)}
+          onPaid={() => {
+            user.reload();
+            bump('earnings');
+            bump('tickets');
+          }}
+        />
       )}
       <GrantRewardModal
         user={u}

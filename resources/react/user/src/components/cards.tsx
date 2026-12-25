@@ -123,7 +123,7 @@ export function FeaturedOffer({ o, onOpen }: { o: Offer; onOpen: (o: Offer) => v
 }
 
 /** One row of "My tasks". */
-export function TaskRow({ t, busy, onOpen }: { t: StartedTask; busy?: boolean; onOpen: (t: StartedTask) => void }) {
+export function TaskRow({ t, busy, onOpen, onRequest }: { t: StartedTask; busy?: boolean; onOpen: (t: StartedTask) => void; onRequest: (t: StartedTask) => void }) {
   const status = t.pending_coins > 0 ? 'pending' : t.earned_coins > 0 ? 'rewarded' : t.available ? 'in_progress' : 'ended';
   return (
     <li className="sow-task">
@@ -145,6 +145,9 @@ export function TaskRow({ t, busy, onOpen }: { t: StartedTask; busy?: boolean; o
       </span>
       <button type="button" className="sow-btn sow-btn--soft sow-btn--sm" disabled={!t.available || busy} onClick={() => onOpen(t)}>
         {busy ? 'Opening…' : 'Continue'}
+      </button>
+      <button type="button" className="sow-btn sow-btn--ghost sow-btn--sm" onClick={() => onRequest(t)} aria-label={`Request payout for ${stripTags(t.name)}`}>
+        Request payout
       </button>
     </li>
   );

@@ -7,6 +7,7 @@ import { dt, money, money4, relAge, parseMysql } from '../format';
 import { Alert, Badge, Card, ErrorBox, Field, KV, PageHeader, Spinner, StatusBadge } from '../components/ui';
 import { JsonView } from '../components/JsonView';
 import { Modal } from '../components/Modal';
+import { TaskPayoutPanel } from '../components/TaskPayoutPanel';
 import { useToast } from '../components/Toast';
 import { useDialogs } from '../components/Dialogs';
 import { CATEGORY_TONES } from './Tickets';
@@ -119,9 +120,11 @@ export function TicketDetailPage() {
                   Start review
                 </button>
               )}
-              <button className="sow-btn sow-btn--primary" disabled={!isOpen} onClick={() => setAction('grant')}>
-                Grant reward
-              </button>
+              {!d?.requested_tasks.length && (
+                <button className="sow-btn sow-btn--primary" disabled={!isOpen} onClick={() => setAction('grant')}>
+                  Grant reward
+                </button>
+              )}
               <button className="sow-btn sow-btn--danger" disabled={!isOpen} onClick={() => setAction('reject')}>
                 Reject
               </button>
@@ -139,6 +142,11 @@ export function TicketDetailPage() {
           <strong>Repeat claimer:</strong> this user had {s.prior_grants_30d} rewards granted via tickets in the last 30 days ({money(s.prior_granted_usd)} total granted). Verify carefully.
         </Alert>
       )}
+      {t && isOpen && d?.task_payouts && t.user_id && (
+        <Card title={`Task payouts · ${d.task_payouts.offer_name}`}>
+          <TaskPayoutPanel key={t.id} userId={t.user_id} ticketId={t.id} data={d.task_payouts} onPaid={() => res.reload()} />
+        </Card>
+      )}
       {t && (
         <div className="sow-grid sow-grid--2">
           <Card title="Ticket">
@@ -154,8 +162,18 @@ export function TicketDetailPage() {
                 ['Granted', t.granted_reward_usd != null ? money(t.granted_reward_usd) + (t.granted_tx_id ? ` (tx #${t.granted_tx_id})` : '') : null],
               ]}
             />
-            <h4>Message</h4>
-            <p className="sow-message">{t.message}</p>
+            {!!d?.requested_tasks.length && (
+              <>
+                <h4>Requested tasks</h4>
+                <KV items={d.requested_tasks.map((r) => [r.name, <><StatusBadge status={r.status} /> {money4(r.reward_usd)}</>])} />
+              </>
+            )}
+            {t.message && (
+              <>
+                <h4>Message</h4>
+                <p className="sow-message">{t.message}</p>
+              </>
+            )}
             {t.admin_response && (
               <>
                 <h4>Admin response</h4>

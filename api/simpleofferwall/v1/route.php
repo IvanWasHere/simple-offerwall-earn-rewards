@@ -55,6 +55,7 @@ Route::put('/me/profile', $simpleofferwall_pc('updateProfile'), $simpleofferwall
 Route::post('/me/delete-account', $simpleofferwall_pc('deleteAccount'), $simpleofferwall_public);
 Route::get('/me/earnings-chart', $simpleofferwall_pc('earningsChart'), $simpleofferwall_public);
 Route::get('/me/tasks', $simpleofferwall_pc('tasks'), $simpleofferwall_public);
+Route::get('/me/tasks/(?P<id>\d+)', $simpleofferwall_pc('offerTasks'), $simpleofferwall_public);
 Route::get('/me/achievements', $simpleofferwall_pc('achievements'), $simpleofferwall_public);
 Route::get('/me/notifications', $simpleofferwall_pc('notifications'), $simpleofferwall_public);
 Route::get('/me/walls', $simpleofferwall_pc('walls'), $simpleofferwall_public);
@@ -93,6 +94,8 @@ Route::post('/admin/users', $simpleofferwall_a('UsersController', 'create'), $si
 Route::get('/admin/users/(?P<id>\d+)', $simpleofferwall_a('UsersController', 'show'), $simpleofferwall_admin);
 Route::put('/admin/users/(?P<id>\d+)', $simpleofferwall_a('UsersController', 'update'), $simpleofferwall_admin);
 Route::post('/admin/users/(?P<id>\d+)/grant-reward', $simpleofferwall_a('UsersController', 'grantReward'), $simpleofferwall_admin);
+Route::get('/admin/users/(?P<id>\d+)/task-payouts', $simpleofferwall_a('UsersController', 'taskPayouts'), $simpleofferwall_admin);
+Route::post('/admin/users/(?P<id>\d+)/task-payouts', $simpleofferwall_a('UsersController', 'payTasks'), $simpleofferwall_admin);
 Route::post('/admin/users/(?P<id>\d+)/mute-shoutbox', $simpleofferwall_a('UsersController', 'mute'), $simpleofferwall_admin);
 Route::post('/admin/users/(?P<id>\d+)/sessions/(?P<session_id>\d+)/revoke', $simpleofferwall_a('UsersController', 'revokeSession'), $simpleofferwall_admin);
 Route::post('/admin/users/(?P<id>\d+)/devices/(?P<device_id>\d+)/ban', $simpleofferwall_a('UsersController', 'banDevice'), $simpleofferwall_admin);

@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { api, errorMessage } from '../api/client';
 import type { Paginated, Ticket, Transaction } from '../api/types';
 import { PageHead } from '../components/brand';
 import { Modal } from '../components/Modal';
 import { Empty, ErrorBox, Notice, Pager, SkeletonRows, StatusChip } from '../components/ui';
-import { formatDate, humanize, usd } from '../lib/format';
+import { coins, formatDate, humanize, usd } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
 
 const CATEGORIES = [
@@ -74,6 +75,11 @@ function TicketForm({ onCreated }: { onCreated: (t: Ticket) => void }) {
             </option>
           ))}
         </select>
+        {category === 'missing_reward' && (
+          <small className="sow-muted">
+            Missing the reward for a task you completed? <Link to="/my-tasks">Request it from My Tasks</Link>.
+          </small>
+        )}
       </div>
       <div className="sow-field">
         <label htmlFor="sow-t-tx">Related earnings entry (optional)</label>
@@ -123,7 +129,20 @@ function TicketDetail({ id, onClose }: { id: number; onClose: () => void }) {
           <p className="sow-ticket-detail__meta">
             <StatusChip status={data.status} /> <span className="sow-muted">{categoryLabel(data.category)} · opened {formatDate(data.created_at)}</span>
           </p>
-          <p className="sow-pre">{data.message}</p>
+          {data.message && <p className="sow-pre">{data.message}</p>}
+          {!!data.tasks?.length && (
+            <ul className="sow-tasks">
+              {data.tasks.map((t) => (
+                <li key={t.key}>
+                  <span>{t.name}</span>
+                  <span className="sow-tasks__reward">
+                    {t.reward_usd ? `${coins(t.reward_usd)} ` : ''}
+                    <StatusChip status={t.status} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
           {data.amount_claimed_usd != null && <p className="sow-muted sow-small">Claimed amount: {usd(data.amount_claimed_usd)}</p>}
           {data.granted_reward_usd != null && <Notice tone="success">{usd(data.granted_reward_usd)} was credited to your balance.</Notice>}
           {data.admin_response && (

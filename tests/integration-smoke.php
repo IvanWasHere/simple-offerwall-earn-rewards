@@ -137,6 +137,63 @@ try {
     $ok($ex->status === 409, 'ticket cannot be granted twice');
   }
 
+  // --- task payouts -------------------------------------------------------------------
+  $o2 = \SimpleOfferwall\Models\Offers::findOneBy(['network' => 'ayetstudios_static', 'network_offer_id' => 999002]);
+  $svc = \SimpleOfferwall\Services\TaskPayoutService::class;
+  $bal = fn() => round((float) Users::findById((int) $user->id)->balance, 4);
+  $tries = function (callable $fn): int {
+    try {
+      $fn();
+      return 0;
+    } catch (\SimpleOfferwall\Support\ApiException $ex) {
+      return $ex->status;
+    }
+  };
+  [$s] = $http('GET', "/me/tasks/{$o2->id}", null, $token);
+  $ok($s === 404, 'tasks of an offer the user never started → 404');
+  $http('POST', "/offers/{$o2->id}/open", [], $token);
+  [$s, $ot] = $http('GET', "/me/tasks/{$o2->id}", null, $token);
+  $ok($s === 200 && array_column($ot['tasks'], 'coins') === [\SimpleOfferwall\Services\CoinLedger::toCoins(0.7), \SimpleOfferwall\Services\CoinLedger::toCoins(1.75)] && !str_contains(wp_json_encode($ot), '2.5'), 'GET /me/tasks/{id} lists every task with the user reward only');
+  [$k5, $k10] = array_column($ot['tasks'], 'key');
+  [$s] = $http('POST', '/me/tickets', ['offer_id' => $o2->id, 'tasks' => ['nope']], $token);
+  $ok($s === 422, 'unknown task → 422');
+  [$s, $tt] = $http('POST', '/me/tickets', ['offer_id' => $o2->id, 'tasks' => [$k5, $k10], 'amount_claimed_usd' => 999], $token);
+  $ok($s === 201 && $tt['category'] === 'task_payout' && count($tt['tasks']) === 2 && abs($tt['amount_claimed_usd'] - 2.45) < 0.001, 'a ticket can request several tasks; the amount comes from the offer');
+  [$s] = $http('POST', '/me/tickets', ['offer_id' => $o2->id, 'tasks' => [$k5]], $token);
+  $ok($s === 409, 'a requested task cannot be requested twice');
+  $ok($tries(fn() => \SimpleOfferwall\Services\TicketService::resolveAsGranted((int) $tt['id'], 1, 'x')) === 409, 'a task ticket cannot be granted as a lump sum');
+  $before = $bal();
+  $pay = fn(array $tasks, ...$rest) => $svc::pay((int) $user->id, 'ayetstudios_static', 999002, $tasks, ...$rest);
+  $ok($tries(fn() => $pay([['key' => $k5, 'amount_usd' => 0.7], ['key' => $k10, 'amount_usd' => 0]], (int) $tt['id'])) === 422 && $bal() === $before, 'one invalid amount pays nothing');
+  $ok($tries(fn() => $pay([['key' => $k5, 'amount_usd' => 1], ['key' => $k5, 'amount_usd' => 1]])) === 409 && $bal() === $before, 'the same task twice in one payout pays nothing');
+  $pay([['key' => $k5, 'amount_usd' => 0.7]], (int) $tt['id']);
+  $tk = \SimpleOfferwall\Models\SupportTickets::findById((int) $tt['id']);
+  $ok($tk->status === 'in_review' && abs($bal() - $before - 0.7) < 0.0001, 'paying one task keeps the ticket open for the other');
+  $ok($tries(fn() => $pay([['key' => $k10, 'amount_usd' => 1], ['key' => $k5, 'amount_usd' => 1]])) === 409 && abs($bal() - $before - 0.7) < 0.0001, 'a paid task cannot be paid again, and nothing else in that payout is');
+  // same guard at database level: a stale page that still believes the task is unpaid
+  $m = new \ReflectionMethod($svc, 'payOne');
+  $m->setAccessible(true);
+  $stale = ['key' => $k5, 'name' => 'Level 5', 'reward_usd' => 0.7, 'amount' => 0.7];
+  global $wpdb;
+  $wpdb->suppress_errors(true);
+  $ok($tries(fn() => $svc::transaction(fn() => $m->invoke(null, (int) $user->id, 'ayetstudios_static', 999002, 'x', $stale, null))) === 409 && abs($bal() - $before - 0.7) < 0.0001, 'concurrent payouts of one task credit it once');
+  $wpdb->suppress_errors(false);
+  \SimpleOfferwall\Services\TicketService::reject((int) $tt['id'], 'Level 10 was not reached');
+  $tk = \SimpleOfferwall\Models\SupportTickets::findById((int) $tt['id']);
+  $ok($tk->status === 'resolved_granted' && abs((float) $tk->granted_reward_usd - 0.7) < 0.0001, 'rejecting the rest keeps the paid task granted');
+  [, $ot] = $http('GET', "/me/tasks/{$o2->id}", null, $token);
+  $ok(array_column($ot['tasks'], 'status') === ['paid', 'rejected'] && array_column($ot['tasks'], 'requestable') === [false, true], 'a rejected task can be requested again, a paid one cannot');
+  // without a ticket, several tasks at once
+  $o1tasks = $svc::forUser((int) $user->id, 'ayetstudios_static', 999001)['tasks'];
+  $ok(count($o1tasks) === 1 && $o1tasks[0]['key'] === 'offer', 'an offer without a task list is payable as one task');
+  $r = $pay([['key' => $k10, 'amount_usd' => 1.75]]);
+  $ok($r['paid'] === 1 && abs($bal() - $before - 2.45) < 0.0001 && $svc::paidForTicket((int) $tt['id']) == 0.7, 'admin pays a task without a request; the resolved ticket is untouched');
+  $svc::pay((int) $user->id, 'ayetstudios_static', 999001, [['key' => 'offer', 'amount_usd' => 0.5]]);
+  \SimpleOfferwall\Models\Offers::deleteRow((int) $o2->id);
+  $gone = $svc::forUser((int) $user->id, 'ayetstudios_static', 999002)['tasks'];
+  $ok(array_column($gone, 'status') === ['paid', 'paid'], 'payouts are remembered after the offer is deleted');
+  \SimpleOfferwall\Services\UsersService::grantReward((int) $user->id, round($before - $bal(), 2), 'smoke: undo task payouts');
+
   // --- shoutbox -----------------------------------------------------------------------
   [$s, $feed] = $http('GET', '/me/shoutbox', null, $token);
   $ok($s === 200 && $feed['can_post'] === false && $feed['eligibility']['earned_left'] > 0, 'shoutbox readable, posting locked below the earnings threshold');

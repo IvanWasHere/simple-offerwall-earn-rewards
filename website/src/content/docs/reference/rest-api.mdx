@@ -66,6 +66,7 @@ Optional header: `X-Client-Hints: <JSON>`, used by fraud checks and survey targe
 | 🔑 | `POST /surveys/open` | `{ token: survey.open_token }` → `{ redirect_url }` |
 | 🔑 | `GET /offers` | `num` (≤ 100), `sort`, `network?`, `category?`, `conversion_type?` |
 | 🔑 | `POST /offers/{id}/open` | → `{ redirect_url }` |
+| 🔑 | `GET /me/tasks` · `GET /me/tasks/{offer id}` | Started offers · the tasks of one offer: `key`, `coins`, `status`, `requestable` |
 | 🔑 | `GET /me/walls` | Offerwalls with `action: { type: iframe \| new_tab \| route, url }` |
 | 🔑 | `GET /me/providers` | Logos and bonus badges for offer and survey cards |
 
@@ -88,7 +89,7 @@ Optional header: `X-Client-Hints: <JSON>`, used by fraud checks and survey targe
 | 🔓 | `GET /leaderboard` | `board = surveys\|offers`, `period = daily\|monthly` |
 | 🔓 | `GET /live-feed` | `limit` (5–50) |
 | 🔑 | `GET` / `POST /me/shoutbox` | Chat feed and posting |
-| 🔑 | `GET` / `POST /me/tickets` · `GET /me/tickets/{id}` | Support tickets |
+| 🔑 | `GET` / `POST /me/tickets` · `GET /me/tickets/{id}` | Support tickets. `{ offer_id, tasks: [key, …], message? }` requests task payouts |
 
 ## Admin endpoints
 
@@ -98,7 +99,7 @@ All under `/admin/*`. Grouped:
 | --- | --- |
 | Auth | `POST /admin/auth/login`, `POST /admin/auth/logout`, `GET /admin/auth/me` |
 | Settings | `GET` / `PUT /admin/settings`, `GET /admin/themes`, `PUT /admin/active-theme`, `GET /admin/audit-log`, `POST /admin/danger-zone` |
-| Users | `GET` / `POST /admin/users`, `GET` / `PUT /admin/users/{id}`, grant reward, mute, revoke session, ban device, detail tabs |
+| Users | `GET` / `POST /admin/users`, `GET` / `PUT /admin/users/{id}`, grant reward, `GET` / `POST /admin/users/{id}/task-payouts`, mute, revoke session, ban device, detail tabs |
 | Stats | `/admin/stats/overview`, `/signups`, `/card`, `/timeseries` |
 | Campaigns | `GET /admin/campaigns`, `GET /admin/campaigns/{network}/{id}/stats` |
 | Tickets | list, show, review, grant reward, reject, close |

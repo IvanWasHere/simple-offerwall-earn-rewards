@@ -3,6 +3,7 @@
 namespace SimpleOfferwall\API;
 
 use SimpleOfferwall\Models\SupportTickets;
+use SimpleOfferwall\Services\TaskPayoutService;
 use SimpleOfferwall\Services\TicketService;
 use SimpleOfferwall\Support\ApiException;
 
@@ -14,7 +15,10 @@ class TicketsController extends BaseController
 {
   public function create()
   {
-    return $this->run(fn() => $this->response(TicketService::toPublic(TicketService::create($this->requireUser(), $this->body())), 201));
+    return $this->run(function () {
+      $t = TicketService::create($this->requireUser(), $this->body());
+      return $this->response(TicketService::toPublic($t) + ['tasks' => TaskPayoutService::forTicket((int) $t->id)], 201);
+    });
   }
 
   public function list()
@@ -42,7 +46,7 @@ class TicketsController extends BaseController
       if (!$t || (int) $t->user_id !== (int) $u->id) {
         throw new ApiException('ow_earn_reward_not_found', esc_html__('Ticket not found.', 'simple-offerwall-earn-rewards'), 404);
       }
-      return TicketService::toPublic($t);
+      return TicketService::toPublic($t) + ['tasks' => TaskPayoutService::forTicket((int) $t->id)];
     });
   }
 }

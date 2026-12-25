@@ -7,6 +7,7 @@ use SimpleOfferwall\Models\SupportTickets;
 use SimpleOfferwall\Models\Transactions;
 use SimpleOfferwall\Models\Users;
 use SimpleOfferwall\Services\StatsService;
+use SimpleOfferwall\Services\TaskPayoutService;
 use SimpleOfferwall\Services\TicketService;
 use SimpleOfferwall\Support\ApiException;
 
@@ -104,7 +105,11 @@ class TicketsController extends BaseController
       if ($snapshot) {
         $snapshot['repeat_claimer_warning'] = $snapshot['prior_grants_30d'] >= 2;
       }
+      // offer tickets: every task of the offer, to pay any of them
+      $offerTasks = $user && $t->network && $t->network_campaign_id ? TaskPayoutService::forUser((int) $user->id, $t->network, (int) $t->network_campaign_id) : null;
       return [
+        'task_payouts' => $offerTasks && $offerTasks['tasks'] ? $offerTasks : null,
+        'requested_tasks' => TaskPayoutService::forTicket((int) $t->id),
         'ticket' => TicketService::toPublic($t) + ['user_id' => (int) $t->user_id, 'resolved_by' => $t->resolved_by ? (int) $t->resolved_by : null, 'granted_tx_id' => $t->granted_tx_id ? (int) $t->granted_tx_id : null],
         'transaction' => $tx ? array_merge((array) $tx, ['raw_payload' => is_array($tx->raw_payload) ? array_slice($tx->raw_payload, 0, 30, true) : $tx->raw_payload]) : null,
         'click_evidence' => $evidence,

@@ -1999,6 +1999,39 @@ body.sow-body[data-sow-theme='dark'] {
   white-space: nowrap;
 }
 
+/* task payout request */
+.sow-taskpick {
+  display: grid;
+  gap: 8px;
+  max-height: 42vh;
+  overflow-y: auto;
+}
+.sow-taskpick label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: var(--sow-surface-2);
+  cursor: pointer;
+}
+.sow-taskpick label.is-disabled {
+  cursor: default;
+}
+.sow-taskpick label.is-disabled .sow-taskpick__name,
+.sow-taskpick label.is-disabled .sow-taskpick__reward {
+  opacity: 0.6;
+}
+.sow-taskpick__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sow-taskpick__reward {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 /* my tasks */
 .sow-task {
   display: flex;

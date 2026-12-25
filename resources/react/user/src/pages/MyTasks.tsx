@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
-import type { StartedTasks } from '../api/types';
+import type { StartedTask, StartedTasks, Ticket } from '../api/types';
 import { CoinAmount, Icon, IconBox, PageHead, type SolidName } from '../components/brand';
 import { TaskRow } from '../components/cards';
-import { Empty, ErrorBox, SkeletonRows } from '../components/ui';
+import { TaskPayoutModal } from '../components/TaskPayoutModal';
+import { Empty, ErrorBox, Notice, SkeletonRows } from '../components/ui';
 import { stripTags } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
 import { useOpenRedirect } from '../lib/useOpen';
@@ -15,6 +16,8 @@ export function StartedTasksPanel() {
   const { data, error, reload } = useAsync(() => api<StartedTasks>('/me/tasks'), []);
   const { open, openingId, error: openError } = useOpenRedirect();
   const [search, setSearch] = useState('');
+  const [request, setRequest] = useState<StartedTask | null>(null);
+  const [created, setCreated] = useState<Ticket | null>(null);
   if (error) return <ErrorBox message={error} onRetry={reload} />;
   if (!data) return <SkeletonRows count={5} />;
   const q = search.trim().toLowerCase();
@@ -37,6 +40,11 @@ export function StartedTasksPanel() {
           </div>
         ))}
       </div>
+      {created && (
+        <Notice tone="success">
+          Payout requested in ticket #{created.id}. We'll email you when it's checked. <Link to="/support">View my tickets</Link>
+        </Notice>
+      )}
       <section className="sow-panel" aria-labelledby="sow-started">
         <h2 className="sow-panel__title" id="sow-started">
           Started tasks
@@ -64,11 +72,22 @@ export function StartedTasksPanel() {
         ) : (
           <ul className="sow-tasklist">
             {list.map((t) => (
-              <TaskRow key={String(t.id)} t={t} busy={openingId === t.id} onOpen={(x) => open(x.id, `/offers/${encodeURIComponent(String(x.id))}/open`)} />
+              <TaskRow key={String(t.id)} t={t} busy={openingId === t.id} onOpen={(x) => open(x.id, `/offers/${encodeURIComponent(String(x.id))}/open`)} onRequest={setRequest} />
             ))}
           </ul>
         )}
       </section>
+      {request && (
+        <TaskPayoutModal
+          offerId={request.id}
+          name={request.name}
+          onClose={() => setRequest(null)}
+          onCreated={(t) => {
+            setCreated(t);
+            setRequest(null);
+          }}
+        />
+      )}
     </>
   );
 }
