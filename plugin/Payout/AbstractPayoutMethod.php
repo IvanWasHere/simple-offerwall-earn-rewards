@@ -4,6 +4,10 @@ namespace SimpleOfferwall\Payout;
 
 use SimpleOfferwall\Support\Settings;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 abstract class AbstractPayoutMethod implements PayoutMethodInterface
 {
   protected function cfg(string $key, $default = null)

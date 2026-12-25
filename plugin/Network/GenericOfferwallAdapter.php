@@ -4,6 +4,10 @@ namespace SimpleOfferwall\Network;
 
 use SimpleOfferwall\Support\ExternalIdentifier;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /**
  * Any hosted offerwall (iframe or link). Offerwalls need no JSON parser: the network renders its
  * own UI, so a URL template + a postback parameter map (§11.6) are all that's needed.

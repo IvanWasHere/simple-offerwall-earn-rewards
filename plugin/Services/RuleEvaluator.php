@@ -2,6 +2,10 @@
 
 namespace SimpleOfferwall\Services;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /**
  * Pure evaluator for the §8.4 JSON expression grammar:
  *   {"and": [...]} | {"or": [...]} | {"not": {...}} | {"field": "user.age_days", "op": "<", "value": 7}

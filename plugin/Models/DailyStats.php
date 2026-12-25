@@ -6,8 +6,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
-/** wp_sow_daily_stats (plan §5). */
+/** wp_ow_earn_reward_daily_stats (plan §5). */
 class DailyStats extends BaseModel
 {
-  protected $table = 'sow_daily_stats';
+  protected $table = 'ow_earn_reward_daily_stats';
 }

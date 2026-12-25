@@ -5,6 +5,10 @@ namespace SimpleOfferwall\Payout;
 use SimpleOfferwall\Models\GiftCardCodes;
 use SimpleOfferwall\Support\Settings;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; available gift card stock must be read live
 
 /** Gift cards: a code is reserved atomically at request time and revealed on approval (§12.3/§12.4). */

@@ -274,7 +274,7 @@ function TableView({ data }: { data: Timeseries }) {
   );
 }
 
-const HIDDEN_KEY = 'sow_perf_hidden';
+const HIDDEN_KEY = 'ow_earn_reward_perf_hidden';
 
 export function PerformanceChart({ reloadKey = 0 }: { reloadKey?: number }) {
   const [days, setDays] = useState(30);

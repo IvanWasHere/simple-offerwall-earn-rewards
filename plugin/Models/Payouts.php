@@ -6,10 +6,10 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
-/** wp_sow_payouts (plan §5). */
+/** wp_ow_earn_reward_payouts (plan §5). */
 class Payouts extends BaseModel
 {
-  protected $table = 'sow_payouts';
+  protected $table = 'ow_earn_reward_payouts';
 
   protected static array $jsonColumns = ['audit_payload'];
 }

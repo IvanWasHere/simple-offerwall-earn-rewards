@@ -42,10 +42,10 @@ class SettingsController extends BaseController
       if (isset($in['external_identifier_prefix']) && $in['external_identifier_prefix'] !== $old['external_identifier_prefix']) {
         $prefix = strtolower((string) $in['external_identifier_prefix']);
         if (!ExternalIdentifier::isValidPrefix($prefix)) {
-          throw new ApiException('sow_invalid_prefix', 'The prefix must be exactly 5 letters or digits.', 422);
+          throw new ApiException('ow_earn_reward_invalid_prefix', 'The prefix must be exactly 5 letters or digits.', 422);
         }
         if (Transactions::anyExist()) {
-          throw new ApiException('sow_prefix_locked', 'The prefix cannot change once transactions exist: it would break attribution of conversions already sent.', 409);
+          throw new ApiException('ow_earn_reward_prefix_locked', 'The prefix cannot change once transactions exist: it would break attribution of conversions already sent.', 409);
         }
         $in['external_identifier_prefix'] = $prefix;
       }
@@ -53,26 +53,26 @@ class SettingsController extends BaseController
         if (isset($in[$ep])) {
           $v = '/' . trim(preg_replace('#[^a-z0-9/_-]#i', '', (string) $in[$ep]), '/');
           if ($v === '/' || str_starts_with($v, '/wp-')) {
-            throw new ApiException('sow_invalid_endpoint', esc_html("Invalid {$ep}."), 422);
+            throw new ApiException('ow_earn_reward_invalid_endpoint', esc_html("Invalid {$ep}."), 422);
           }
           $in[$ep] = $v;
         }
       }
       foreach (['reward_share_pct' => [0, 100], 'min_payout_usd' => [0, 100000], 'max_payout_usd' => [0, 100000], 'shoutbox_min_days' => [0, 365], 'shoutbox_rate_per_hour' => [1, 100], 'shoutbox_max_length' => [1, 280], 'session_days' => [1, 365], 'usd_to_currency_rate' => [0.0001, 1000000]] as $k => [$min, $max]) {
         if (isset($in[$k]) && (!is_numeric($in[$k]) || $in[$k] < $min || $in[$k] > $max)) {
-          throw new ApiException('sow_invalid_setting', esc_html("{$k} must be between {$min} and {$max}."), 422);
+          throw new ApiException('ow_earn_reward_invalid_setting', esc_html("{$k} must be between {$min} and {$max}."), 422);
         }
       }
       if (isset($in['shoutbox_min_lifetime_earned_usd']) && (float) $in['shoutbox_min_lifetime_earned_usd'] < 0) {
-        throw new ApiException('sow_invalid_setting', 'shoutbox_min_lifetime_earned_usd must be ≥ 0.', 422);
+        throw new ApiException('ow_earn_reward_invalid_setting', 'shoutbox_min_lifetime_earned_usd must be ≥ 0.', 422);
       }
       if (isset($in['trusted_proxy_header']) && !in_array($in['trusted_proxy_header'], ['', 'HTTP_X_FORWARDED_FOR', 'HTTP_CF_CONNECTING_IP', 'HTTP_X_REAL_IP'], true)) {
-        throw new ApiException('sow_invalid_setting', 'Unsupported proxy header.', 422);
+        throw new ApiException('ow_earn_reward_invalid_setting', 'Unsupported proxy header.', 422);
       }
       if (array_key_exists('faq_items', $in)) {
         foreach (is_array($in['faq_items']) ? $in['faq_items'] : [] as $i => $item) {
           if (is_array($item) && mb_strlen(trim((string) ($item['answer'] ?? ''))) > Settings::FAQ_ANSWER_MAX) {
-            throw new ApiException('sow_invalid_setting', esc_html(sprintf('FAQ question %d: the answer is longer than %d characters.', $i + 1, Settings::FAQ_ANSWER_MAX)), 422);
+            throw new ApiException('ow_earn_reward_invalid_setting', esc_html(sprintf('FAQ question %d: the answer is longer than %d characters.', $i + 1, Settings::FAQ_ANSWER_MAX)), 422);
           }
         }
         $in['faq_items'] = Settings::sanitizeFaq($in['faq_items']);
@@ -82,7 +82,7 @@ class SettingsController extends BaseController
       }
       if (isset($in['velocity'])) {
         if (!is_array($in['velocity'])) {
-          throw new ApiException('sow_invalid_setting', 'Invalid velocity limits.', 422);
+          throw new ApiException('ow_earn_reward_invalid_setting', 'Invalid velocity limits.', 422);
         }
         $known = array_keys((array) Settings::defaults()['velocity']);
         $clean = [];
@@ -91,7 +91,7 @@ class SettingsController extends BaseController
             continue;
           }
           if (!is_numeric($v) || (int) $v < 0 || (int) $v > 100000) {
-            throw new ApiException('sow_invalid_setting', esc_html("{$k} must be a whole number of 0 or more (0 = no limit)."), 422);
+            throw new ApiException('ow_earn_reward_invalid_setting', esc_html("{$k} must be a whole number of 0 or more (0 = no limit)."), 422);
           }
           $clean[$k] = (int) $v;
         }
@@ -99,7 +99,7 @@ class SettingsController extends BaseController
       }
       if (array_key_exists('footer_brand_html', $in)) {
         if (mb_strlen((string) $in['footer_brand_html']) > Settings::FOOTER_BRAND_MAX) {
-          throw new ApiException('sow_invalid_setting', 'The footer text is too long.', 422);
+          throw new ApiException('ow_earn_reward_invalid_setting', 'The footer text is too long.', 422);
         }
         $in['footer_brand_html'] = Settings::sanitizeFooterBrand($in['footer_brand_html']);
       }
@@ -145,14 +145,14 @@ class SettingsController extends BaseController
       $checks = ['shoutbox_min_days' => [0, 365], 'shoutbox_rate_per_hour' => [1, 100], 'shoutbox_max_length' => [1, 500]];
       foreach ($checks as $k => [$min, $max]) {
         if (isset($in[$k]) && (!is_numeric($in[$k]) || $in[$k] < $min || $in[$k] > $max)) {
-          throw new ApiException('sow_invalid_setting', esc_html("{$k} must be between {$min} and {$max}."), 422);
+          throw new ApiException('ow_earn_reward_invalid_setting', esc_html("{$k} must be between {$min} and {$max}."), 422);
         }
       }
       if (isset($in['shoutbox_max_length'])) {
         $in['shoutbox_max_length'] = min(280, (int) $in['shoutbox_max_length']); // column is VARCHAR(280)
       }
       if (isset($in['shoutbox_min_lifetime_earned_usd']) && (float) $in['shoutbox_min_lifetime_earned_usd'] < 0) {
-        throw new ApiException('sow_invalid_setting', 'Minimum earnings must be ≥ 0.', 422);
+        throw new ApiException('ow_earn_reward_invalid_setting', 'Minimum earnings must be ≥ 0.', 422);
       }
       if (isset($in['shoutbox_profanity_list'])) {
         // prohibited words: one per line or comma separated; trimmed, lower-cased, de-duplicated
@@ -195,7 +195,7 @@ class SettingsController extends BaseController
       $in = $this->body();
       if (!empty($in['arm'])) {
         if (($in['confirm'] ?? '') !== 'DELETE') {
-          throw new ApiException('sow_confirm_required', 'Type DELETE to confirm.', 422);
+          throw new ApiException('ow_earn_reward_confirm_required', 'Type DELETE to confirm.', 422);
         }
         update_option('simpleofferwall_delete_data_on_uninstall', 'DELETE', false);
         AuditService::log('uninstall_data_deletion_armed', 'settings');

@@ -2,6 +2,10 @@
 
 namespace SimpleOfferwall\Services;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /** Result of FraudService::evaluate(): the strongest action across matched rules + built-in checks. */
 final class FraudDecision
 {

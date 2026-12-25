@@ -2,6 +2,10 @@
 
 namespace SimpleOfferwall\Network;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /** Shared ayeT-Studios constants: whitelist (§3.4) and identity postback map (§11.6.3). */
 final class AyetstudiosDefaults
 {

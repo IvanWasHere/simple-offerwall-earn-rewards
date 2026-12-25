@@ -43,11 +43,11 @@ class ProfileService
     if (array_key_exists('display_name', $in)) {
       $name = trim(sanitize_text_field((string) $in['display_name']));
       if (mb_strlen($name) > 40) {
-        throw new ApiException('sow_invalid_name', esc_html__('Display name: maximum 40 characters.', 'simple-offerwall-earn-rewards'), 422);
+        throw new ApiException('ow_earn_reward_invalid_name', esc_html__('Display name: maximum 40 characters.', 'simple-offerwall-earn-rewards'), 422);
       }
       $words = (array) Settings::get('shoutbox_profanity_list', []);
       if ($name !== '' && ShoutboxService::filter($name, true, $words) !== $name) {
-        throw new ApiException('sow_invalid_name', esc_html__('Please choose another display name.', 'simple-offerwall-earn-rewards'), 422);
+        throw new ApiException('ow_earn_reward_invalid_name', esc_html__('Please choose another display name.', 'simple-offerwall-earn-rewards'), 422);
       }
       $f['display_name'] = $name !== '' ? $name : null;
     }
@@ -74,7 +74,7 @@ class ProfileService
   public static function deleteAccount(object $u, string $password): void
   {
     if (!password_verify($password, $u->password_hash)) {
-      throw new ApiException('sow_invalid_password', esc_html__('Password is incorrect.', 'simple-offerwall-earn-rewards'), 403);
+      throw new ApiException('ow_earn_reward_invalid_password', esc_html__('Password is incorrect.', 'simple-offerwall-earn-rewards'), 403);
     }
     Users::updateRow((int) $u->id, [
       'status' => 'deleted',
@@ -164,7 +164,7 @@ class ProfileService
     if (!Settings::get('live_feed_enabled', true)) {
       return [];
     }
-    $cached = get_transient('sow_live_feed');
+    $cached = get_transient('ow_earn_reward_live_feed');
     if (is_array($cached)) {
       return $cached;
     }
@@ -189,7 +189,7 @@ class ProfileService
       'source' => $names[$r->network] ?? ($r->network === 'bonus' ? 'Bonus' : ucfirst((string) $r->network)),
       'at' => $r->created_at,
     ], $rows);
-    set_transient('sow_live_feed', $out, 15);
+    set_transient('ow_earn_reward_live_feed', $out, 15);
     return $out;
   }
 

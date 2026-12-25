@@ -49,7 +49,7 @@ class MeController extends BaseController
       $body = $this->body();
       $answers = $body['answers'] ?? ($body === array_values($body) ? $body : []);
       if (!is_array($answers)) {
-        throw new ApiException('sow_invalid_answers', 'answers must be an array', 422);
+        throw new ApiException('ow_earn_reward_invalid_answers', 'answers must be an array', 422);
       }
       return SurveyService::saveAnswers($u, $answers, $this->request);
     });
@@ -96,10 +96,10 @@ class MeController extends BaseController
       $u = $this->requireUser();
       $d = UserDevices::findById($this->int('id'));
       if (!$d || (int) $d->user_id !== (int) $u->id) {
-        throw new ApiException('sow_not_found', esc_html__('Device not found.', 'simple-offerwall-earn-rewards'), 404);
+        throw new ApiException('ow_earn_reward_not_found', esc_html__('Device not found.', 'simple-offerwall-earn-rewards'), 404);
       }
       if ($this->session && (int) $this->session->device_id === (int) $d->id) {
-        throw new ApiException('sow_current_device', esc_html__('You cannot revoke the device you are using. Log out instead.', 'simple-offerwall-earn-rewards'), 409);
+        throw new ApiException('ow_earn_reward_current_device', esc_html__('You cannot revoke the device you are using. Log out instead.', 'simple-offerwall-earn-rewards'), 409);
       }
       UserDevices::updateRow((int) $d->id, ['is_banned' => 1]);
       global $wpdb;

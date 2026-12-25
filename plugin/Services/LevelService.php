@@ -2,6 +2,10 @@
 
 namespace SimpleOfferwall\Services;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /** XP & levels: 1 XP per coin earned; level n needs base × n² XP. Pure. */
 class LevelService
 {

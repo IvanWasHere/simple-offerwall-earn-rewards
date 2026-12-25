@@ -2,8 +2,12 @@
 
 namespace SimpleOfferwall\Network\Dto;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /**
- * Canonical offer row (§10.5.1) ready for upsert into wp_sow_offers.
+ * Canonical offer row (§10.5.1) ready for upsert into wp_ow_earn_reward_offers.
  * Array-backed so parsers can fill only the fields their network provides.
  */
 final class OfferRow implements \ArrayAccess

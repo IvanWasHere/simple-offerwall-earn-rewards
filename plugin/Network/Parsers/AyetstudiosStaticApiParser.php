@@ -4,6 +4,10 @@ namespace SimpleOfferwall\Network\Parsers;
 
 use SimpleOfferwall\Network\Dto\OfferRow;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /** /offers/get/{adslot}?apiKey=… → canonical row (§10.5.2 table). reward_usd is set by the catalog service. */
 class AyetstudiosStaticApiParser extends AbstractAyetParser
 {

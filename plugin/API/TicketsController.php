@@ -40,7 +40,7 @@ class TicketsController extends BaseController
       $u = $this->requireUser();
       $t = SupportTickets::findById($this->int('id'));
       if (!$t || (int) $t->user_id !== (int) $u->id) {
-        throw new ApiException('sow_not_found', esc_html__('Ticket not found.', 'simple-offerwall-earn-rewards'), 404);
+        throw new ApiException('ow_earn_reward_not_found', esc_html__('Ticket not found.', 'simple-offerwall-earn-rewards'), 404);
       }
       return TicketService::toPublic($t);
     });

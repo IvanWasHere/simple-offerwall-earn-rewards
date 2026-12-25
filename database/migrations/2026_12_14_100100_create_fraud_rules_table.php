@@ -7,13 +7,13 @@ if (!defined('ABSPATH')) {
 use SimpleOfferwall\WPBones\Database\Migration;
 
 /*
- * wp_sow_fraud_rules — see simple-offerwall-plan.md §5.
+ * wp_ow_earn_reward_fraud_rules — see simple-offerwall-plan.md §5.
  * Released migrations are never edited: schema changes go in a new migration.
  */
 return new class extends Migration {
   public function up()
   {
-    $this->create('sow_fraud_rules', "(
+    $this->create('ow_earn_reward_fraud_rules', "(
       id INT UNSIGNED NOT NULL AUTO_INCREMENT,
       name VARCHAR(120) NOT NULL,
       scope VARCHAR(20) NOT NULL,

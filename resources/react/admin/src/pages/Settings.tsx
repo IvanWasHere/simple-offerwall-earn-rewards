@@ -654,7 +654,7 @@ export function SettingsPage() {
       <ErrorBox error={res.error} onRetry={res.reload} />
       {meta?.using_fallback_key && (
         <Alert tone="warning">
-          Secrets are encrypted with a key stored in the database. Define <code>SOW_ENCRYPTION_KEY</code> in wp-config.php for stronger protection.
+          Secrets are encrypted with a key stored in the database. Define <code>OW_EARN_REWARD_ENCRYPTION_KEY</code> in wp-config.php for stronger protection.
         </Alert>
       )}
       {!draft && res.loading && <Spinner />}

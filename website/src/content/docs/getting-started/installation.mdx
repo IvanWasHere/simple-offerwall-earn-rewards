@@ -23,7 +23,7 @@ import { Steps, Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 1. **Upload the plugin.** Copy the plugin folder to `wp-content/plugins/`. It ships with `vendor/` and the built React apps in `assets/dist/`, so you don't need to build anything.
 
 2. **Activate it** in *Plugins*. Activation:
-   - creates all `wp_sow_*` tables (users, ledger, offers, stats, fraud, tickets, …),
+   - creates all `wp_ow_earn_reward_*` tables (users, ledger, offers, stats, fraud, tickets, …),
    - seeds default settings and fraud rules,
    - schedules the cron jobs,
    - creates **three default accounts**: `admin@example.com` (plugin admin), and `user1@example.com` and `user2@example.com` (portal users).
@@ -33,7 +33,7 @@ import { Steps, Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 4. **Add an encryption key** to `wp-config.php` (strongly recommended). API keys, secrets and gift-card codes are encrypted with it:
 
    ```php
-   define('SOW_ENCRYPTION_KEY', 'def00000…');
+   define('OW_EARN_REWARD_ENCRYPTION_KEY', 'def00000…');
    ```
 
    Generate a key with `vendor/bin/generate-defuse-key` from the plugin folder. Without it, a key is generated and stored in the database, and a banner reminds you.

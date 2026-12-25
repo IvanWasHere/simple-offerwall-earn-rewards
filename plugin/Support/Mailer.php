@@ -12,7 +12,7 @@ if (!defined('ABSPATH')) {
  */
 class Mailer
 {
-  public const HOOK = 'sow_send_mail';
+  public const HOOK = 'ow_earn_reward_send_mail';
 
   public static function queue(string $to, string $subject, string $body): void
   {

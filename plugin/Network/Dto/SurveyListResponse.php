@@ -2,6 +2,10 @@
 
 namespace SimpleOfferwall\Network\Dto;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 final class SurveyListResponse
 {
   public function __construct(

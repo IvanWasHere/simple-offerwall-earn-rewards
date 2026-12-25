@@ -5,7 +5,7 @@ description: How stats are counted and which background jobs keep the site runni
 
 ## Event-driven statistics
 
-Stats are counted **as things happen**. Every sign-up, login, click, conversion, chargeback, payout, ticket and chat message increments a daily counter (`wp_sow_daily_stats`). Campaign activity increments `wp_sow_campaign_daily_stats`. Both use an atomic upsert in the same request.
+Stats are counted **as things happen**. Every sign-up, login, click, conversion, chargeback, payout, ticket and chat message increments a daily counter (`wp_ow_earn_reward_daily_stats`). Campaign activity increments `wp_ow_earn_reward_campaign_daily_stats`. Both use an atomic upsert in the same request.
 
 Admin pages read only these tables, so dashboards stay fast however large the ledger grows. A nightly job **reconciles** yesterday's counters against the raw tables and logs any correction.
 
@@ -15,13 +15,13 @@ Admin pages read only these tables, so dashboards stay fast however large the le
 
 | Hook | Frequency | What it does |
 | --- | --- | --- |
-| `sow_refresh_offers` | every 5 min | Refreshes Static API catalogs that are due |
-| `sow_promote_pending_tx` | hourly | Moves pending credits to confirmed after their hold |
-| `sow_leaderboard_payout` | hourly | Pays prizes for finished leaderboard periods (if enabled) |
-| `sow_refresh_ayet_whitelist` | weekly | Refreshes postback IP whitelists |
-| `sow_refresh_profilers` | daily | Refreshes survey profiler questions (if a URL is configured) |
-| `sow_reconcile_stats` | daily | Reconciles yesterday's stats |
-| `sow_expire_old_offers` | daily | Ends expired offers and deletes stale ones |
-| `sow_prune_*` | daily | Prunes old impressions, fraud events, sessions, campaign stats and chat |
+| `ow_earn_reward_refresh_offers` | every 5 min | Refreshes Static API catalogs that are due |
+| `ow_earn_reward_promote_pending_tx` | hourly | Moves pending credits to confirmed after their hold |
+| `ow_earn_reward_leaderboard_payout` | hourly | Pays prizes for finished leaderboard periods (if enabled) |
+| `ow_earn_reward_refresh_ayet_whitelist` | weekly | Refreshes postback IP whitelists |
+| `ow_earn_reward_refresh_profilers` | daily | Refreshes survey profiler questions (if a URL is configured) |
+| `ow_earn_reward_reconcile_stats` | daily | Reconciles yesterday's stats |
+| `ow_earn_reward_expire_old_offers` | daily | Ends expired offers and deletes stale ones |
+| `ow_earn_reward_prune_*` | daily | Prunes old impressions, fraud events, sessions, campaign stats and chat |
 
 Run them reliably with a [system cron](/getting-started/installation/#system-cron-recommended).

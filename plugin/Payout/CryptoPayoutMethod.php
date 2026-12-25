@@ -4,6 +4,10 @@ namespace SimpleOfferwall\Payout;
 
 use SimpleOfferwall\Support\Settings;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /** Crypto: manual fulfilment, admin pastes the on-chain tx hash (§12.3). */
 class CryptoPayoutMethod extends AbstractPayoutMethod
 {

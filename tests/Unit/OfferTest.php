@@ -9,7 +9,7 @@ final class OfferTest extends TestCase
 {
   public function test_offerwall_api_parser(): void
   {
-    $row = (new AyetstudiosOfferwallApiParser())->parseOffer(sow_fixture('offerwall_api_offer.json'), 20);
+    $row = (new AyetstudiosOfferwallApiParser())->parseOffer(ow_earn_reward_fixture('offerwall_api_offer.json'), 20);
     $this->assertSame(61, $row['network_offer_id']);
     $this->assertSame(20, $row['adslot_id']);
     $this->assertSame('cpe', $row['conversion_type']);
@@ -29,7 +29,7 @@ final class OfferTest extends TestCase
 
   public function test_static_api_parser(): void
   {
-    [$cpi, $cpe] = sow_fixture('static_api_offers.json');
+    [$cpi, $cpe] = ow_earn_reward_fixture('static_api_offers.json');
     $p = new AyetstudiosStaticApiParser();
     $a = $p->parseOffer($cpi, 30);
     $this->assertSame(1.2, $a['payout_usd']);

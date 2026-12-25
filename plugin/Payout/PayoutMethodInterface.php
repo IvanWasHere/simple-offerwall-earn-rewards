@@ -2,6 +2,10 @@
 
 namespace SimpleOfferwall\Payout;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /** §12.1 */
 interface PayoutMethodInterface
 {

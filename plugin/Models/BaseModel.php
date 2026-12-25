@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Base for every wp_sow_* model: the WP Bones query builder (Users::where(...)->get())
+ * Base for every wp_ow_earn_reward_* model: the WP Bones query builder (Users::where(...)->get())
  * plus prepared-statement helpers for the hot paths (atomic counters, upserts, pagination).
  * All SQL goes through $wpdb->prepare() (§16).
  */

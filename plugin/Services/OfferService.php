@@ -79,10 +79,10 @@ class OfferService
       }
     }
 
-    // offerwall_api — fetched per user (cached 60s) and saved as campaigns in wp_sow_offers;
+    // offerwall_api — fetched per user (cached 60s) and saved as campaigns in wp_ow_earn_reward_offers;
     // the network already targeted the list, so these rows are shown without our matcher.
     foreach (Providers::enabled(['offerwall_api']) as $p) {
-      $key = 'sow_owapi_' . $user->id . '_' . $p->code . '_' . md5($sort);
+      $key = 'ow_earn_reward_owapi_' . $user->id . '_' . $p->code . '_' . md5($sort);
       $ids = get_transient($key);
       if (!is_array($ids)) {
         $ids = [];
@@ -177,7 +177,7 @@ class OfferService
     return str_replace([rawurlencode($extId), urlencode($extId), $extId], '{external_identifier}', $url);
   }
 
-  /** §10.5.5 — offer ids are wp_sow_offers.id for both static_api and offerwall_api campaigns. */
+  /** §10.5.5 — offer ids are wp_ow_earn_reward_offers.id for both static_api and offerwall_api campaigns. */
   public static function open(object $user, string $offerId, \WP_REST_Request $req): array
   {
     $deviceId = DeviceService::activeDeviceId((int) $user->id);
@@ -185,15 +185,15 @@ class OfferService
 
     $offer = ctype_digit($offerId) ? Offers::findById((int) $offerId) : null;
     if (!$offer || !in_array($offer->offer_status, ['active', 'new'], true)) {
-      throw new ApiException('sow_not_found', esc_html__('This offer is no longer available.', 'simple-offerwall-earn-rewards'), 404);
+      throw new ApiException('ow_earn_reward_not_found', esc_html__('This offer is no longer available.', 'simple-offerwall-earn-rewards'), 404);
     }
     $provider = Providers::findByCode($offer->network);
     if (!$provider || !(int) $provider->is_enabled) {
-      throw new ApiException('sow_not_found', esc_html__('This offer is no longer available.', 'simple-offerwall-earn-rewards'), 404);
+      throw new ApiException('ow_earn_reward_not_found', esc_html__('This offer is no longer available.', 'simple-offerwall-earn-rewards'), 404);
     }
     $o = (array) $offer;
     if (!OfferMatcher::notCappedToday($o, self::clicksToday((int) $offer->id))) {
-      throw new ApiException('sow_capped', esc_html__('This offer reached its daily cap. Try again tomorrow.', 'simple-offerwall-earn-rewards'), 410);
+      throw new ApiException('ow_earn_reward_capped', esc_html__('This offer reached its daily cap. Try again tomorrow.', 'simple-offerwall-earn-rewards'), 410);
     }
     $custom = [
       'custom_1' => $deviceId,
@@ -208,7 +208,7 @@ class OfferService
       $url = $adapter ? $adapter->resolveClickUrl($user, $offer, $custom) : null;
     } catch (\Throwable $e) {
       SurveyService::recordProviderError($provider, wp_specialchars_decode($e->getMessage(), ENT_QUOTES));
-      throw new ApiException('sow_offer_unavailable', esc_html__('This offer could not be opened right now. Please try again.', 'simple-offerwall-earn-rewards'), 503);
+      throw new ApiException('ow_earn_reward_offer_unavailable', esc_html__('This offer could not be opened right now. Please try again.', 'simple-offerwall-earn-rewards'), 503);
     }
     $url = $url ?? OfferMatcher::buildClickUrl((string) $offer->tracking_link_tpl, $extId, $custom);
     OfferImpressions::insertRow(['user_id' => (int) $user->id, 'offer_id' => (int) $offer->id, 'event' => 'clicked', 'device_id' => $deviceId, 'ip' => ClientContext::ip(), 'created_at' => current_time('mysql')]);
@@ -234,7 +234,7 @@ class OfferService
     if (!$rows) {
       return ['items' => [], 'pending_coins' => 0, 'earned_coins' => 0];
     }
-    // the ledger stores the network's campaign id, not wp_sow_offers.id
+    // the ledger stores the network's campaign id, not wp_ow_earn_reward_offers.id
     $credits = $wpdb->get_results($wpdb->prepare(
       "SELECT network, offer_id, SUM(CASE WHEN status = 'confirmed' THEN reward_usd ELSE 0 END) AS earned, SUM(CASE WHEN status IN ('pending','held') THEN reward_usd ELSE 0 END) AS pending FROM %i WHERE user_id = %d AND type = 'credit' AND offer_id IS NOT NULL GROUP BY network, offer_id",
       Transactions::t(),

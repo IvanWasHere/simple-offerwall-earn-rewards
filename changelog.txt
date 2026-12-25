@@ -1,0 +1,49 @@
+Simple Offerwall Earn Rewards: changelog
+
+= 0.1.0 =
+* New providers: Torox Publisher API, BitLabs Offers API and BitLabs Surveys API.
+* Add more plugin admins under Settings → Admins.
+* On wide screens the chat now sits next to the page instead of covering it.
+* Fix: the ready-made ayeT-Studios callback URL is shown for every ayeT-Studios network, whatever its code.
+
+= 0.0.7 =
+* New default user dashboard: side menu, wallet page, races, level program, affiliates page, help center, and light and dark modes.
+* My Tasks: users can find the offers they started, with pending and earned rewards.
+* FAQ: edit the Help Center questions and answers under Settings → FAQ (basic formatting and links, {currency} and {rate} placeholders).
+* Admin image fields (gift card and payout method images) can pick images from the media library, and previews show when an image is missing or fails to load.
+* The previous dashboard is now a separate dashboard theme, SOW Classic. To keep it, install the `sow-classic` theme and activate it under Settings → Themes.
+
+= 0.0.6 =
+* Fix: activating the plugin on a fresh site failed with "Unknown column 'referral_code'" while creating the default accounts. The default accounts are now created after all other database updates.
+
+= 0.0.5 =
+* Footer text: edit the brand block of the user portal footer (logo, description, contact details) with the WordPress editor under Settings → General → Footer text.
+* Support tickets per hour: new velocity limit under Settings → Fraud (0 = no limit, the default). Velocity limits now have readable labels and are validated on save.
+* The user portal footer now shows only the links you define under Settings → General → Footer links; the built-in Explore, Bonus and Support columns were removed (those pages stay in the main menu).
+* Fix: gift card and other payouts were still blocked for new accounts after lowering "Min account age for payouts". A duplicate default fraud rule ("Block account < 7d old") also enforced 7 days; it is no longer created, and the untouched default is turned off on update. The setting under Settings → Payouts is now the only place to change the waiting time.
+
+= 0.0.4 =
+* Footer links: add your own links (Terms of Service, Privacy Policy, social profiles…) to the user portal footer under Settings → General → Footer links. The placeholder Terms and Privacy links were removed.
+* Withdraw page: new accounts see when their first withdrawal unlocks (minimum account age) instead of an error after submitting, and gift card values outside the payout minimum/maximum are shown as unavailable.
+* VPN/proxy detection (IP lookups via ipapi.co / ipinfo.io) is now off by default; turn it on under Settings → Fraud.
+* The readme documents every external service the plugin can contact and where to find the source code of the built React apps.
+
+= 0.0.3 =
+* WordPress.org Plugin Check compliance: prepared SQL with identifier placeholders, escaped error messages, translator comments, sanitized request headers.
+* The user portal and admin panel now use the React bundled with WordPress instead of shipping their own copy (smaller downloads).
+* Text domain is now `simple-offerwall-earn-rewards` (translations load from `/languages`).
+* Requires WordPress 6.6 or later.
+* Theme API functions renamed from `sow_*` to `simpleofferwall_*` (`simpleofferwall_theme_enqueue_app`, `simpleofferwall_theme_enqueue_default_spa`, `simpleofferwall_theme_config`, `simpleofferwall_dashboard_url`); the `simple-offerwall_loaded` action is now `simpleofferwall_loaded`.
+
+= 0.0.2 =
+* Dashboard themes: WordPress themes with a `SimpleOfferwall Theme` header are detected and can be activated. Two new themes, SOW Arcade and SOW Ledger.
+* Offerwall titles are editable, and network logos can be picked from or uploaded to the WordPress media library.
+* New offerwall presets for Lootably, AdGate Rewards and RevU, selectable in the *Add network* dialog.
+* New PrimeEarn Offers API adapter: per-user offers, fresh click links per user, status-aware postbacks.
+* Postback maps: optional "ignore" rule for progress/pending callbacks, SHA-1 and full-URL signatures, case-insensitive chargeback prefixes.
+* Web offerwalls open in a modal. New admin Offers page.
+* Admin tables (Transactions, Users, Payouts, Offers) fit the screen without horizontal scrolling.
+* The chat shows usernames.
+
+= 0.0.1 =
+* First tagged release.

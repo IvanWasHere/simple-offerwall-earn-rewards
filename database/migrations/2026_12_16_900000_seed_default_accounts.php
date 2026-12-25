@@ -12,7 +12,7 @@ use SimpleOfferwall\WPBones\Database\Migration;
  * simpleofferwall_seeded_credentials so the wp-admin Settings page can show them once.
  *
  * Keep this migration LAST: it goes through the live AuthService / DeviceService code, which
- * writes every current column of sow_users / sow_user_devices. When a later migration adds a
+ * writes every current column of ow_earn_reward_users / ow_earn_reward_user_devices. When a later migration adds a
  * column that code writes, rename this file again so it still sorts after it. Re-running it is
  * safe: accounts that already exist are skipped.
  */

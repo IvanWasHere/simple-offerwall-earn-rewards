@@ -10,17 +10,18 @@ define('ABSPATH', __DIR__ . '/');
 define('DAY_IN_SECONDS', 86400);
 define('HOUR_IN_SECONDS', 3600);
 
-$GLOBALS['sow_test_options'] = [];
+$GLOBALS['ow_earn_reward_test_options'] = [];
 
 function wp_json_encode($data, $flags = 0) { return json_encode($data, $flags); }
 function wp_strip_all_tags($s) { return trim(strip_tags((string) $s)); }
-function get_option($k, $d = false) { return $GLOBALS['sow_test_options'][$k] ?? $d; }
-function update_option($k, $v) { $GLOBALS['sow_test_options'][$k] = $v; return true; }
-function add_option($k, $v) { $GLOBALS['sow_test_options'][$k] = $v; return true; }
+function get_option($k, $d = false) { return $GLOBALS['ow_earn_reward_test_options'][$k] ?? $d; }
+function update_option($k, $v) { $GLOBALS['ow_earn_reward_test_options'][$k] = $v; return true; }
+function add_option($k, $v) { $GLOBALS['ow_earn_reward_test_options'][$k] = $v; return true; }
 function current_time($type) { return $type === 'timestamp' ? time() : gmdate($type === 'mysql' ? 'Y-m-d H:i:s' : $type); }
 function apply_filters($tag, $value) { return $value; }
 function is_email($e) { return (bool) filter_var($e, FILTER_VALIDATE_EMAIL); }
 function __($s) { return $s; }
+function wp_parse_url($url, $component = -1) { return parse_url($url, $component); }
 function wp_unslash($v) { return is_string($v) ? stripslashes($v) : $v; }
 function esc_html($s) { return htmlspecialchars((string) $s, ENT_QUOTES); }
 function wp_kses($s, $allowed) {
@@ -43,7 +44,7 @@ function esc_url_raw($url, $protocols = null) {
 
 require __DIR__ . '/../vendor/autoload.php';
 
-function sow_fixture(string $name): array
+function ow_earn_reward_fixture(string $name): array
 {
   return json_decode(file_get_contents(__DIR__ . '/fixtures/' . $name), true);
 }

@@ -54,7 +54,7 @@ class SurveyService
         profileAnswers: $answers,
         deviceId: $deviceId,
       );
-      $cacheKey = 'sow_surveys_' . $user->id . '_' . md5($provider->code . serialize([$sr->sort, $sr->numSurveys, $sr->minimumPayout, $sr->targeting, $answers, (int) get_transient('sow_surveys_rev_' . $user->id)]));
+      $cacheKey = 'ow_earn_reward_surveys_' . $user->id . '_' . md5($provider->code . serialize([$sr->sort, $sr->numSurveys, $sr->minimumPayout, $sr->targeting, $answers, (int) get_transient('ow_earn_reward_surveys_rev_' . $user->id)]));
       $resp = get_transient($cacheKey);
       if (!$resp) {
         $resp = $adapter->getSurveyList($sr);
@@ -159,10 +159,10 @@ class SurveyService
   {
     $d = \SimpleOfferwall\Support\Crypto::decryptArray($token);
     if (!$d || (int) ($d['u'] ?? 0) !== (int) $user->id || empty($d['url'])) {
-      throw new ApiException('sow_not_found', esc_html__('Survey not found. Please refresh the list.', 'simple-offerwall-earn-rewards'), 404);
+      throw new ApiException('ow_earn_reward_not_found', esc_html__('Survey not found. Please refresh the list.', 'simple-offerwall-earn-rewards'), 404);
     }
     if ((int) ($d['exp'] ?? 0) < time()) {
-      throw new ApiException('sow_expired', esc_html__('This survey has expired. Please refresh the list.', 'simple-offerwall-earn-rewards'), 410);
+      throw new ApiException('ow_earn_reward_expired', esc_html__('This survey has expired. Please refresh the list.', 'simple-offerwall-earn-rewards'), 410);
     }
     $since1h = simpleofferwall_now('-1 hour');
     $since1d = simpleofferwall_now('-1 day');
@@ -170,14 +170,14 @@ class SurveyService
     $day = FraudService::countEvents('survey_opened', (int) $user->id, $since1d);
     if (FraudService::velocityExceeded('survey_opens_per_hour', $hour, (int) Settings::get('velocity.survey_opens_per_hour', 20), (int) $user->id)
       || FraudService::velocityExceeded('survey_opens_per_day', $day, (int) Settings::get('velocity.survey_opens_per_day', 100), (int) $user->id)) {
-      throw new ApiException('sow_velocity', esc_html__('You have opened too many surveys recently. Please take a break and try again later.', 'simple-offerwall-earn-rewards'), 429);
+      throw new ApiException('ow_earn_reward_velocity', esc_html__('You have opened too many surveys recently. Please take a break and try again later.', 'simple-offerwall-earn-rewards'), 429);
     }
     $name = ucfirst((string) ($d['c'] ?: 'survey')) . ' survey #' . (int) $d['s'];
     FraudService::logEvent('survey_opened', (int) $user->id, ['network' => $d['n'], 'survey_id' => (int) $d['s'], 'name' => $name], 'info');
     StatsService::incrementDaily(['clicks' => 1]);
     StatsService::incrementCampaign((string) $d['n'], 'survey', (int) $d['s'], $name, ['clicks' => 1]);
     // opened links are used up at some networks (BitLabs): the next list must be fetched again
-    set_transient('sow_surveys_rev_' . $user->id, time(), 300);
+    set_transient('ow_earn_reward_surveys_rev_' . $user->id, time(), 300);
     return ['redirect_url' => (string) $d['url']];
   }
 
@@ -230,12 +230,12 @@ class SurveyService
         $allowed = array_column($q['options'], 'value');
         if ($allowed && !in_array((string) $value, $allowed, true)) {
           /* translators: %s: profile question label */
-          throw new ApiException('sow_invalid_answer', sprintf(esc_html__('Invalid answer for "%s".', 'simple-offerwall-earn-rewards'), esc_html($q['label'])), 422);
+          throw new ApiException('ow_earn_reward_invalid_answer', sprintf(esc_html__('Invalid answer for "%s".', 'simple-offerwall-earn-rewards'), esc_html($q['label'])), 422);
         }
       } elseif ($q['kind'] === 'date') {
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $value)) {
           /* translators: %s: profile question label */
-          throw new ApiException('sow_invalid_answer', sprintf(esc_html__('Please enter a date for "%s".', 'simple-offerwall-earn-rewards'), esc_html($q['label'])), 422);
+          throw new ApiException('ow_earn_reward_invalid_answer', sprintf(esc_html__('Please enter a date for "%s".', 'simple-offerwall-earn-rewards'), esc_html($q['label'])), 422);
         }
       }
       $value = mb_substr(sanitize_text_field((string) $value), 0, 500);

@@ -27,7 +27,7 @@ export const SECTIONS: Section[] = [
   { key: 'settings', path: '/settings', label: 'Settings', wpSlug: 'simpleofferwall_settings', icon: '⚙' },
 ];
 
-const DISMISS_KEY = 'sow_admin_fallback_key_dismissed';
+const DISMISS_KEY = 'ow_earn_reward_admin_fallback_key_dismissed';
 
 export function FallbackKeyBanner() {
   const [hidden, setHidden] = useState(() => {
@@ -51,7 +51,7 @@ export function FallbackKeyBanner() {
       }}
     >
       <strong>Encryption key stored in the database.</strong> Network credentials and other secrets are encrypted with a fallback key kept in
-      wp_options. For better protection define <code>SOW_ENCRYPTION_KEY</code> in <code>wp-config.php</code> (then re-save secrets).
+      wp_options. For better protection define <code>OW_EARN_REWARD_ENCRYPTION_KEY</code> in <code>wp-config.php</code> (then re-save secrets).
     </Alert>
   );
 }

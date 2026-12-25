@@ -19,7 +19,7 @@ class RewriteServiceProvider extends ServiceProvider
   public function register()
   {
     self::addRules();
-    add_filter('query_vars', fn($v) => array_merge($v, ['sow_page', 'sow_path']));
+    add_filter('query_vars', fn($v) => array_merge($v, ['ow_earn_reward_page', 'ow_earn_reward_path']));
     add_action('template_redirect', [$this, 'serve'], 0);
     // every request, not just wp-admin: endpoints can also be changed from the standalone admin panel
     add_action('wp_loaded', function () {
@@ -35,19 +35,19 @@ class RewriteServiceProvider extends ServiceProvider
   {
     $user = trim(Settings::userBase(), '/');
     $admin = trim(Settings::adminBase(), '/');
-    add_rewrite_rule('^' . preg_quote($admin, '#') . '/?$', 'index.php?sow_page=admin_home', 'top');
-    add_rewrite_rule('^' . preg_quote($admin, '#') . '/(.+)?$', 'index.php?sow_page=admin_app&sow_path=$matches[1]', 'top');
+    add_rewrite_rule('^' . preg_quote($admin, '#') . '/?$', 'index.php?ow_earn_reward_page=admin_home', 'top');
+    add_rewrite_rule('^' . preg_quote($admin, '#') . '/(.+)?$', 'index.php?ow_earn_reward_page=admin_app&ow_earn_reward_path=$matches[1]', 'top');
     // alias: <user endpoint>/admin (e.g. /surveys/admin) also opens the admin panel
     if ($user . '/admin' !== $admin) {
-      add_rewrite_rule('^' . preg_quote($user, '#') . '/admin/?$', 'index.php?sow_page=admin_home', 'top');
+      add_rewrite_rule('^' . preg_quote($user, '#') . '/admin/?$', 'index.php?ow_earn_reward_page=admin_home', 'top');
     }
-    add_rewrite_rule('^' . preg_quote($user, '#') . '/?$', 'index.php?sow_page=user_home', 'top');
-    add_rewrite_rule('^' . preg_quote($user, '#') . '/(.+)?$', 'index.php?sow_page=user_app&sow_path=$matches[1]', 'top');
+    add_rewrite_rule('^' . preg_quote($user, '#') . '/?$', 'index.php?ow_earn_reward_page=user_home', 'top');
+    add_rewrite_rule('^' . preg_quote($user, '#') . '/(.+)?$', 'index.php?ow_earn_reward_page=user_app&ow_earn_reward_path=$matches[1]', 'top');
   }
 
   public function serve(): void
   {
-    $page = get_query_var('sow_page');
+    $page = get_query_var('ow_earn_reward_page');
     if (!$page) {
       return;
     }
@@ -69,7 +69,7 @@ class RewriteServiceProvider extends ServiceProvider
 
   /**
    * Independent admin panel on /survey/admin (§1.2): its own login with plugin admin accounts
-   * (wp_sow_users.role = 'admin'), separate from WordPress users. The SPA shows a login screen and
+   * (wp_ow_earn_reward_users.role = 'admin'), separate from WordPress users. The SPA shows a login screen and
    * authenticates every /admin/* call with a bearer token (AdminGate).
    */
   private function serveAdmin(): void

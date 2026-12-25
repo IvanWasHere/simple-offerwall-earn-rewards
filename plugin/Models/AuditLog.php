@@ -6,10 +6,10 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
-/** wp_sow_audit_log (plan §5). */
+/** wp_ow_earn_reward_audit_log (plan §5). */
 class AuditLog extends BaseModel
 {
-  protected $table = 'sow_audit_log';
+  protected $table = 'ow_earn_reward_audit_log';
 
   protected static array $jsonColumns = ['detail'];
 }

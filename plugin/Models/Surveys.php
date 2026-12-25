@@ -6,8 +6,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
-/** wp_sow_surveys (plan §5). */
+/** wp_ow_earn_reward_surveys (plan §5). */
 class Surveys extends BaseModel
 {
-  protected $table = 'sow_surveys';
+  protected $table = 'ow_earn_reward_surveys';
 }

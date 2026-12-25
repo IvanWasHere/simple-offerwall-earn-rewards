@@ -27,7 +27,7 @@ if (!defined('ABSPATH')) {
 
 /**
  * Adapter registration (simpleofferwall_networks filter, §9.2) and its sync into
- * wp_sow_providers (§5.12). Also instantiates adapters from provider rows.
+ * wp_ow_earn_reward_providers (§5.12). Also instantiates adapters from provider rows.
  */
 class NetworkRegistry
 {
@@ -120,7 +120,7 @@ class NetworkRegistry
   {
     $type = (string) ($in['type'] ?? '');
     if (!in_array($type, ['survey_api', 'offerwall_api', 'static_api', 'iframe', 'redirect'], true)) {
-      throw new ApiException('sow_invalid_type', 'Choose a network type.', 422);
+      throw new ApiException('ow_earn_reward_invalid_type', 'Choose a network type.', 422);
     }
     $reg = self::registered();
     if (in_array($type, ['iframe', 'redirect'], true)) {
@@ -132,26 +132,26 @@ class NetworkRegistry
     } else {
       $key = (string) ($in['adapter'] ?? '');
       if (!isset($reg[$key])) {
-        throw new ApiException('sow_invalid_adapter', 'Choose the adapter that parses this API.', 422);
+        throw new ApiException('ow_earn_reward_invalid_adapter', 'Choose the adapter that parses this API.', 422);
       }
       $probe = new $reg[$key]();
       if ($probe->getIntegrationMode() !== $type) {
-        throw new ApiException('sow_invalid_adapter', esc_html('That adapter handles ' . $probe->getIntegrationMode() . ', not ' . $type . '.'), 422);
+        throw new ApiException('ow_earn_reward_invalid_adapter', esc_html('That adapter handles ' . $probe->getIntegrationMode() . ', not ' . $type . '.'), 422);
       }
     }
     $name = trim(sanitize_text_field((string) ($in['name'] ?? '')));
     if ($name === '' || mb_strlen($name) > 120) {
-      throw new ApiException('sow_invalid_name', 'Name is required (max 120 characters).', 422);
+      throw new ApiException('ow_earn_reward_invalid_name', 'Name is required (max 120 characters).', 422);
     }
     $code = strtolower(trim((string) ($in['code'] ?? '')));
     if ($code === '') {
       $code = trim(preg_replace('/[^a-z0-9]+/', '_', strtolower(remove_accents($name))), '_');
     }
     if (!preg_match('/^[a-z0-9_]{2,40}$/', $code) || in_array($code, ['admin', 'bonus', 'referral'], true)) {
-      throw new ApiException('sow_invalid_code', 'Code: 2–40 lowercase letters, digits or underscores (not admin/bonus/referral).', 422);
+      throw new ApiException('ow_earn_reward_invalid_code', 'Code: 2–40 lowercase letters, digits or underscores (not admin/bonus/referral).', 422);
     }
     if (Providers::findByCode($code)) {
-      throw new ApiException('sow_code_taken', 'A network with this code already exists.', 409);
+      throw new ApiException('ow_earn_reward_code_taken', 'A network with this code already exists.', 409);
     }
     $now = current_time('mysql');
     $hash = Providers::generateHash();
@@ -206,7 +206,7 @@ class NetworkRegistry
   {
     global $wpdb;
     if (self::hasTransactions($provider)) {
-      throw new ApiException('sow_has_history', 'This network has transactions, so it can only be archived (its history must keep a valid reference).', 409);
+      throw new ApiException('ow_earn_reward_has_history', 'This network has transactions, so it can only be archived (its history must keep a valid reference).', 409);
     }
     $wpdb->delete(simpleofferwall_table('offers'), ['network' => $provider->code]);
     Providers::deleteRow((int) $provider->id);

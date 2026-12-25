@@ -6,10 +6,10 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
-/** wp_sow_user_sessions (§5.3) — self-managed bearer sessions, token stored hashed. */
+/** wp_ow_earn_reward_user_sessions (§5.3) — self-managed bearer sessions, token stored hashed. */
 class UserSessions extends BaseModel
 {
-  protected $table = 'sow_user_sessions';
+  protected $table = 'ow_earn_reward_user_sessions';
 
   public static function findActiveByTokenHash(string $tokenHash): ?object
   {

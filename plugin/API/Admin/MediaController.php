@@ -55,22 +55,22 @@ class MediaController extends BaseController
     return $this->run(function () {
       $files = $this->request->get_file_params();
       if (empty($files['file']) || !is_array($files['file'])) {
-        throw new ApiException('sow_no_file', 'Choose an image to upload.', 422);
+        throw new ApiException('ow_earn_reward_no_file', 'Choose an image to upload.', 422);
       }
       $file = $files['file'];
       if (!empty($file['error'])) {
-        throw new ApiException('sow_upload_failed', 'The upload failed (PHP error ' . (int) $file['error'] . ').', 422);
+        throw new ApiException('ow_earn_reward_upload_failed', 'The upload failed (PHP error ' . (int) $file['error'] . ').', 422);
       }
       $check = wp_check_filetype_and_ext((string) $file['tmp_name'], (string) $file['name'], self::MIMES);
       if (empty($check['type']) || !in_array($check['type'], self::MIMES, true)) {
-        throw new ApiException('sow_invalid_image', 'Only JPG, PNG, GIF and WebP images can be uploaded.', 422);
+        throw new ApiException('ow_earn_reward_invalid_image', 'Only JPG, PNG, GIF and WebP images can be uploaded.', 422);
       }
       require_once ABSPATH . 'wp-admin/includes/file.php';
       require_once ABSPATH . 'wp-admin/includes/media.php';
       require_once ABSPATH . 'wp-admin/includes/image.php';
       $id = media_handle_upload('file', 0, [], ['test_form' => false, 'mimes' => self::MIMES]);
       if (is_wp_error($id)) {
-        throw new ApiException('sow_upload_failed', esc_html($id->get_error_message()), 422);
+        throw new ApiException('ow_earn_reward_upload_failed', esc_html($id->get_error_message()), 422);
       }
       AuditService::log('media_uploaded', 'attachment', (int) $id, ['name' => sanitize_file_name((string) $file['name'])]);
       return $this->response(self::toPublic(get_post($id)), 201);

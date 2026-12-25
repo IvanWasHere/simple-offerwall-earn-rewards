@@ -17,11 +17,11 @@ export interface SowAdminConfig {
 
 declare global {
   interface Window {
-    SOW_ADMIN?: Partial<SowAdminConfig>;
+    OW_EARN_REWARD_ADMIN?: Partial<SowAdminConfig>;
   }
 }
 
-const raw: Partial<SowAdminConfig> = (typeof window !== 'undefined' && window.SOW_ADMIN) || {};
+const raw: Partial<SowAdminConfig> = (typeof window !== 'undefined' && window.OW_EARN_REWARD_ADMIN) || {};
 
 export const CONFIG: SowAdminConfig = {
   apiBase: raw.apiBase || '/wp-json/simpleofferwall/v1',

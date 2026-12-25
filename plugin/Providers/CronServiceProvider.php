@@ -25,18 +25,18 @@ class CronServiceProvider extends ServiceProvider
 {
   /** hook => recurrence */
   public const JOBS = [
-    'sow_refresh_ayet_whitelist' => 'weekly',
-    'sow_promote_pending_tx' => 'hourly',
-    'sow_prune_fraud_events' => 'daily',
-    'sow_prune_sessions' => 'daily',
-    'sow_refresh_profilers' => 'daily',
-    'sow_refresh_offers' => 'sow_5min',
-    'sow_expire_old_offers' => 'daily',
-    'sow_prune_impressions' => 'daily',
-    'sow_reconcile_stats' => 'daily',
-    'sow_prune_campaign_stats' => 'daily',
-    'sow_prune_shoutbox' => 'daily',
-    'sow_leaderboard_payout' => 'hourly',
+    'ow_earn_reward_refresh_ayet_whitelist' => 'weekly',
+    'ow_earn_reward_promote_pending_tx' => 'hourly',
+    'ow_earn_reward_prune_fraud_events' => 'daily',
+    'ow_earn_reward_prune_sessions' => 'daily',
+    'ow_earn_reward_refresh_profilers' => 'daily',
+    'ow_earn_reward_refresh_offers' => 'ow_earn_reward_5min',
+    'ow_earn_reward_expire_old_offers' => 'daily',
+    'ow_earn_reward_prune_impressions' => 'daily',
+    'ow_earn_reward_reconcile_stats' => 'daily',
+    'ow_earn_reward_prune_campaign_stats' => 'daily',
+    'ow_earn_reward_prune_shoutbox' => 'daily',
+    'ow_earn_reward_leaderboard_payout' => 'hourly',
   ];
 
   public function register()
@@ -57,7 +57,7 @@ class CronServiceProvider extends ServiceProvider
 
   public static function schedules(array $s): array
   {
-    $s['sow_5min'] = ['interval' => 300, 'display' => 'Every 5 minutes (SimpleOfferwall)'];
+    $s['ow_earn_reward_5min'] = ['interval' => 300, 'display' => 'Every 5 minutes (SimpleOfferwall)'];
     if (!isset($s['weekly'])) {
       $s['weekly'] = ['interval' => WEEK_IN_SECONDS, 'display' => 'Once weekly'];
     }
@@ -83,7 +83,7 @@ class CronServiceProvider extends ServiceProvider
 
   private static function method(string $hook): string
   {
-    return lcfirst(str_replace(' ', '', ucwords(str_replace('_', ' ', substr($hook, 4)))));
+    return lcfirst(str_replace(' ', '', ucwords(str_replace('_', ' ', substr($hook, strlen('ow_earn_reward_'))))));
   }
 
   public function refreshAyetWhitelist(): void

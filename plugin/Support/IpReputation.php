@@ -21,7 +21,7 @@ class IpReputation
     if (!ClientContext::isPublicIp($ip) || !Settings::get('vpn_detection_enabled', false)) {
       return $empty;
     }
-    $key = 'sow_iprep_' . md5($ip);
+    $key = 'ow_earn_reward_iprep_' . md5($ip);
     $cached = get_transient($key);
     if (is_array($cached)) {
       return $cached;

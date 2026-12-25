@@ -38,7 +38,7 @@ class CoreServiceProvider extends ServiceProvider
         return;
       }
       echo '<div class="notice notice-warning"><p><strong>SimpleOfferwall:</strong> '
-        . esc_html__('Secrets are encrypted with a key stored in the database. For better security add SOW_ENCRYPTION_KEY to wp-config.php (generate one with vendor/bin/generate-defuse-key) — existing secrets must then be re-entered.', 'simple-offerwall-earn-rewards')
+        . esc_html__('Secrets are encrypted with a key stored in the database. For better security add OW_EARN_REWARD_ENCRYPTION_KEY to wp-config.php (generate one with vendor/bin/generate-defuse-key) — existing secrets must then be re-entered.', 'simple-offerwall-earn-rewards')
         . '</p></div>';
     });
   }

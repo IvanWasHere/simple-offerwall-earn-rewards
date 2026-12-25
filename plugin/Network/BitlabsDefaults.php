@@ -2,6 +2,10 @@
 
 namespace SimpleOfferwall\Network;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /** Shared by the BitLabs survey and offer adapters — https://developer.bitlabs.ai/docs/callbacks */
 final class BitlabsDefaults
 {

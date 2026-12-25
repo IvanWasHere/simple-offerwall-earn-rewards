@@ -4,6 +4,10 @@ namespace SimpleOfferwall\Network\Parsers;
 
 use SimpleOfferwall\Network\Dto\OfferRow;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /** Torox GET /partner/campaigns object → canonical row. reward_usd is set by the catalog service. */
 class ToroxApiParser implements OfferParserInterface
 {

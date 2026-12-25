@@ -20,7 +20,7 @@ wp eval-file wp-content/plugins/<plugin-folder>/tests/integration-smoke.php
 ## Code layout
 
 ```text
-simple-offerwall.php          plugin header / bootstrap (WP Bones)
+simple-offerwall-earn-rewards.php plugin header / bootstrap (WP Bones)
 api/simpleofferwall/v1/       REST routes
 database/migrations/          schema + seeds (never edit released migrations)
 plugin/
@@ -28,7 +28,7 @@ plugin/
   Services/   business logic (Auth, Survey, Offer, Postback, Payout, Fraud, Rewards, Stats, Theme, …)
   Network/    adapters, parsers, DTOs
   Payout/     payout methods
-  Models/     wp_sow_* table models
+  Models/     wp_ow_earn_reward_* table models
   Providers/  WordPress hooks: rewrites, cron, admin
   Support/    settings, crypto, device detection, IP reputation, …
 resources/react/user|admin    React apps (Vite)
@@ -40,7 +40,7 @@ tests/                        PHPUnit + integration smoke test
 
 ## Database changes
 
-Schema changes are WP Bones migrations in `database/migrations/`. They run on activation and whenever the version changes, so bump `Version` in `simple-offerwall.php`.
+Schema changes are WP Bones migrations in `database/migrations/`. They run on activation and whenever the version changes, so bump `Version` in `simple-offerwall-earn-rewards.php`.
 
 ## This website
 

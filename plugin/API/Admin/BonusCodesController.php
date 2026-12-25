@@ -34,14 +34,14 @@ class BonusCodesController extends BaseController
     if ($create || isset($in['code'])) {
       $code = strtoupper(trim((string) ($in['code'] ?? '')));
       if (!preg_match('/^[A-Z0-9_-]{3,40}$/', $code)) {
-        throw new ApiException('sow_invalid_code', 'Code: 3–40 letters, digits, dashes or underscores.', 422);
+        throw new ApiException('ow_earn_reward_invalid_code', 'Code: 3–40 letters, digits, dashes or underscores.', 422);
       }
       $d['code'] = $code;
     }
     if ($create || isset($in['reward_coins'])) {
       $r = (int) ($in['reward_coins'] ?? 0);
       if ($r <= 0 || $r > 10000000) {
-        throw new ApiException('sow_invalid_reward', 'Reward must be a positive number of coins.', 422);
+        throw new ApiException('ow_earn_reward_invalid_reward', 'Reward must be a positive number of coins.', 422);
       }
       $d['reward_coins'] = $r;
     }
@@ -69,7 +69,7 @@ class BonusCodesController extends BaseController
       global $wpdb;
       $d = $this->validated($this->body(), true) + ['is_active' => 1, 'created_at' => current_time('mysql')];
       if ($wpdb->get_var($wpdb->prepare('SELECT 1 FROM %i WHERE code = %s', $this->t(), $d['code']))) {
-        throw new ApiException('sow_code_exists', 'That code already exists.', 409);
+        throw new ApiException('ow_earn_reward_code_exists', 'That code already exists.', 409);
       }
       $wpdb->insert($this->t(), $d);
       AuditService::log('bonus_code_created', 'bonus_code', (int) $wpdb->insert_id, $d);
@@ -83,7 +83,7 @@ class BonusCodesController extends BaseController
       global $wpdb;
       $id = $this->int('id');
       if (!$wpdb->get_var($wpdb->prepare('SELECT 1 FROM %i WHERE id = %d', $this->t(), $id))) {
-        throw new ApiException('sow_not_found', 'Code not found', 404);
+        throw new ApiException('ow_earn_reward_not_found', 'Code not found', 404);
       }
       $d = $this->validated($this->body(), false);
       unset($d['code']);

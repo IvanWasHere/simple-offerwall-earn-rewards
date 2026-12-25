@@ -5,6 +5,10 @@ namespace SimpleOfferwall\Payout;
 use SimpleOfferwall\Support\HttpClient;
 use SimpleOfferwall\Support\Settings;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /** PayPal: CSV mass-pay export by default; optional Payouts API on approve (§12.3). */
 class PaypalPayoutMethod extends AbstractPayoutMethod
 {

@@ -19,6 +19,9 @@
         "wpbones/wpbones": "^3.5.0",
         "defuse/php-encryption": "^2.4"
     },
+    "replace": {
+        "eftec/bladeone": "*"
+    },
     "autoload": {
         "psr-4": {
             "SimpleOfferwall\\": "plugin/"

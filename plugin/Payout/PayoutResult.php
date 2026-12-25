@@ -2,6 +2,10 @@
 
 namespace SimpleOfferwall\Payout;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 final class PayoutResult
 {
   /** @param string $status new payout status: approved|processing|paid */

@@ -2,6 +2,10 @@
 
 namespace SimpleOfferwall\Network\Dto;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 final class OfferListRequest
 {
   public function __construct(

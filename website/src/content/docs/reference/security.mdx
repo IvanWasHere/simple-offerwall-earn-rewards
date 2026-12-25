@@ -7,7 +7,7 @@ description: How SimpleOfferwall protects accounts, money and secrets.
 | --- | --- |
 | Passwords | Argon2id, with a bcrypt fallback |
 | Sessions | Random tokens stored only as SHA-256 hashes; revocable per session and device |
-| Secrets | API keys, profiling hashes, the PayPal secret and gift-card codes are encrypted with Defuse\Crypto (`SOW_ENCRYPTION_KEY`) |
+| Secrets | API keys, profiling hashes, the PayPal secret and gift-card codes are encrypted with Defuse\Crypto (`OW_EARN_REWARD_ENCRYPTION_KEY`) |
 | Credential reveal | Masked in the UI; *Reveal* is time-limited and audit-logged |
 | SQL | Every query goes through `$wpdb->prepare()` |
 | Front-end | No `dangerouslySetInnerHTML`; URLs are sanitised before rendering |
@@ -19,7 +19,7 @@ description: How SimpleOfferwall protects accounts, money and secrets.
 
 ## Recommendations
 
-- Define `SOW_ENCRYPTION_KEY` before adding any credentials.
+- Define `OW_EARN_REWARD_ENCRYPTION_KEY` before adding any credentials.
 - Serve everything over HTTPS.
 - Trust a proxy header only behind a real proxy.
 - Keep hold periods on chargeback-prone callback types.

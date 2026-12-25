@@ -68,17 +68,17 @@ class PayoutService
     $code = (string) ($input['method'] ?? '');
     $method = $methods[$code] ?? null;
     if (!$method || !$method->isEnabledForUser($user)) {
-      throw new ApiException('sow_invalid_method', esc_html__('This payout method is not available.', 'simple-offerwall-earn-rewards'), 422);
+      throw new ApiException('ow_earn_reward_invalid_method', esc_html__('This payout method is not available.', 'simple-offerwall-earn-rewards'), 422);
     }
     $amount = round((float) ($input['amount_usd'] ?? 0), 2);
     if ($amount < $method->getMinAmount() || $amount > $method->getMaxAmount()) {
       /* translators: 1: minimum payout amount in USD, 2: maximum payout amount in USD */
-      throw new ApiException('sow_invalid_amount', sprintf(esc_html__('Amount must be between $%1$s and $%2$s.', 'simple-offerwall-earn-rewards'), esc_html(number_format($method->getMinAmount(), 2)), esc_html(number_format($method->getMaxAmount(), 2))), 422);
+      throw new ApiException('ow_earn_reward_invalid_amount', sprintf(esc_html__('Amount must be between $%1$s and $%2$s.', 'simple-offerwall-earn-rewards'), esc_html(number_format($method->getMinAmount(), 2)), esc_html(number_format($method->getMaxAmount(), 2))), 422);
     }
     $destination = trim(sanitize_text_field((string) ($input['destination'] ?? '')));
     $valid = $method->validateDestination($destination, $input);
     if ($valid !== true) {
-      throw new ApiException('sow_invalid_destination', esc_html((string) $valid), 422);
+      throw new ApiException('ow_earn_reward_invalid_destination', esc_html((string) $valid), 422);
     }
     $fee = round($amount * $method->getFeePercent() / 100, 2);
     $total = $amount + $fee;
@@ -87,25 +87,25 @@ class PayoutService
     global $wpdb;
     $recent = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE user_id = %d AND requested_at >= %s AND status <> 'cancelled'", Payouts::t(), $user->id, simpleofferwall_now('-1 day')));
     if (FraudService::velocityExceeded('payout_requests_per_day', $recent, (int) Settings::get('velocity.payout_requests_per_day', 1), (int) $user->id)) {
-      throw new ApiException('sow_velocity', esc_html__('You can request one payout per 24 hours.', 'simple-offerwall-earn-rewards'), 429);
+      throw new ApiException('ow_earn_reward_velocity', esc_html__('You can request one payout per 24 hours.', 'simple-offerwall-earn-rewards'), 429);
     }
     $ageDays = Users::ageDays($user);
     $minAge = (int) Settings::get('payout_min_account_age_days', 7);
     if ($ageDays < $minAge) {
       FraudService::logEvent('payout_blocked', (int) $user->id, ['reason' => 'account_age', 'age_days' => $ageDays]);
       /* translators: %d: minimum account age in days */
-      throw new ApiException('sow_too_new', sprintf(esc_html__('Your account must be at least %d days old to request a payout.', 'simple-offerwall-earn-rewards'), esc_html($minAge)), 403);
+      throw new ApiException('ow_earn_reward_too_new', sprintf(esc_html__('Your account must be at least %d days old to request a payout.', 'simple-offerwall-earn-rewards'), esc_html($minAge)), 403);
     }
     $decision = FraudService::evaluate('payout', ['user' => FraudService::userContext($user), 'amount_usd' => $amount, 'method' => $code, 'destination' => $destination]);
     if ($decision->isBlocked()) {
       FraudService::logEvent('payout_blocked', (int) $user->id, ['reason' => $decision->reason, 'rule_id' => $decision->ruleId]);
-      throw new ApiException('sow_payout_blocked', esc_html__('Your payout request could not be accepted. Please contact support.', 'simple-offerwall-earn-rewards'), 403);
+      throw new ApiException('ow_earn_reward_payout_blocked', esc_html__('Your payout request could not be accepted. Please contact support.', 'simple-offerwall-earn-rewards'), 403);
     }
 
     $wpdb->query('START TRANSACTION');
     try {
       if (!Users::deductIfAvailable((int) $user->id, $total)) {
-        throw new ApiException('sow_insufficient_balance', esc_html__('Your balance is too low for this payout.', 'simple-offerwall-earn-rewards'), 422);
+        throw new ApiException('ow_earn_reward_insufficient_balance', esc_html__('Your balance is too low for this payout.', 'simple-offerwall-earn-rewards'), 422);
       }
       $now = current_time('mysql');
       $payoutId = Payouts::insertRow([
@@ -167,13 +167,13 @@ class PayoutService
   {
     if (!in_array($p->status, $statuses, true)) {
       /* translators: %s: current payout status */
-      throw new ApiException('sow_invalid_state', sprintf(esc_html__('Payout is %s.', 'simple-offerwall-earn-rewards'), esc_html($p->status)), 409);
+      throw new ApiException('ow_earn_reward_invalid_state', sprintf(esc_html__('Payout is %s.', 'simple-offerwall-earn-rewards'), esc_html($p->status)), 409);
     }
   }
 
   public static function approve(int $id): object
   {
-    $p = Payouts::findById($id) ?? throw new ApiException('sow_not_found', 'Payout not found', 404);
+    $p = Payouts::findById($id) ?? throw new ApiException('ow_earn_reward_not_found', 'Payout not found', 404);
     self::mustBe($p, ['requested']);
     $method = self::methods()[$p->method] ?? null;
     $result = $method ? $method->initiate($p) : new \SimpleOfferwall\Payout\PayoutResult('approved');
@@ -191,15 +191,15 @@ class PayoutService
 
   public static function reject(int $id, string $reason): object
   {
-    $p = Payouts::findById($id) ?? throw new ApiException('sow_not_found', 'Payout not found', 404);
+    $p = Payouts::findById($id) ?? throw new ApiException('ow_earn_reward_not_found', 'Payout not found', 404);
     self::mustBe($p, ['requested', 'approved', 'processing']);
     if (trim($reason) === '') {
-      throw new ApiException('sow_reason_required', 'A rejection reason is required.', 422);
+      throw new ApiException('ow_earn_reward_reason_required', 'A rejection reason is required.', 422);
     }
     global $wpdb;
     $claimed = $wpdb->query($wpdb->prepare("UPDATE %i SET status = 'rejected', rejection_reason = %s, processed_at = %s WHERE id = %d AND status IN ('requested','approved','processing')", Payouts::t(), mb_substr($reason, 0, 255), current_time('mysql'), $id));
     if ((int) $claimed !== 1) {
-      throw new ApiException('sow_invalid_state', 'Payout changed state, reload.', 409);
+      throw new ApiException('ow_earn_reward_invalid_state', 'Payout changed state, reload.', 409);
     }
     Users::adjust((int) $p->user_id, ['balance' => (float) $p->amount_usd + (float) $p->fee_usd]); // refund escrow
     if ($p->gift_card_code_id) {
@@ -215,12 +215,12 @@ class PayoutService
 
   public static function markPaid(int $id, ?string $externalId, ?string $note = null): object
   {
-    $p = Payouts::findById($id) ?? throw new ApiException('sow_not_found', 'Payout not found', 404);
+    $p = Payouts::findById($id) ?? throw new ApiException('ow_earn_reward_not_found', 'Payout not found', 404);
     self::mustBe($p, ['requested', 'approved', 'processing']);
     global $wpdb;
     $claimed = $wpdb->query($wpdb->prepare("UPDATE %i SET status = 'paid', processed_at = %s, external_payout_id = COALESCE(NULLIF(%s,''), external_payout_id), processor_note = COALESCE(NULLIF(%s,''), processor_note) WHERE id = %d AND status IN ('requested','approved','processing')", Payouts::t(), current_time('mysql'), (string) $externalId, (string) $note, $id));
     if ((int) $claimed !== 1) {
-      throw new ApiException('sow_invalid_state', 'Payout changed state, reload.', 409);
+      throw new ApiException('ow_earn_reward_invalid_state', 'Payout changed state, reload.', 409);
     }
     if (!$p->approved_at) {
       Payouts::updateRow($id, ['approved_at' => current_time('mysql'), 'approved_by' => \SimpleOfferwall\Support\AdminGate::actorId()]);

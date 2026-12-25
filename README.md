@@ -4,7 +4,7 @@ SimpleOfferwall turns a WordPress site into a **Get-Paid-To (GPT) rewards portal
 
 📖 **Website & documentation: [https://ivanwashere.github.io/simple-offerwall-earn-rewards/](https://ivanwashere.github.io/simple-offerwall-earn-rewards/)**
 
-The plugin is **independent of WordPress users**: it has its own accounts, sessions, balances, ledger and admin accounts, all stored in its own `wp_sow_*` tables. WordPress only hosts it (routing, REST API, cron, the settings page).
+The plugin is **independent of WordPress users**: it has its own accounts, sessions, balances, ledger and admin accounts, all stored in its own `wp_ow_earn_reward_*` tables. WordPress only hosts it (routing, REST API, cron, the settings page).
 
 ---
 
@@ -29,7 +29,7 @@ The plugin is **independent of WordPress users**: it has its own accounts, sessi
 
 ## 1. How it works — the big picture
 
-![How SimpleOfferwall works: users, plugin admins and WordPress administrators reach the user portal, admin panel and wp-admin settings; all three talk to the REST API, which drives the services, the wp_sow_* tables and the network adapters. Adapters fetch surveys and offers from the networks; networks send postbacks (conversions and chargebacks) to the postback endpoint, which verifies, maps, de-duplicates, runs fraud rules and credits the ledger. Payouts go out via PayPal, crypto and gift cards.](docs/architecture.png)
+![How SimpleOfferwall works: users, plugin admins and WordPress administrators reach the user portal, admin panel and wp-admin settings; all three talk to the REST API, which drives the services, the wp_ow_earn_reward_* tables and the network adapters. Adapters fetch surveys and offers from the networks; networks send postbacks (conversions and chargebacks) to the postback endpoint, which verifies, maps, de-duplicates, runs fraud rules and credits the ledger. Payouts go out via PayPal, crypto and gift cards.](docs/architecture.png)
 
 <sub>Diagram source: [`docs/architecture.html`](docs/architecture.html). Edit it and re-render with headless Chrome at 2× (`--force-device-scale-factor=2 --window-size=1350,1110`).</sub>
 
@@ -42,21 +42,21 @@ The plugin is **independent of WordPress users**: it has its own accounts, sessi
 5. A chargeback postback reverses the credit (and any referral commission).
 6. The user withdraws; an admin approves and pays.
 
-Every money movement is a row in the append-only ledger (`wp_sow_transactions`); balances are kept in sync atomically.
+Every money movement is a row in the append-only ledger (`wp_ow_earn_reward_transactions`); balances are kept in sync atomically.
 
 ---
 
 ## 2. Installation & first steps
 
 1. Copy the plugin folder to `wp-content/plugins/` (it ships with `vendor/` and the built React apps in `assets/dist/`) and activate it.
-2. **Activation** runs the database migrations (all `wp_sow_*` tables), seeds default settings and fraud rules, schedules the cron jobs and creates **three default accounts**:
+2. **Activation** runs the database migrations (all `wp_ow_earn_reward_*` tables), seeds default settings and fraud rules, schedules the cron jobs and creates **three default accounts**:
    - `admin@example.com` — plugin **admin** (logs in at `/survey/admin` by default)
    - `user1@example.com`, `user2@example.com` — portal users
 
    Their random passwords are shown **once** on *wp-admin → SimpleOfferwall*. Store them, then change them.
 3. Recommended: add an encryption key to `wp-config.php` (secrets such as API keys are encrypted with it):
    ```php
-   define('SOW_ENCRYPTION_KEY', '...'); // generate with: vendor/bin/generate-defuse-key
+   define('OW_EARN_REWARD_ENCRYPTION_KEY', '...'); // generate with: vendor/bin/generate-defuse-key
    ```
    Without it a key is generated and stored in the database (a warning banner reminds you).
 4. Log in to **`/survey/admin`** (the default address) → **Networks** → **+ Add network**, configure credentials, copy the network's **postback URL** into the network's dashboard and enable it.
@@ -324,7 +324,7 @@ All amounts are configured in **coins** (Settings → Rewards & engagement).
 
 ## 9. Statistics
 
-Stats are **event-driven**: every signup, login, click, conversion, chargeback, payout, ticket and chat message increments a daily counter (`wp_sow_daily_stats`) and, for campaigns, `wp_sow_campaign_daily_stats`, with an atomic upsert in the same request. Admin pages read these tables only (fast). A nightly job reconciles yesterday's counters against the raw tables and logs any correction.
+Stats are **event-driven**: every signup, login, click, conversion, chargeback, payout, ticket and chat message increments a daily counter (`wp_ow_earn_reward_daily_stats`) and, for campaigns, `wp_ow_earn_reward_campaign_daily_stats`, with an atomic upsert in the same request. Admin pages read these tables only (fast). A nightly job reconciles yesterday's counters against the raw tables and logs any correction.
 
 ---
 
@@ -332,14 +332,14 @@ Stats are **event-driven**: every signup, login, click, conversion, chargeback, 
 
 | Hook | When | Does |
 | --- | --- | --- |
-| `sow_refresh_offers` | every 5 min | Refresh due Static API catalogs |
-| `sow_promote_pending_tx` | hourly | Pending → confirmed after the hold window |
-| `sow_leaderboard_payout` | hourly | Pay prizes of finished leaderboard periods (if enabled) |
-| `sow_refresh_ayet_whitelist` | weekly | Refresh postback IP whitelists |
-| `sow_refresh_profilers` | daily | Refresh survey profiler questions (if a URL is configured) |
-| `sow_reconcile_stats` | daily | Reconcile yesterday's stats |
-| `sow_expire_old_offers` | daily | End expired offers, delete stale ones |
-| `sow_prune_*` | daily | Prune old impressions, fraud events, sessions, campaign stats, chat |
+| `ow_earn_reward_refresh_offers` | every 5 min | Refresh due Static API catalogs |
+| `ow_earn_reward_promote_pending_tx` | hourly | Pending → confirmed after the hold window |
+| `ow_earn_reward_leaderboard_payout` | hourly | Pay prizes of finished leaderboard periods (if enabled) |
+| `ow_earn_reward_refresh_ayet_whitelist` | weekly | Refresh postback IP whitelists |
+| `ow_earn_reward_refresh_profilers` | daily | Refresh survey profiler questions (if a URL is configured) |
+| `ow_earn_reward_reconcile_stats` | daily | Reconcile yesterday's stats |
+| `ow_earn_reward_expire_old_offers` | daily | End expired offers, delete stale ones |
+| `ow_earn_reward_prune_*` | daily | Prune old impressions, fraud events, sessions, campaign stats, chat |
 
 ---
 
@@ -378,14 +378,14 @@ npx vitest run                        # portal tests (in resources/react/user)
 wp eval-file wp-content/plugins/<plugin-folder>/tests/integration-smoke.php
 ```
 
-Database changes are WP Bones migrations in `database/migrations/` — they run on activation and on version change (bump `Version` in `simple-offerwall.php`). Released migrations are never edited.
+Database changes are WP Bones migrations in `database/migrations/` — they run on activation and on version change (bump `Version` in `simple-offerwall-earn-rewards.php`). Released migrations are never edited.
 
 ---
 
 ## 14. Code layout & extending
 
 ```
-simple-offerwall.php          plugin header / bootstrap (WP Bones)
+simple-offerwall-earn-rewards.php plugin header / bootstrap (WP Bones)
 api/simpleofferwall/v1/       REST routes
 config/                       plugin + menu config
 database/migrations/          schema + seeds
@@ -394,7 +394,7 @@ plugin/
   Services/   business logic (Auth, Survey, Offer, Postback, Payout, Fraud, Rewards, Stats, …)
   Network/    adapters, parsers, DTOs
   Payout/     payout methods
-  Models/     wp_sow_* table models
+  Models/     wp_ow_earn_reward_* table models
   Providers/  WordPress hooks: rewrites, cron, admin
   Support/    settings, crypto, device detection, IP reputation, …
 resources/react/user|admin    React apps (Vite)

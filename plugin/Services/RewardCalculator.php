@@ -2,6 +2,10 @@
 
 namespace SimpleOfferwall\Services;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /** reward_usd = payout_usd × reward share % (provider override → global default), §5.12/§11.3. */
 class RewardCalculator
 {

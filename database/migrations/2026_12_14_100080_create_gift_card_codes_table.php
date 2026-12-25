@@ -7,13 +7,13 @@ if (!defined('ABSPATH')) {
 use SimpleOfferwall\WPBones\Database\Migration;
 
 /*
- * wp_sow_gift_card_codes — see simple-offerwall-plan.md §5.
+ * wp_ow_earn_reward_gift_card_codes — see simple-offerwall-plan.md §5.
  * Released migrations are never edited: schema changes go in a new migration.
  */
 return new class extends Migration {
   public function up()
   {
-    $this->create('sow_gift_card_codes', "(
+    $this->create('ow_earn_reward_gift_card_codes', "(
       id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
       brand VARCHAR(40) NOT NULL,
       face_value_usd DECIMAL(14,4) NOT NULL,

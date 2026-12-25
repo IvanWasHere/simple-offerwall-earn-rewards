@@ -8,7 +8,7 @@ if (!defined('ABSPATH')) {
 
 /**
  * Global settings in the single wp_options row `simpleofferwall_settings` (§14.1).
- * Provider-specific settings live in wp_sow_providers (§5.12), not here.
+ * Provider-specific settings live in wp_ow_earn_reward_providers (§5.12), not here.
  */
 class Settings
 {

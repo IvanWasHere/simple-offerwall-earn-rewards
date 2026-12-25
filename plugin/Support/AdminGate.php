@@ -28,7 +28,7 @@ class AdminGate
       self::$admin = $auth[0];
       return true;
     }
-    return new \WP_Error('sow_admin_unauthorized', __('Please log in to the admin panel.', 'simple-offerwall-earn-rewards'), ['status' => 401]);
+    return new \WP_Error('ow_earn_reward_admin_unauthorized', __('Please log in to the admin panel.', 'simple-offerwall-earn-rewards'), ['status' => 401]);
   }
 
   /** Only real WordPress administrators (the wp-admin Settings page). */
@@ -41,7 +41,7 @@ class AdminGate
   public static function actor(): array
   {
     if (self::$admin) {
-      return ['sow_admin', (int) self::$admin->id];
+      return ['plugin_admin', (int) self::$admin->id];
     }
     $wp = function_exists('get_current_user_id') ? get_current_user_id() : 0;
     return $wp ? ['admin', $wp] : ['system', null];

@@ -2,6 +2,10 @@
 
 namespace SimpleOfferwall\Network;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /**
  * AdGate Rewards hosted offerwall preset — https://docs.prodegeads.com/postbacks/postback-information
  *

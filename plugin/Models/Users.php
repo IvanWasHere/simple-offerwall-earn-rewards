@@ -6,10 +6,10 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
-/** wp_sow_users (§5.1) — the GPT portal user, independent of wp_users. */
+/** wp_ow_earn_reward_users (§5.1) — the GPT portal user, independent of wp_users. */
 class Users extends BaseModel
 {
-  protected $table = 'sow_users';
+  protected $table = 'ow_earn_reward_users';
 
   public static function findByEmail(string $email): ?object
   {

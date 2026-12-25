@@ -28,18 +28,18 @@ class FraudController extends BaseController
     if (isset($in['name']) || !$existing) {
       $data['name'] = mb_substr(trim(sanitize_text_field((string) ($in['name'] ?? ''))), 0, 120);
       if ($data['name'] === '') {
-        throw new ApiException('sow_invalid_rule', 'Name is required.', 422);
+        throw new ApiException('ow_earn_reward_invalid_rule', 'Name is required.', 422);
       }
     }
     if (isset($in['scope']) || !$existing) {
       if (!in_array($in['scope'] ?? '', ['signup', 'login', 'postback', 'payout', 'ticket'], true)) {
-        throw new ApiException('sow_invalid_rule', 'Scope must be signup, login, postback, payout or ticket.', 422);
+        throw new ApiException('ow_earn_reward_invalid_rule', 'Scope must be signup, login, postback, payout or ticket.', 422);
       }
       $data['scope'] = $in['scope'];
     }
     if (isset($in['action']) || !$existing) {
       if (!in_array($in['action'] ?? '', ['block', 'flag', 'review', 'void'], true)) {
-        throw new ApiException('sow_invalid_rule', 'Action must be block, flag, review or void.', 422);
+        throw new ApiException('ow_earn_reward_invalid_rule', 'Action must be block, flag, review or void.', 422);
       }
       $data['action'] = $in['action'];
     }
@@ -49,7 +49,7 @@ class FraudController extends BaseController
         $expr = json_decode($expr, true);
       }
       if ($err = RuleEvaluator::validate($expr)) {
-        throw new ApiException('sow_invalid_rule', esc_html('Invalid expression: ' . $err), 422);
+        throw new ApiException('ow_earn_reward_invalid_rule', esc_html('Invalid expression: ' . $err), 422);
       }
       $data['expression'] = $expr;
     }
@@ -75,7 +75,7 @@ class FraudController extends BaseController
   public function updateRule()
   {
     return $this->run(function () {
-      $rule = FraudRules::findById($this->int('id')) ?? throw new ApiException('sow_not_found', 'Rule not found', 404);
+      $rule = FraudRules::findById($this->int('id')) ?? throw new ApiException('ow_earn_reward_not_found', 'Rule not found', 404);
       $data = $this->validated($this->body(), $rule);
       FraudRules::updateRow((int) $rule->id, $data);
       AuditService::log('fraud_rule_updated', 'fraud_rule', (int) $rule->id, $data);
@@ -86,7 +86,7 @@ class FraudController extends BaseController
   public function deleteRule()
   {
     return $this->run(function () {
-      $rule = FraudRules::findById($this->int('id')) ?? throw new ApiException('sow_not_found', 'Rule not found', 404);
+      $rule = FraudRules::findById($this->int('id')) ?? throw new ApiException('ow_earn_reward_not_found', 'Rule not found', 404);
       FraudRules::deleteRow((int) $rule->id);
       AuditService::log('fraud_rule_deleted', 'fraud_rule', (int) $rule->id, ['name' => $rule->name]);
       return ['ok' => true];
@@ -100,7 +100,7 @@ class FraudController extends BaseController
       $in = $this->body();
       $expr = is_string($in['expression'] ?? null) ? json_decode($in['expression'], true) : ($in['expression'] ?? null);
       if ($err = RuleEvaluator::validate($expr)) {
-        throw new ApiException('sow_invalid_rule', esc_html($err), 422);
+        throw new ApiException('ow_earn_reward_invalid_rule', esc_html($err), 422);
       }
       return ['matches' => RuleEvaluator::evaluate($expr, (array) ($in['context'] ?? []))];
     });

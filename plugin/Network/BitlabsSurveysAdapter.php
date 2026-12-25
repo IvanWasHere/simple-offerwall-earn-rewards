@@ -8,6 +8,10 @@ use SimpleOfferwall\Services\CoinLedger;
 use SimpleOfferwall\Services\PostbackParamMapper;
 use SimpleOfferwall\Services\RewardCalculator;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /**
  * BitLabs Survey API (survey_api mode) — https://developer.bitlabs.ai/reference/getsurveysv2
  *

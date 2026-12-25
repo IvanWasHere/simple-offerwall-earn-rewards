@@ -94,7 +94,7 @@ class PostbackController extends BaseController
     $body = (string) ($ack['body'] ?? 'OK');
     $type = (string) ($ack['content_type'] ?? 'text/plain');
     add_filter('rest_pre_serve_request', function ($served, $result) use ($body, $type) {
-      if ($result instanceof \WP_REST_Response && $result->get_data() === ['__sow_ack' => $body]) {
+      if ($result instanceof \WP_REST_Response && $result->get_data() === ['__ow_earn_reward_ack' => $body]) {
         if (!headers_sent()) {
           header('Content-Type: ' . $type . '; charset=utf-8');
         }
@@ -103,6 +103,6 @@ class PostbackController extends BaseController
       }
       return $served;
     }, 10, 2);
-    return new \WP_REST_Response(['__sow_ack' => $body], $status);
+    return new \WP_REST_Response(['__ow_earn_reward_ack' => $body], $status);
   }
 }

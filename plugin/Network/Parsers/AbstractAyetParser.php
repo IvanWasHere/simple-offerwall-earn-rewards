@@ -2,6 +2,10 @@
 
 namespace SimpleOfferwall\Network\Parsers;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /** Field helpers shared by the ayeT-Studios parsers. */
 abstract class AbstractAyetParser implements OfferParserInterface
 {

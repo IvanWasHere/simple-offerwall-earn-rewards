@@ -65,7 +65,7 @@ class TicketsController extends BaseController
   {
     return $this->run(function () {
       global $wpdb;
-      $t = SupportTickets::findById($this->int('id')) ?? throw new ApiException('sow_not_found', esc_html__('Ticket not found', 'simple-offerwall-earn-rewards'), 404);
+      $t = SupportTickets::findById($this->int('id')) ?? throw new ApiException('ow_earn_reward_not_found', esc_html__('Ticket not found', 'simple-offerwall-earn-rewards'), 404);
       $user = Users::findById((int) $t->user_id);
       $tx = $t->transaction_id ? Transactions::findById((int) $t->transaction_id) : null;
       $evidence = [];

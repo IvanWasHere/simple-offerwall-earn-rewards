@@ -9,7 +9,7 @@ const PAGES = ['dashboard', 'users', 'tickets', 'campaigns', 'transactions', 'pa
 function boot() {
   const el = document.getElementById('sow-admin-root');
   if (!el) return;
-  // Initial route comes from SOW_ADMIN.page (or data-page) when there is no hash yet.
+  // Initial route comes from OW_EARN_REWARD_ADMIN.page (or data-page) when there is no hash yet.
   const page = (el.getAttribute('data-page') || CONFIG.page || 'dashboard').toLowerCase();
   const hash = window.location.hash;
   if (!CONFIG.settingsOnly && (!hash || hash === '#' || hash === '#/') && PAGES.includes(page) && page !== 'dashboard') {

@@ -5,6 +5,10 @@ namespace SimpleOfferwall\Network;
 use SimpleOfferwall\Network\Dto\SurveyListResponse;
 use SimpleOfferwall\Network\Dto\SurveyRequest;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /**
  * ayeT-Studios Surveywall API (survey_api mode) — §3.1, §3.2, §9.1.
  */
@@ -105,7 +109,7 @@ class AyetstudiosAdapter extends AbstractAdapter
 
   /**
    * Profiling questions: admin-pasted JSON (extra_settings.profiler_questions) or the cached
-   * result of the optional profilers_url fetch (refreshed by the sow_refresh_profilers cron).
+   * result of the optional profilers_url fetch (refreshed by the ow_earn_reward_refresh_profilers cron).
    * @return array[] [{question_id, kind: text|select|multiselect, label, options?: [{value,label}]}]
    */
   public function getProfileQuestions(): array

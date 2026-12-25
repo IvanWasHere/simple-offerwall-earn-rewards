@@ -4,6 +4,10 @@ namespace SimpleOfferwall\Network\Parsers;
 
 use SimpleOfferwall\Network\Dto\OfferRow;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /** /offers/offerwall_api/{adslot} → canonical row (§10.5.2 table). */
 class AyetstudiosOfferwallApiParser extends AbstractAyetParser
 {

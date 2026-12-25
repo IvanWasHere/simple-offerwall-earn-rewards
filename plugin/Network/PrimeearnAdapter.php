@@ -2,6 +2,10 @@
 
 namespace SimpleOfferwall\Network;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /**
  * PrimeEarn hosted offerwall (iframe mode). The URL template and postback map are admin-editable:
  * verify both against the PrimeEarn publisher dashboard before going live.

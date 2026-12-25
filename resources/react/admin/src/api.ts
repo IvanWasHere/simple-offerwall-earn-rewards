@@ -1,6 +1,6 @@
 import { CONFIG } from './config';
 
-const TOKEN_KEY = 'sow_admin_token';
+const TOKEN_KEY = 'ow_earn_reward_admin_token';
 /** Fired when a token-mode request gets 401: the app shows the login screen again. */
 export const AUTH_EVENT = 'sow-admin-auth-required';
 

@@ -8,6 +8,10 @@ use SimpleOfferwall\Support\ClientContext;
 use SimpleOfferwall\Support\DeviceDetector;
 use SimpleOfferwall\Support\ExternalIdentifier;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /**
  * PrimeEarn Rewarded Offers API (offerwall_api mode) — https://docs.primeearn.com/offers/api
  *

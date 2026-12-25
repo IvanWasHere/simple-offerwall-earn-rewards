@@ -7,13 +7,13 @@ if (!defined('ABSPATH')) {
 use SimpleOfferwall\WPBones\Database\Migration;
 
 /*
- * wp_sow_shoutbox_messages — see simple-offerwall-plan.md §5.
+ * wp_ow_earn_reward_shoutbox_messages — see simple-offerwall-plan.md §5.
  * Released migrations are never edited: schema changes go in a new migration.
  */
 return new class extends Migration {
   public function up()
   {
-    $this->create('sow_shoutbox_messages', "(
+    $this->create('ow_earn_reward_shoutbox_messages', "(
       id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
       user_id BIGINT UNSIGNED NOT NULL,
       message VARCHAR(280) NOT NULL,

@@ -6,6 +6,10 @@ use SimpleOfferwall\Network\Dto\OfferListRequest;
 use SimpleOfferwall\Network\Dto\SurveyListResponse;
 use SimpleOfferwall\Network\Dto\SurveyRequest;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /**
  * Network adapter contract (§9, extended in §9.2).
  * Methods that don't apply to an adapter's integration mode throw UnsupportedOperation.

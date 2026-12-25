@@ -10,7 +10,7 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Secrets at rest (§16): Defuse\Crypto with the SOW_ENCRYPTION_KEY wp-config constant.
+ * Secrets at rest (§16): Defuse\Crypto with the OW_EARN_REWARD_ENCRYPTION_KEY wp-config constant.
  * Ciphertext is stored base64-encoded raw binary so it fits TEXT/VARBINARY columns safely.
  *
  * If the constant is missing a random key is generated once and kept in wp_options
@@ -24,7 +24,7 @@ class Crypto
 
   public static function usingFallbackKey(): bool
   {
-    return !defined('SOW_ENCRYPTION_KEY') || !SOW_ENCRYPTION_KEY;
+    return !defined('OW_EARN_REWARD_ENCRYPTION_KEY') || !OW_EARN_REWARD_ENCRYPTION_KEY;
   }
 
   public static function key(): Key
@@ -33,7 +33,7 @@ class Crypto
       return self::$key;
     }
     if (!self::usingFallbackKey()) {
-      return self::$key = Key::loadFromAsciiSafeString(SOW_ENCRYPTION_KEY);
+      return self::$key = Key::loadFromAsciiSafeString(OW_EARN_REWARD_ENCRYPTION_KEY);
     }
     $stored = get_option(self::FALLBACK_OPTION);
     if (!$stored) {

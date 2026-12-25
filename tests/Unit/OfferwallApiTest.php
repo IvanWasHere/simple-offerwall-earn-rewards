@@ -9,7 +9,7 @@ final class OfferwallApiTest extends TestCase
 {
   public function test_request_params_follow_ayet_offerwall_api(): void
   {
-    $GLOBALS['sow_test_options']['simpleofferwall_settings'] = ['external_identifier_prefix' => 'sowpl'];
+    $GLOBALS['ow_earn_reward_test_options']['simpleofferwall_settings'] = ['external_identifier_prefix' => 'sowpl'];
     \SimpleOfferwall\Support\Settings::flush();
     $a = new AyetstudiosOfferwallAdapter((object) ['extra_settings' => ['offer_sorting' => 'ecpm', 'include_cpe' => true]], ['adslot_id' => '1234']);
     $ua = 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';

@@ -145,7 +145,7 @@ try {
 
   // --- payout gating ------------------------------------------------------------------
   [$s, $err] = $http('POST', '/me/payouts', ['method' => 'paypal', 'amount_usd' => 5, 'destination' => 'smoke@example.com'], $token);
-  $ok($s === 422 && ($err['code'] ?? '') === 'sow_insufficient_balance', 'payout refused with insufficient balance');
+  $ok($s === 422 && ($err['code'] ?? '') === 'ow_earn_reward_insufficient_balance', 'payout refused with insufficient balance');
   \SimpleOfferwall\Services\UsersService::grantReward((int) $user->id, 10, 'smoke credit');
   [$s, $p] = $http('POST', '/me/payouts', ['method' => 'paypal', 'amount_usd' => 5, 'destination' => 'smoke@example.com'], $token);
   $ok($s === 201 && $p['status'] === 'requested', 'payout request accepted after a grant');
@@ -163,7 +163,7 @@ try {
     Providers::updateRow((int) Providers::findByCode($code)->id, $data);
   }
   global $wpdb;
-  $wpdb->query("DELETE FROM {$wpdb->prefix}sow_offers WHERE network_offer_id >= 990000");
+  $wpdb->query("DELETE FROM {$wpdb->prefix}ow_earn_reward_offers WHERE network_offer_id >= 990000");
   echo "providers restored\n";
 }
 

@@ -7,8 +7,12 @@ use SimpleOfferwall\Network\Dto\SurveyListResponse;
 use SimpleOfferwall\Network\Dto\SurveyRequest;
 use SimpleOfferwall\Support\HttpClient;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /**
- * Shared adapter behaviour. A concrete adapter is built from its wp_sow_providers row
+ * Shared adapter behaviour. A concrete adapter is built from its wp_ow_earn_reward_providers row
  * plus decrypted credentials (§5.12) — nothing provider-specific lives in wp_options.
  */
 abstract class AbstractAdapter implements NetworkAdapterInterface
@@ -189,7 +193,7 @@ abstract class AbstractAdapter implements NetworkAdapterInterface
   private function rawQuery(array $raw, string $param): ?string
   {
     // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- hashed byte for byte, never output or stored
-    $query = (string) parse_url('http://x' . wp_unslash($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_QUERY);
+    $query = (string) wp_parse_url('http://x' . wp_unslash($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_QUERY);
     parse_str($query, $parsed);
     if (!isset($parsed[$param]) || $parsed[$param] !== ($raw[$param] ?? null)) {
       return isset($parsed[$param]) ? null : http_build_query($raw);
@@ -198,7 +202,7 @@ abstract class AbstractAdapter implements NetworkAdapterInterface
   }
 
   /**
-   * Click-time hook for API offers: return a fresh, user-specific tracking URL for $offer (a wp_sow_offers row),
+   * Click-time hook for API offers: return a fresh, user-specific tracking URL for $offer (a wp_ow_earn_reward_offers row),
    * or null to use the saved tracking_link_tpl with {external_identifier} filled in (the default).
    * Networks whose tracking links are personalised in a way the template can't express override this.
    * $custom are our click parameters (custom_1 … custom_5: device id, user id, adslot, offer ids).

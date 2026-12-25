@@ -16,7 +16,7 @@ return new class extends Migration {
   public function up()
   {
     global $wpdb;
-    $users = $this->table('sow_users');
+    $users = $this->table('ow_earn_reward_users');
     $cols = array_map('strtolower', (array) $wpdb->get_col($wpdb->prepare('DESCRIBE %i', $users), 0));
     $add = [
       'display_name' => "VARCHAR(40) NULL AFTER email",
@@ -43,7 +43,7 @@ return new class extends Migration {
       $wpdb->update($users, ['referral_code' => \SimpleOfferwall\Services\ReferralService::generateCode()], ['id' => (int) $id]);
     }
 
-    $this->create('sow_bonus_codes', "(
+    $this->create('ow_earn_reward_bonus_codes', "(
       id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
       code VARCHAR(40) NOT NULL,
       reward_coins INT NOT NULL,
@@ -58,7 +58,7 @@ return new class extends Migration {
       UNIQUE KEY uniq_code (code)
     ) {$this->charsetCollate}");
 
-    $this->create('sow_bonus_code_redemptions', "(
+    $this->create('ow_earn_reward_bonus_code_redemptions', "(
       id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
       code_id BIGINT UNSIGNED NOT NULL,
       user_id BIGINT UNSIGNED NOT NULL,
@@ -69,7 +69,7 @@ return new class extends Migration {
       KEY idx_user (user_id)
     ) {$this->charsetCollate}");
 
-    $this->create('sow_quest_claims', "(
+    $this->create('ow_earn_reward_quest_claims', "(
       id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
       user_id BIGINT UNSIGNED NOT NULL,
       quest_key VARCHAR(60) NOT NULL,
@@ -81,7 +81,7 @@ return new class extends Migration {
       UNIQUE KEY uniq_claim (user_id,quest_key,period_key)
     ) {$this->charsetCollate}");
 
-    $this->create('sow_leaderboard_payouts', "(
+    $this->create('ow_earn_reward_leaderboard_payouts', "(
       id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
       board VARCHAR(20) NOT NULL,
       period VARCHAR(10) NOT NULL,

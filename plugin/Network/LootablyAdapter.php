@@ -2,6 +2,10 @@
 
 namespace SimpleOfferwall\Network;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /**
  * Lootably hosted offerwall preset — https://documentation.lootably.com/docs/postbacks
  *

@@ -50,13 +50,13 @@ class TransactionsController extends BaseController
   public function reverse()
   {
     return $this->run(function () {
-      $tx = Transactions::findById($this->int('id')) ?? throw new ApiException('sow_not_found', 'Transaction not found', 404);
+      $tx = Transactions::findById($this->int('id')) ?? throw new ApiException('ow_earn_reward_not_found', 'Transaction not found', 404);
       if ($tx->type !== 'credit') {
-        throw new ApiException('sow_invalid_state', 'Only credit transactions can be reversed (use a negative grant for adjustments).', 409);
+        throw new ApiException('ow_earn_reward_invalid_state', 'Only credit transactions can be reversed (use a negative grant for adjustments).', 409);
       }
       $reason = (string) ($this->body()['reason'] ?? 'manual reversal');
       if (!PostbackService::reverseTransaction($tx, 'r-manual-' . $tx->id . '-' . time(), $reason, ['manual' => true, 'admin_id' => \SimpleOfferwall\Support\AdminGate::actorId()])) {
-        throw new ApiException('sow_invalid_state', 'Transaction is already reversed.', 409);
+        throw new ApiException('ow_earn_reward_invalid_state', 'Transaction is already reversed.', 409);
       }
       AuditService::log('transaction_reversed', 'transaction', (int) $tx->id, ['reason' => $reason]);
       return Transactions::findById((int) $tx->id);
@@ -66,9 +66,9 @@ class TransactionsController extends BaseController
   public function approve()
   {
     return $this->run(function () {
-      $tx = Transactions::findById($this->int('id')) ?? throw new ApiException('sow_not_found', 'Transaction not found', 404);
+      $tx = Transactions::findById($this->int('id')) ?? throw new ApiException('ow_earn_reward_not_found', 'Transaction not found', 404);
       if (!PostbackService::approve($tx)) {
-        throw new ApiException('sow_invalid_state', 'Only held or pending transactions can be approved.', 409);
+        throw new ApiException('ow_earn_reward_invalid_state', 'Only held or pending transactions can be approved.', 409);
       }
       return Transactions::findById((int) $tx->id);
     });

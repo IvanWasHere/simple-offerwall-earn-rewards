@@ -53,7 +53,7 @@ class CampaignStatsService
     return gmdate('Y-m-d', strtotime(current_time('Y-m-d')) - ($days - 1) * DAY_IN_SECONDS);
   }
 
-  /** Campaign list (§14.7) — reads only wp_sow_campaign_daily_stats. */
+  /** Campaign list (§14.7) — reads only wp_ow_earn_reward_campaign_daily_stats. */
   public static function listCampaigns(int $days, string $sort, string $search, int $page, int $perPage, int $window = 30): array
   {
     global $wpdb;

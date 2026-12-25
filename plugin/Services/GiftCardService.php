@@ -77,11 +77,11 @@ class GiftCardService
       $faceValue
     ));
     if (!$id) {
-      throw new ApiException('sow_no_code_available', esc_html__('This gift card is out of stock. Please choose another amount or brand.', 'simple-offerwall-earn-rewards'), 409);
+      throw new ApiException('ow_earn_reward_no_code_available', esc_html__('This gift card is out of stock. Please choose another amount or brand.', 'simple-offerwall-earn-rewards'), 409);
     }
     $ok = $wpdb->query($wpdb->prepare("UPDATE %i SET status = 'reserved', reserved_for_payout_id = %d WHERE id = %d AND status = 'available'", GiftCardCodes::t(), $payoutId, $id));
     if ((int) $ok !== 1) {
-      throw new ApiException('sow_no_code_available', esc_html__('This gift card is out of stock. Please try again.', 'simple-offerwall-earn-rewards'), 409);
+      throw new ApiException('ow_earn_reward_no_code_available', esc_html__('This gift card is out of stock. Please try again.', 'simple-offerwall-earn-rewards'), 409);
     }
     return (int) $id;
   }

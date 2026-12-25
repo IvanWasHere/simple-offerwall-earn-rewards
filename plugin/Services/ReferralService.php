@@ -45,11 +45,11 @@ class ReferralService
   {
     $code = trim($code);
     if (!preg_match('/^[A-Za-z0-9_-]{4,40}$/', $code)) {
-      throw new ApiException('sow_invalid_code', esc_html__('Use 4–40 letters, digits, dashes or underscores.', 'simple-offerwall-earn-rewards'), 422);
+      throw new ApiException('ow_earn_reward_invalid_code', esc_html__('Use 4–40 letters, digits, dashes or underscores.', 'simple-offerwall-earn-rewards'), 422);
     }
     $other = Users::findOneBy(['referral_code' => $code]);
     if ($other && (int) $other->id !== (int) $user->id) {
-      throw new ApiException('sow_code_taken', esc_html__('That referral code is already taken.', 'simple-offerwall-earn-rewards'), 409);
+      throw new ApiException('ow_earn_reward_code_taken', esc_html__('That referral code is already taken.', 'simple-offerwall-earn-rewards'), 409);
     }
     Users::updateRow((int) $user->id, ['referral_code' => $code]);
     return $code;

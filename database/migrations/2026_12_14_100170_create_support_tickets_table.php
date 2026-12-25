@@ -7,13 +7,13 @@ if (!defined('ABSPATH')) {
 use SimpleOfferwall\WPBones\Database\Migration;
 
 /*
- * wp_sow_support_tickets — see simple-offerwall-plan.md §5.
+ * wp_ow_earn_reward_support_tickets — see simple-offerwall-plan.md §5.
  * Released migrations are never edited: schema changes go in a new migration.
  */
 return new class extends Migration {
   public function up()
   {
-    $this->create('sow_support_tickets', "(
+    $this->create('ow_earn_reward_support_tickets', "(
       id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
       user_id BIGINT UNSIGNED NOT NULL,
       category VARCHAR(20) NOT NULL,

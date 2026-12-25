@@ -2,6 +2,10 @@
 
 namespace SimpleOfferwall\Network\Dto;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /**
  * The canonical postback every provider's request is mapped onto (§11.6).
  * Property names are the canonical field names, so the mapper can assign them directly.

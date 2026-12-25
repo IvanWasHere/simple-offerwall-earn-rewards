@@ -12,7 +12,7 @@ use SimpleOfferwall\WPBones\Database\Migration;
 return new class extends Migration {
   public function up()
   {
-    if (!$this->isEmpty('sow_fraud_rules')) {
+    if (!$this->isEmpty('ow_earn_reward_fraud_rules')) {
       return;
     }
 
@@ -31,7 +31,7 @@ return new class extends Migration {
     $now = current_time('mysql');
     foreach ($rules as [$scope, $name, $expr, $action]) {
       $sql = $wpdb->prepare('(name, scope, expression, action, is_enabled, created_at, updated_at) VALUES (%s, %s, %s, %s, 1, %s, %s)', $name, $scope, wp_json_encode($expr), $action, $now, $now);
-      $this->insert('sow_fraud_rules', $sql);
+      $this->insert('ow_earn_reward_fraud_rules', $sql);
     }
   }
 };

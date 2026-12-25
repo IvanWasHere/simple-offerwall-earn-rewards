@@ -6,8 +6,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
-/** wp_sow_user_profile_answers (plan §5). */
+/** wp_ow_earn_reward_user_profile_answers (plan §5). */
 class UserProfileAnswers extends BaseModel
 {
-  protected $table = 'sow_user_profile_answers';
+  protected $table = 'ow_earn_reward_user_profile_answers';
 }

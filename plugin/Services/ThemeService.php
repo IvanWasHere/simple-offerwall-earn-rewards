@@ -40,13 +40,13 @@ class ThemeService
       'default' => [
         'name' => 'SimpleOfferwall Default',
         'description' => 'Card dashboard with a side menu, live activity bar, level program and light and dark modes.',
-        'screenshot' => plugins_url('assets/themes/default/screenshot.png', SOW_PLUGIN_FILE),
-        'template' => SOW_PLUGIN_DIR . '/assets/themes/default/index.php',
-        'dir' => SOW_PLUGIN_DIR . '/assets/themes/default',
-        'assets_url' => plugins_url('assets/themes/default/', SOW_PLUGIN_FILE),
+        'screenshot' => plugins_url('assets/themes/default/screenshot.png', OW_EARN_REWARD_PLUGIN_FILE),
+        'template' => OW_EARN_REWARD_PLUGIN_DIR . '/assets/themes/default/index.php',
+        'dir' => OW_EARN_REWARD_PLUGIN_DIR . '/assets/themes/default',
+        'assets_url' => plugins_url('assets/themes/default/', OW_EARN_REWARD_PLUGIN_FILE),
         'stylesheet' => 'theme.css',
         'source' => 'plugin',
-        'version' => SOW_VERSION,
+        'version' => OW_EARN_REWARD_VERSION,
         'author' => 'SimpleOfferwall',
       ],
     ];
@@ -160,12 +160,12 @@ class ThemeService
     if (!isset($themes[$slug])) {
       $wp = self::scanWpThemes()[$slug] ?? null;
       if ($wp) {
-        throw new \SimpleOfferwall\Support\ApiException('sow_incompatible_theme', esc_html__('This theme is not compatible:', 'simple-offerwall-earn-rewards') . ' ' . esc_html(implode(' ', $wp['issues'])), 422);
+        throw new \SimpleOfferwall\Support\ApiException('ow_earn_reward_incompatible_theme', esc_html__('This theme is not compatible:', 'simple-offerwall-earn-rewards') . ' ' . esc_html(implode(' ', $wp['issues'])), 422);
       }
-      throw new \SimpleOfferwall\Support\ApiException('sow_unknown_theme', esc_html__('Unknown theme', 'simple-offerwall-earn-rewards'), 404);
+      throw new \SimpleOfferwall\Support\ApiException('ow_earn_reward_unknown_theme', esc_html__('Unknown theme', 'simple-offerwall-earn-rewards'), 404);
     }
     if (empty($themes[$slug]['template']) || !file_exists($themes[$slug]['template'])) {
-      throw new \SimpleOfferwall\Support\ApiException('sow_incompatible_theme', 'The theme template file is missing.', 422);
+      throw new \SimpleOfferwall\Support\ApiException('ow_earn_reward_incompatible_theme', 'The theme template file is missing.', 422);
     }
     update_option(Settings::ACTIVE_THEME_OPTION, $slug, true);
     update_option('simpleofferwall_flush_rewrite', 1);
@@ -174,13 +174,13 @@ class ThemeService
 
   public static function bundleUrl(string $app, string $file): string
   {
-    return plugins_url("assets/dist/{$app}/{$file}", SOW_PLUGIN_FILE);
+    return plugins_url("assets/dist/{$app}/{$file}", OW_EARN_REWARD_PLUGIN_FILE);
   }
 
   public static function bundleVersion(string $app): string
   {
-    $f = SOW_PLUGIN_DIR . "/assets/dist/{$app}/main.js";
-    return file_exists($f) ? (string) filemtime($f) : SOW_VERSION;
+    $f = OW_EARN_REWARD_PLUGIN_DIR . "/assets/dist/{$app}/main.js";
+    return file_exists($f) ? (string) filemtime($f) : OW_EARN_REWARD_VERSION;
   }
 
   /** The window.SOW_CONFIG object for the user SPA. */
@@ -213,14 +213,14 @@ class ThemeService
   {
     $ver = self::bundleVersion('user');
     $url = apply_filters('simpleofferwall_user_bundle_url', self::bundleUrl('user', 'main.js'));
-    wp_enqueue_style('sow-user-bundle', self::bundleUrl('user', 'main.css'), [], $ver);
+    wp_enqueue_style('ow-earn-reward-user-bundle', self::bundleUrl('user', 'main.css'), [], $ver);
     if (!empty($theme['stylesheet'])) {
-      wp_enqueue_style('sow-theme', trailingslashit($theme['assets_url']) . $theme['stylesheet'], ['sow-user-bundle'], $ver);
+      wp_enqueue_style('ow-earn-reward-theme', trailingslashit($theme['assets_url']) . $theme['stylesheet'], ['ow-earn-reward-user-bundle'], $ver);
     }
-    wp_enqueue_script('sow-user-bundle', $url, ['react', 'react-dom', 'react-jsx-runtime'], $ver, true);
-    wp_add_inline_script('sow-user-bundle', 'window.SOW_CONFIG = ' . wp_json_encode(self::userConfig()) . ';', 'before');
+    wp_enqueue_script('ow-earn-reward-user-bundle', $url, ['react', 'react-dom', 'react-jsx-runtime'], $ver, true);
+    wp_add_inline_script('ow-earn-reward-user-bundle', 'window.SOW_CONFIG = ' . wp_json_encode(self::userConfig()) . ';', 'before');
     if (Settings::get('recaptcha_site_key')) {
-      wp_enqueue_script('google-recaptcha', 'https://www.google.com/recaptcha/api.js?render=' . rawurlencode((string) Settings::get('recaptcha_site_key')), [], SOW_VERSION, true);
+      wp_enqueue_script('google-recaptcha', 'https://www.google.com/recaptcha/api.js?render=' . rawurlencode((string) Settings::get('recaptcha_site_key')), [], OW_EARN_REWARD_VERSION, true);
     }
   }
 
@@ -233,14 +233,14 @@ class ThemeService
   {
     $base = trailingslashit((string) $theme['assets_url']);
     $dir = rtrim((string) ($theme['dir'] ?? ''), '/');
-    $ver = fn(string $rel) => $dir && is_file("{$dir}/{$rel}") ? (string) filemtime("{$dir}/{$rel}") : SOW_VERSION;
+    $ver = fn(string $rel) => $dir && is_file("{$dir}/{$rel}") ? (string) filemtime("{$dir}/{$rel}") : OW_EARN_REWARD_VERSION;
     if ($style !== '') {
-      wp_enqueue_style('sow-theme-app', $base . ltrim($style, '/'), [], $ver($style));
+      wp_enqueue_style('ow-earn-reward-theme-app', $base . ltrim($style, '/'), [], $ver($style));
     }
-    wp_enqueue_script('sow-theme-app', $base . ltrim($script, '/'), [], $ver($script), true);
-    wp_add_inline_script('sow-theme-app', 'window.SOW_CONFIG = ' . wp_json_encode(self::userConfig()) . ';', 'before');
+    wp_enqueue_script('ow-earn-reward-theme-app', $base . ltrim($script, '/'), [], $ver($script), true);
+    wp_add_inline_script('ow-earn-reward-theme-app', 'window.SOW_CONFIG = ' . wp_json_encode(self::userConfig()) . ';', 'before');
     if (Settings::get('recaptcha_site_key')) {
-      wp_enqueue_script('google-recaptcha', 'https://www.google.com/recaptcha/api.js?render=' . rawurlencode((string) Settings::get('recaptcha_site_key')), [], SOW_VERSION, true);
+      wp_enqueue_script('google-recaptcha', 'https://www.google.com/recaptcha/api.js?render=' . rawurlencode((string) Settings::get('recaptcha_site_key')), [], OW_EARN_REWARD_VERSION, true);
     }
   }
 
@@ -261,7 +261,7 @@ class ThemeService
       'siteUrl' => home_url('/'),
       'currencyPlural' => Settings::get('currency_name_plural'),
       'usingFallbackKey' => Crypto::usingFallbackKey(),
-      'version' => SOW_VERSION,
+      'version' => OW_EARN_REWARD_VERSION,
     ];
   }
 
@@ -270,8 +270,8 @@ class ThemeService
     $ver = self::bundleVersion('admin');
     // WordPress's own editor (TinyMCE + quicktags) for the WYSIWYG fields; also prints on the standalone admin page
     wp_enqueue_editor();
-    wp_enqueue_style('sow-admin-bundle', self::bundleUrl('admin', 'main.css'), [], $ver);
-    wp_enqueue_script('sow-admin-bundle', self::bundleUrl('admin', 'main.js'), ['react', 'react-dom', 'react-jsx-runtime'], $ver, true);
-    wp_add_inline_script('sow-admin-bundle', 'window.SOW_ADMIN = ' . wp_json_encode(self::adminConfig($page, $standalone)) . ';', 'before');
+    wp_enqueue_style('ow-earn-reward-admin-bundle', self::bundleUrl('admin', 'main.css'), [], $ver);
+    wp_enqueue_script('ow-earn-reward-admin-bundle', self::bundleUrl('admin', 'main.js'), ['react', 'react-dom', 'react-jsx-runtime'], $ver, true);
+    wp_add_inline_script('ow-earn-reward-admin-bundle', 'window.OW_EARN_REWARD_ADMIN = ' . wp_json_encode(self::adminConfig($page, $standalone)) . ';', 'before');
   }
 }

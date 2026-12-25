@@ -4,6 +4,10 @@ namespace SimpleOfferwall\Network\Parsers;
 
 use SimpleOfferwall\Network\Dto\OfferRow;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /**
  * PrimeEarn Rewarded Offers API (v1.6) — GET /{app_token}/api/v1/offers → canonical row.
  *
@@ -14,7 +18,7 @@ use SimpleOfferwall\Network\Dto\OfferRow;
 class PrimeearnOffersApiParser implements OfferParserInterface
 {
   /**
-   * PrimeEarn offer ids are string hashes; wp_sow_offers.network_offer_id is a BIGINT, so we store a stable
+   * PrimeEarn offer ids are string hashes; wp_ow_earn_reward_offers.network_offer_id is a BIGINT, so we store a stable
    * unsigned CRC32 of the hash. The hash itself stays in raw_payload['id'] (used to fetch per-user click links).
    */
   public static function numericId(string $hash): int

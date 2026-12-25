@@ -1,10 +1,10 @@
 <?php
 
 /**
- * Plugin Name: SimpleOfferwall
+ * Plugin Name: Simple Offerwall Earn Rewards
  * Plugin URI: https://ivanwashere.github.io/simple-offerwall-earn-rewards/
  * Description: Turns WordPress into a Get-Paid-To portal: independent user accounts, ayeT-Studios surveys and offers, multiple networks, postbacks, payouts, fraud prevention, support tickets and a shoutbox.
- * Version: 0.0.7
+ * Version: 0.1.0
  * Requires at least: 6.6
  * Requires PHP: 8.1
  * Author: SimpleOfferwall
@@ -18,8 +18,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
-define('SOW_PLUGIN_FILE', __FILE__);
-define('SOW_PLUGIN_DIR', __DIR__);
-define('SOW_VERSION', '0.0.7');
+define('OW_EARN_REWARD_PLUGIN_FILE', __FILE__);
+define('OW_EARN_REWARD_PLUGIN_DIR', __DIR__);
+define('OW_EARN_REWARD_VERSION', '0.1.0');
 
 require_once __DIR__ . '/bootstrap/autoload.php';

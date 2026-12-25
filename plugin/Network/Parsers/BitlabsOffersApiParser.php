@@ -5,6 +5,10 @@ namespace SimpleOfferwall\Network\Parsers;
 use SimpleOfferwall\Network\BitlabsDefaults;
 use SimpleOfferwall\Network\Dto\OfferRow;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /** BitLabs GET /v2/client/offers object → canonical row. */
 class BitlabsOffersApiParser implements OfferParserInterface
 {

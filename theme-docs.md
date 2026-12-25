@@ -186,7 +186,7 @@ the survey device targeting use it.
 Errors use the standard WordPress error shape, with a status code:
 
 ```json
-{ "code": "sow_invalid_amount", "message": "Amount must be between $5.00 and $100.00.", "data": { "status": 422 } }
+{ "code": "ow_earn_reward_invalid_amount", "message": "Amount must be between $5.00 and $100.00.", "data": { "status": 422 } }
 ```
 
 `message` is translated and safe to show to users. On `401`, the token is invalid or expired: delete it and show

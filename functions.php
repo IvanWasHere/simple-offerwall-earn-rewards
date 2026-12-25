@@ -24,11 +24,11 @@ if (!function_exists('simpleofferwall_now')) {
 }
 
 if (!function_exists('simpleofferwall_table')) {
-  /** Full table name with the WordPress prefix: simpleofferwall_table('users') → wp_sow_users. */
+  /** Full table name with the WordPress prefix: simpleofferwall_table('users') → wp_ow_earn_reward_users. */
   function simpleofferwall_table(string $name): string
   {
     global $wpdb;
-    return $wpdb->prefix . 'sow_' . $name;
+    return $wpdb->prefix . 'ow_earn_reward_' . $name;
   }
 }
 

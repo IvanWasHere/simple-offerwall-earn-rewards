@@ -7,6 +7,10 @@ use SimpleOfferwall\Support\ClientContext;
 use SimpleOfferwall\Support\ExternalIdentifier;
 use SimpleOfferwall\Support\IpReputation;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /**
  * Torox Publisher API (static_api mode) — https://torox.io/publisher-integration-guide/
  *

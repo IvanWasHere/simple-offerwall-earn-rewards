@@ -6,10 +6,10 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
-/** wp_sow_transactions (§5.6) — append-only ledger. */
+/** wp_ow_earn_reward_transactions (§5.6) — append-only ledger. */
 class Transactions extends BaseModel
 {
-  protected $table = 'sow_transactions';
+  protected $table = 'ow_earn_reward_transactions';
 
   protected static array $jsonColumns = ['raw_payload'];
 

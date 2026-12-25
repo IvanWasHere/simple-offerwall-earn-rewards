@@ -2,6 +2,10 @@
 
 namespace SimpleOfferwall\Network;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /**
  * ayeT-Studios Static API (static_api mode) — cron-fetched catalog, we do the targeting (§10.5.3/4).
  */

@@ -7,7 +7,7 @@ import { Aside } from '@astrojs/starlight/components';
 
 ## Security
 
-- [ ] `SOW_ENCRYPTION_KEY` is defined in `wp-config.php`, and the banner in the admin is gone.
+- [ ] `OW_EARN_REWARD_ENCRYPTION_KEY` is defined in `wp-config.php`, and the banner in the admin is gone.
 - [ ] The default accounts (`admin@example.com`, `user1@…`, `user2@…`) have new passwords or are deleted.
 - [ ] The site runs on HTTPS.
 - [ ] **Trusted proxy header** is set only if you are behind Cloudflare or a load balancer.
@@ -33,7 +33,7 @@ import { Aside } from '@astrojs/starlight/components';
 - [ ] A system cron (or reliable WP-Cron traffic) runs the scheduled jobs.
 - [ ] The admin e-mail under *Settings → Integrations* receives notifications.
 - [ ] You have read the seeded fraud rules and adjusted the country lists and thresholds.
-- [ ] Database backups include the `wp_sow_*` tables.
+- [ ] Database backups include the `wp_ow_earn_reward_*` tables.
 
 <Aside type="tip">
   Run one real end-to-end cycle before launch: sign up, complete an offer, receive the postback, wait out or approve the hold, request a payout, approve it and mark it paid.

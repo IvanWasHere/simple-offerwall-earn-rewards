@@ -2,7 +2,7 @@
 # Build the installable plugin zip: <out>/simple-offerwall-earn-rewards-<version>.zip
 #
 #   .github/scripts/build-release.sh                 # version from the plugin header
-#   .github/scripts/build-release.sh 0.0.7           # must match the plugin header (CI passes the tag)
+#   .github/scripts/build-release.sh 0.1.0           # must match the plugin header (CI passes the tag)
 #   SKIP_ASSETS=1 .github/scripts/build-release.sh   # use the committed assets/dist instead of rebuilding
 #   OUT_DIR=/tmp/out .github/scripts/build-release.sh
 #
@@ -13,16 +13,16 @@ set -euo pipefail
 SLUG="simple-offerwall-earn-rewards"
 ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 OUT_DIR="${OUT_DIR:-$ROOT/build}"
-HEADER_VERSION="$(sed -nE 's/^[[:space:]]*\*[[:space:]]*Version:[[:space:]]*([^[:space:]]+).*/\1/p' "$ROOT/simple-offerwall.php" | head -1)"
+HEADER_VERSION="$(sed -nE 's/^[[:space:]]*\*[[:space:]]*Version:[[:space:]]*([^[:space:]]+).*/\1/p' "$ROOT/simple-offerwall-earn-rewards.php" | head -1)"
 VERSION="${1:-$HEADER_VERSION}"
 VERSION="${VERSION#v}"
 
 log() { printf '\n\033[1;34m▶ %s\033[0m\n' "$*"; }
 fail() { printf '\n\033[1;31m✖ %s\033[0m\n' "$*" >&2; exit 1; }
 
-[ -n "$HEADER_VERSION" ] || fail "Could not read 'Version:' from simple-offerwall.php"
-[ "$VERSION" = "$HEADER_VERSION" ] || fail "Version $VERSION does not match the plugin header ($HEADER_VERSION). Bump 'Version:' in simple-offerwall.php first."
-grep -q "define('SOW_VERSION', '$HEADER_VERSION')" "$ROOT/simple-offerwall.php" || fail "SOW_VERSION in simple-offerwall.php does not match Version: $HEADER_VERSION"
+[ -n "$HEADER_VERSION" ] || fail "Could not read 'Version:' from simple-offerwall-earn-rewards.php"
+[ "$VERSION" = "$HEADER_VERSION" ] || fail "Version $VERSION does not match the plugin header ($HEADER_VERSION). Bump 'Version:' in simple-offerwall-earn-rewards.php first."
+grep -q "define('OW_EARN_REWARD_VERSION', '$HEADER_VERSION')" "$ROOT/simple-offerwall-earn-rewards.php" || fail "OW_EARN_REWARD_VERSION in simple-offerwall-earn-rewards.php does not match Version: $HEADER_VERSION"
 STABLE_TAG="$(sed -nE 's/^Stable tag:[[:space:]]*([^[:space:]]+).*/\1/p' "$ROOT/readme.txt" | head -1)"
 [ -z "$STABLE_TAG" ] || [ "$STABLE_TAG" = "$HEADER_VERSION" ] || echo "⚠ readme.txt 'Stable tag: $STABLE_TAG' differs from $HEADER_VERSION"
 
@@ -55,7 +55,7 @@ rsync -a --exclude-from="$ROOT/.distignore" "$SRC/" "$PKG/"
 find "$PKG" -mindepth 1 -name '.*' -prune -exec rm -rf {} +
 
 log "Verifying package"
-for must in simple-offerwall.php uninstall.php readme.txt LICENSE languages vendor/autoload.php \
+for must in simple-offerwall-earn-rewards.php uninstall.php readme.txt LICENSE languages vendor/autoload.php \
             assets/dist/user/main.js assets/dist/user/main.css assets/dist/admin/main.js assets/dist/admin/main.css \
             assets/themes/default/index.php resources/views/admin/app.php; do
   [ -e "$PKG/$must" ] || fail "Missing from package: $must"

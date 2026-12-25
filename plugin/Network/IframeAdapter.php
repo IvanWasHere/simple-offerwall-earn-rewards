@@ -4,6 +4,10 @@ namespace SimpleOfferwall\Network;
 
 use SimpleOfferwall\Support\ExternalIdentifier;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /**
  * Base for hosted-offerwall networks (iframe / redirect mode, §9.2): one card per network,
  * the URL is built from an admin-editable template with {app_id} and {external_identifier}.

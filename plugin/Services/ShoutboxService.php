@@ -103,7 +103,7 @@ class ShoutboxService
   public static function post(object $user, string $message): array
   {
     if (!Settings::get('shoutbox_enabled', true)) {
-      throw new ApiException('sow_shoutbox_disabled', esc_html__('The chat is disabled.', 'simple-offerwall-earn-rewards'), 403);
+      throw new ApiException('ow_earn_reward_shoutbox_disabled', esc_html__('The chat is disabled.', 'simple-offerwall-earn-rewards'), 403);
     }
     $elig = self::canPost($user);
     if (!$elig['ok']) {
@@ -111,24 +111,24 @@ class ShoutboxService
         FraudService::logEvent('shoutbox_muted', (int) $user->id, ['attempt' => true], 'info');
       }
       // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the 4th argument is structured eligibility data for the JSON error payload, not output
-      throw new ApiException('sow_not_eligible', $elig['reason'] === 'muted' ? esc_html__('You are muted in the chat.', 'simple-offerwall-earn-rewards') : esc_html__('You cannot post in the chat yet.', 'simple-offerwall-earn-rewards'), 403, ['eligibility' => $elig]);
+      throw new ApiException('ow_earn_reward_not_eligible', $elig['reason'] === 'muted' ? esc_html__('You are muted in the chat.', 'simple-offerwall-earn-rewards') : esc_html__('You cannot post in the chat yet.', 'simple-offerwall-earn-rewards'), 403, ['eligibility' => $elig]);
     }
     $max = (int) Settings::get('shoutbox_max_length', 280);
     $raw = trim($message);
     if ($raw === '' || mb_strlen($raw) > $max) {
       /* translators: %d: maximum message length in characters */
-      throw new ApiException('sow_invalid_message', sprintf(esc_html__('Messages must be 1–%d characters.', 'simple-offerwall-earn-rewards'), (int) $max), 422);
+      throw new ApiException('ow_earn_reward_invalid_message', sprintf(esc_html__('Messages must be 1–%d characters.', 'simple-offerwall-earn-rewards'), (int) $max), 422);
     }
     $clean = self::filter($raw, (bool) Settings::get('shoutbox_block_urls', true), (array) Settings::get('shoutbox_profanity_list', []));
     if ($clean === '' || $clean === '[link removed]') {
-      throw new ApiException('sow_invalid_message', esc_html__('Links are not allowed in the chat.', 'simple-offerwall-earn-rewards'), 422);
+      throw new ApiException('ow_earn_reward_invalid_message', esc_html__('Links are not allowed in the chat.', 'simple-offerwall-earn-rewards'), 422);
     }
     global $wpdb;
     $count = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE user_id = %d AND created_at >= %s', ShoutboxMessages::t(), $user->id, simpleofferwall_now('-1 hour')));
     $rate = (int) Settings::get('shoutbox_rate_per_hour', 10);
     if ($count >= $rate) {
       FraudService::logEvent('shoutbox_rate_limited', (int) $user->id, ['count' => $count, 'limit' => $rate], 'info');
-      throw new ApiException('sow_rate_limited', esc_html__('You are posting too fast. Please wait a bit.', 'simple-offerwall-earn-rewards'), 429);
+      throw new ApiException('ow_earn_reward_rate_limited', esc_html__('You are posting too fast. Please wait a bit.', 'simple-offerwall-earn-rewards'), 429);
     }
     $id = ShoutboxMessages::insertRow(['user_id' => (int) $user->id, 'message' => mb_substr($clean, 0, 280), 'is_hidden' => 0, 'created_at' => current_time('mysql')]);
     StatsService::incrementDaily(['shoutbox_messages' => 1]);
@@ -137,7 +137,7 @@ class ShoutboxService
 
   public static function setHidden(int $id, bool $hidden): void
   {
-    $m = ShoutboxMessages::findById($id) ?? throw new ApiException('sow_not_found', 'Message not found', 404);
+    $m = ShoutboxMessages::findById($id) ?? throw new ApiException('ow_earn_reward_not_found', 'Message not found', 404);
     ShoutboxMessages::updateRow($id, $hidden ? ['is_hidden' => 1, 'hidden_by' => \SimpleOfferwall\Support\AdminGate::actorId(), 'hidden_at' => current_time('mysql')] : ['is_hidden' => 0, 'hidden_by' => null, 'hidden_at' => null]);
     AuditService::log($hidden ? 'shoutbox_hide' : 'shoutbox_unhide', 'shoutbox_message', $id, ['user_id' => (int) $m->user_id, 'message' => $m->message]);
     if ($hidden) {

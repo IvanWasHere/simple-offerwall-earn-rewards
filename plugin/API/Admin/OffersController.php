@@ -12,7 +12,7 @@ if (!defined('ABSPATH')) {
 
 // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; admin catalog facets must reflect the live table
 
-/** Admin view of the cached offer catalog (wp_sow_offers) saved from static_api / offerwall_api networks. */
+/** Admin view of the cached offer catalog (wp_ow_earn_reward_offers) saved from static_api / offerwall_api networks. */
 class OffersController extends BaseController
 {
   private const SORTS = [
@@ -65,6 +65,6 @@ class OffersController extends BaseController
 
   public function show()
   {
-    return $this->run(fn() => Offers::findById($this->int('id')) ?? throw new ApiException('sow_not_found', 'Offer not found', 404));
+    return $this->run(fn() => Offers::findById($this->int('id')) ?? throw new ApiException('ow_earn_reward_not_found', 'Offer not found', 404));
   }
 }

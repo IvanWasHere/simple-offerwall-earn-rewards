@@ -8,10 +8,10 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
-/** wp_sow_providers (§5.12) — the networks registry, single source of truth. */
+/** wp_ow_earn_reward_providers (§5.12) — the networks registry, single source of truth. */
 class Providers extends BaseModel
 {
-  protected $table = 'sow_providers';
+  protected $table = 'ow_earn_reward_providers';
 
   protected static array $jsonColumns = ['postback_param_map', 'ip_whitelist', 'extra_settings'];
 

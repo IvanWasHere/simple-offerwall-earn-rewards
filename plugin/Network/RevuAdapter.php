@@ -2,6 +2,10 @@
 
 namespace SimpleOfferwall\Network;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /**
  * RevU (Revenue Universe) hosted offerwall preset — https://revu.co/docs/offerwall-integration
  *

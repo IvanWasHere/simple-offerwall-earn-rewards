@@ -5,6 +5,10 @@ namespace SimpleOfferwall\Services;
 use SimpleOfferwall\Network\AbstractAdapter;
 use SimpleOfferwall\Network\Dto\NormalizedPostback;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /**
  * Generic per-provider postback mapping (§11.6): raw request params/body → NormalizedPostback,
  * driven entirely by the provider's postback_param_map. Pure — unit-tested.

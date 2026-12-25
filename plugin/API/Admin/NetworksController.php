@@ -21,13 +21,13 @@ if (!defined('ABSPATH')) {
 
 // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own custom tables; admin network stats are aggregated on demand
 
-/** Networks management (§14.4) over wp_sow_providers. */
+/** Networks management (§14.4) over wp_ow_earn_reward_providers. */
 class NetworksController extends BaseController
 {
   private function provider(): object
   {
     $p = Providers::findByCode(sanitize_key((string) $this->param('code')));
-    return $p ?? throw new ApiException('sow_not_found', 'Network not found', 404);
+    return $p ?? throw new ApiException('ow_earn_reward_not_found', 'Network not found', 404);
   }
 
   private function summary(object $p): array
@@ -160,26 +160,26 @@ class NetworksController extends BaseController
   {
     return $this->run(function () {
       $p = $this->provider();
-      $adapter = NetworkRegistry::instantiate($p) ?? throw new ApiException('sow_no_adapter', 'Adapter not registered', 409);
+      $adapter = NetworkRegistry::instantiate($p) ?? throw new ApiException('ow_earn_reward_no_adapter', 'Adapter not registered', 409);
       $in = $this->body();
       $data = [];
       if (array_key_exists('is_enabled', $in)) {
         if ($in['is_enabled'] && !empty($p->archived_at)) {
-          throw new ApiException('sow_archived', 'Restore this network from the archive before enabling it.', 409);
+          throw new ApiException('ow_earn_reward_archived', 'Restore this network from the archive before enabling it.', 409);
         }
         $data['is_enabled'] = $in['is_enabled'] ? 1 : 0;
       }
       if (array_key_exists('reward_share_pct', $in)) {
         $v = $in['reward_share_pct'];
         if ($v !== null && $v !== '' && (!is_numeric($v) || $v < 0 || $v > 100)) {
-          throw new ApiException('sow_invalid_share', 'Reward share must be 0–100 or empty.', 422);
+          throw new ApiException('ow_earn_reward_invalid_share', 'Reward share must be 0–100 or empty.', 422);
         }
         $data['reward_share_pct'] = $v === '' || $v === null ? null : round((float) $v, 2);
       }
       if (isset($in['display_name'])) {
         $data['display_name'] = mb_substr(trim(sanitize_text_field((string) $in['display_name'])), 0, 120);
         if ($data['display_name'] === '') {
-          throw new ApiException('sow_invalid_name', 'The title cannot be empty.', 422);
+          throw new ApiException('ow_earn_reward_invalid_name', 'The title cannot be empty.', 422);
         }
       }
       if (isset($in['sort_order'])) {
@@ -214,7 +214,7 @@ class NetworksController extends BaseController
           if ($schema[$k]['type'] === 'json' && is_string($v) && trim($v) !== '') {
             $decoded = json_decode($v, true);
             if (!is_array($decoded)) {
-              throw new ApiException('sow_invalid_json', esc_html("{$schema[$k]['label']} must be valid JSON."), 422);
+              throw new ApiException('ow_earn_reward_invalid_json', esc_html("{$schema[$k]['label']} must be valid JSON."), 422);
             }
             $v = $decoded;
           }
@@ -235,7 +235,7 @@ class NetworksController extends BaseController
         if ($map !== null) {
           if ($errors = PostbackParamMapper::validateMap($map)) {
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- message is escaped; $errors is structured JSON data for the REST response, not HTML output
-            throw new ApiException('sow_invalid_map', esc_html(implode('; ', $errors)), 422, ['errors' => $errors]);
+            throw new ApiException('ow_earn_reward_invalid_map', esc_html(implode('; ', $errors)), 422, ['errors' => $errors]);
           }
         }
         $data['postback_param_map'] = $map;
@@ -245,7 +245,7 @@ class NetworksController extends BaseController
       $configured = NetworkRegistry::recomputeConfigured($p);
       if (!empty($data['is_enabled']) && !$configured) {
         Providers::updateRow((int) $p->id, ['is_enabled' => 0]);
-        throw new ApiException('sow_not_configured', 'Fill in the required settings before enabling this network.', 422);
+        throw new ApiException('ow_earn_reward_not_configured', 'Fill in the required settings before enabling this network.', 422);
       }
       $log = array_keys($data);
       AuditService::log('network_updated', 'provider', (int) $p->id, ['code' => $p->code, 'fields' => $log]);
@@ -293,7 +293,7 @@ class NetworksController extends BaseController
   {
     return $this->run(function () {
       $p = $this->provider();
-      $adapter = NetworkRegistry::instantiate($p) ?? throw new ApiException('sow_no_adapter', 'Adapter not registered', 409);
+      $adapter = NetworkRegistry::instantiate($p) ?? throw new ApiException('ow_earn_reward_no_adapter', 'Adapter not registered', 409);
       $in = $this->body();
       $map = $in['map'] ?? NetworkRegistry::postbackMap($p, $adapter);
       if (is_string($map)) {
@@ -301,7 +301,7 @@ class NetworksController extends BaseController
       }
       if ($errors = PostbackParamMapper::validateMap($map)) {
         // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- message is escaped; $errors is structured JSON data for the REST response, not HTML output
-        throw new ApiException('sow_invalid_map', esc_html(implode('; ', $errors)), 422, ['errors' => $errors]);
+        throw new ApiException('ow_earn_reward_invalid_map', esc_html(implode('; ', $errors)), 422, ['errors' => $errors]);
       }
       $payload = $in['payload'] ?? $adapter->getSamplePostback();
       if (is_string($payload)) {
@@ -360,7 +360,7 @@ class NetworksController extends BaseController
     return $this->run(function () {
       $p = $this->provider();
       if ($p->integration_mode !== 'static_api') {
-        throw new ApiException('sow_invalid_mode', 'Only static_api networks have a catalog.', 409);
+        throw new ApiException('ow_earn_reward_invalid_mode', 'Only static_api networks have a catalog.', 409);
       }
       return OfferCatalogService::refresh($p->code);
     });
@@ -372,11 +372,11 @@ class NetworksController extends BaseController
       $p = $this->provider();
       $a = NetworkRegistry::instantiate($p);
       if (!$a || !method_exists($a, 'fetchProfileQuestions')) {
-        throw new ApiException('sow_invalid_mode', 'This network has no profiler questions.', 409);
+        throw new ApiException('ow_earn_reward_invalid_mode', 'This network has no profiler questions.', 409);
       }
       $q = $a->fetchProfileQuestions();
       if ($q === null) {
-        throw new ApiException('sow_fetch_failed', 'No profilers URL configured or fetch failed.', 409);
+        throw new ApiException('ow_earn_reward_fetch_failed', 'No profilers URL configured or fetch failed.', 409);
       }
       $extra = is_array($p->extra_settings) ? $p->extra_settings : [];
       $extra['profiler_questions_cache'] = $q;

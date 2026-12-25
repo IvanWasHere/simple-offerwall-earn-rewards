@@ -2,6 +2,10 @@
 
 namespace SimpleOfferwall\Support;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /**
  * Lightweight UA + client-hints parsing for offer targeting (§10.5.4) and the
  * ayeT-Studios `targeting` parameter. Pure functions, unit-tested.

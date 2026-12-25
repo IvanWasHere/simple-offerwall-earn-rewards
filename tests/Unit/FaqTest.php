@@ -7,7 +7,7 @@ final class FaqTest extends TestCase
 {
   protected function setUp(): void
   {
-    $GLOBALS['sow_test_options'] = [];
+    $GLOBALS['ow_earn_reward_test_options'] = [];
     Settings::flush();
   }
 

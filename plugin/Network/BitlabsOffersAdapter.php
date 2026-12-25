@@ -7,6 +7,10 @@ use SimpleOfferwall\Network\Parsers\BitlabsOffersApiParser;
 use SimpleOfferwall\Support\ClientContext;
 use SimpleOfferwall\Support\ExternalIdentifier;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /**
  * BitLabs User-Based Offer API (offerwall_api mode) — https://developer.bitlabs.ai/reference/getoffersv2
  *

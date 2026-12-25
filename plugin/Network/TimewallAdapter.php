@@ -2,6 +2,10 @@
 
 namespace SimpleOfferwall\Network;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /** TimeWall hosted offerwall (iframe mode) — §9.2, §11.6.3 TimeWall-style map. */
 class TimewallAdapter extends IframeAdapter
 {

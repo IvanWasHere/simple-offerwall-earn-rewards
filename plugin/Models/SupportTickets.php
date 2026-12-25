@@ -6,8 +6,8 @@ if (!defined('ABSPATH')) {
   exit();
 }
 
-/** wp_sow_support_tickets (plan §5). */
+/** wp_ow_earn_reward_support_tickets (plan §5). */
 class SupportTickets extends BaseModel
 {
-  protected $table = 'sow_support_tickets';
+  protected $table = 'ow_earn_reward_support_tickets';
 }

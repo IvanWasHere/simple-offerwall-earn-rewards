@@ -4,6 +4,10 @@ namespace SimpleOfferwall\Services;
 
 use SimpleOfferwall\Support\DeviceDetector;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /**
  * Pure user-targeting matcher for static_api offers (§10.5.4). Unit-tested.
  * $ctx: country, state, platform, device, os_version, browser{name,version}, make, model,

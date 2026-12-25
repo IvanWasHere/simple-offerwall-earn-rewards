@@ -7,6 +7,10 @@ use SimpleOfferwall\Network\Parsers\AyetstudiosOfferwallApiParser;
 use SimpleOfferwall\Support\DeviceDetector;
 use SimpleOfferwall\Support\ExternalIdentifier;
 
+if (!defined('ABSPATH')) {
+  exit();
+}
+
 /**
  * ayeT-Studios Offerwall API (offerwall_api mode) — per-user, real-time, cached 60s (§9.2, §10.5).
  */

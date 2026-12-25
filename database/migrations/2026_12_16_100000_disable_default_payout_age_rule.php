@@ -18,7 +18,7 @@ return new class extends Migration {
   public function up()
   {
     global $wpdb;
-    $table = $this->table('sow_fraud_rules');
+    $table = $this->table('ow_earn_reward_fraud_rules');
     if (!$wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table))) {
       return;
     }

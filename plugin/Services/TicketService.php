@@ -26,10 +26,10 @@ class TicketService
     $subject = trim(sanitize_text_field((string) ($input['subject'] ?? '')));
     $message = trim(sanitize_textarea_field((string) ($input['message'] ?? '')));
     if ($subject === '' || mb_strlen($subject) > 191) {
-      throw new ApiException('sow_invalid_subject', esc_html__('Please enter a subject (max 191 characters).', 'simple-offerwall-earn-rewards'), 422);
+      throw new ApiException('ow_earn_reward_invalid_subject', esc_html__('Please enter a subject (max 191 characters).', 'simple-offerwall-earn-rewards'), 422);
     }
     if (mb_strlen($message) < 10 || mb_strlen($message) > 5000) {
-      throw new ApiException('sow_invalid_message', esc_html__('Please describe the problem (10–5000 characters).', 'simple-offerwall-earn-rewards'), 422);
+      throw new ApiException('ow_earn_reward_invalid_message', esc_html__('Please describe the problem (10–5000 characters).', 'simple-offerwall-earn-rewards'), 422);
     }
     $txId = !empty($input['transaction_id']) ? (int) $input['transaction_id'] : null;
     if ($txId) {
@@ -46,18 +46,18 @@ class TicketService
     if ($hourLimit > 0) {
       $lastHour = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE user_id = %d AND created_at >= %s', SupportTickets::t(), $user->id, simpleofferwall_now('-1 hour')));
       if (FraudService::velocityExceeded('tickets_per_hour', $lastHour, $hourLimit, (int) $user->id)) {
-        throw new ApiException('sow_velocity', esc_html__("You've reached the limit of support tickets for this hour. Please try again later.", 'simple-offerwall-earn-rewards'), 429);
+        throw new ApiException('ow_earn_reward_velocity', esc_html__("You've reached the limit of support tickets for this hour. Please try again later.", 'simple-offerwall-earn-rewards'), 429);
       }
     }
     $since = simpleofferwall_now('-1 day');
     $today = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE user_id = %d AND created_at >= %s', SupportTickets::t(), $user->id, $since));
     if (FraudService::velocityExceeded('tickets_per_day', $today, (int) Settings::get('velocity.tickets_per_day', 3), (int) $user->id)) {
-      throw new ApiException('sow_velocity', esc_html__("You've reached the limit of support tickets for today. Please try again tomorrow.", 'simple-offerwall-earn-rewards'), 429);
+      throw new ApiException('ow_earn_reward_velocity', esc_html__("You've reached the limit of support tickets for today. Please try again tomorrow.", 'simple-offerwall-earn-rewards'), 429);
     }
     if ($campaign) {
       $same = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE user_id = %d AND network_campaign_id = %d AND created_at >= %s', SupportTickets::t(), $user->id, $campaign, $since));
       if (FraudService::velocityExceeded('tickets_per_campaign_day', $same, (int) Settings::get('velocity.tickets_per_campaign_day', 1), (int) $user->id, ['campaign' => $campaign])) {
-        throw new ApiException('sow_velocity', esc_html__("You've already opened a ticket for this offer today.", 'simple-offerwall-earn-rewards'), 429);
+        throw new ApiException('ow_earn_reward_velocity', esc_html__("You've already opened a ticket for this offer today.", 'simple-offerwall-earn-rewards'), 429);
       }
     }
     $now = current_time('mysql');
@@ -105,10 +105,10 @@ class TicketService
 
   private static function load(int $id, array $statuses): object
   {
-    $t = SupportTickets::findById($id) ?? throw new ApiException('sow_not_found', esc_html__('Ticket not found', 'simple-offerwall-earn-rewards'), 404);
+    $t = SupportTickets::findById($id) ?? throw new ApiException('ow_earn_reward_not_found', esc_html__('Ticket not found', 'simple-offerwall-earn-rewards'), 404);
     if (!in_array($t->status, $statuses, true)) {
       /* translators: %s: current ticket status */
-      throw new ApiException('sow_invalid_state', sprintf(esc_html__('Ticket is already %s.', 'simple-offerwall-earn-rewards'), esc_html($t->status)), 409);
+      throw new ApiException('ow_earn_reward_invalid_state', sprintf(esc_html__('Ticket is already %s.', 'simple-offerwall-earn-rewards'), esc_html($t->status)), 409);
     }
     return $t;
   }
@@ -132,7 +132,7 @@ class TicketService
     // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $cols holds only '%i = %s' / '%i = NULL' and $in only '%s' placeholders
     $n = $wpdb->query($wpdb->prepare('UPDATE %i SET ' . implode(', ', $cols) . " WHERE id = %d AND status IN ({$in})", SupportTickets::t(), ...$args));
     if ((int) $n !== 1) {
-      throw new ApiException('sow_invalid_state', esc_html__('Ticket was already resolved.', 'simple-offerwall-earn-rewards'), 409);
+      throw new ApiException('ow_earn_reward_invalid_state', esc_html__('Ticket was already resolved.', 'simple-offerwall-earn-rewards'), 409);
     }
   }
 
@@ -148,10 +148,10 @@ class TicketService
   {
     $t = self::load($id, ['open', 'in_review']);
     if (trim($response) === '') {
-      throw new ApiException('sow_response_required', 'A response to the user is required.', 422);
+      throw new ApiException('ow_earn_reward_response_required', 'A response to the user is required.', 422);
     }
     if ($amount <= 0) {
-      throw new ApiException('sow_invalid_amount', 'Amount must be positive.', 422);
+      throw new ApiException('ow_earn_reward_invalid_amount', 'Amount must be positive.', 422);
     }
     self::claim($id, ['open', 'in_review'], ['status' => 'resolved_granted', 'resolved_at' => current_time('mysql'), 'resolved_by' => (string) (\SimpleOfferwall\Support\AdminGate::actorId() ?: 0)]);
     $txId = UsersService::grantReward((int) $t->user_id, $amount, sprintf('Support ticket #%d: %s', $id, $t->subject), false, 'ticket', true);
@@ -167,7 +167,7 @@ class TicketService
   {
     $t = self::load($id, ['open', 'in_review']);
     if (trim($response) === '') {
-      throw new ApiException('sow_response_required', 'A response is required when rejecting.', 422);
+      throw new ApiException('ow_earn_reward_response_required', 'A response is required when rejecting.', 422);
     }
     self::claim($id, ['open', 'in_review'], ['status' => 'resolved_rejected', 'admin_response' => $response, 'resolved_at' => current_time('mysql'), 'resolved_by' => (string) (\SimpleOfferwall\Support\AdminGate::actorId() ?: 0)]);
     StatsService::incrementDaily(['tickets_resolved' => 1]);

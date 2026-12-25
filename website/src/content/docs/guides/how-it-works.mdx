@@ -18,7 +18,7 @@ import { Aside } from '@astrojs/starlight/components';
             │  Services: auth · surveys · offers · postbacks · payouts  │
             │            fraud · rewards · stats · tickets · shoutbox   │
             │      │                                                    │
-            │  wp_sow_* tables (users, ledger, offers, stats, …)        │
+            │  wp_ow_earn_reward_* tables (users, ledger, stats, …)     │
             │      │                                                    │
             │  Network adapters ──▶ survey APIs, offer APIs, walls      │
             └───────────────────────────────────────────────────────────┘
@@ -37,7 +37,7 @@ import { Aside } from '@astrojs/starlight/components';
 7. **Withdraw.** The user requests a payout. The amount plus fee is held in escrow. An admin approves it and marks it paid, or rejects it, which refunds the balance.
 
 <Aside>
-  Every money movement is a row in the append-only ledger (`wp_sow_transactions`). Balances are updated atomically together with the ledger row, so the two can't drift apart.
+  Every money movement is a row in the append-only ledger (`wp_ow_earn_reward_transactions`). Balances are updated atomically together with the ledger row, so the two can't drift apart.
 </Aside>
 
 ## USD inside, coins outside

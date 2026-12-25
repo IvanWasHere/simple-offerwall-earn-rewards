@@ -119,7 +119,7 @@ class UsersController extends BaseController
 
   private function user(): object
   {
-    return Users::findById($this->int('id')) ?? throw new ApiException('sow_not_found', 'User not found', 404);
+    return Users::findById($this->int('id')) ?? throw new ApiException('ow_earn_reward_not_found', 'User not found', 404);
   }
 
   public function show()
@@ -145,7 +145,7 @@ class UsersController extends BaseController
           global $wpdb;
           $admins = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE role = 'admin' AND status = 'active'", Users::t()));
           if ($admins <= 1 || (\SimpleOfferwall\Support\AdminGate::$admin && (int) \SimpleOfferwall\Support\AdminGate::$admin->id === (int) $u->id)) {
-            throw new ApiException('sow_last_admin', 'You cannot remove the admin role from yourself or from the last admin.', 409);
+            throw new ApiException('ow_earn_reward_last_admin', 'You cannot remove the admin role from yourself or from the last admin.', 409);
           }
         }
         $fields['role'] = $in['role'];
@@ -164,14 +164,14 @@ class UsersController extends BaseController
       }
       if (isset($in['email']) && is_email($in['email']) && Users::normalizeEmail($in['email']) !== $u->email_normalized) {
         if (Users::findByEmail($in['email'])) {
-          throw new ApiException('sow_email_taken', 'Email already in use.', 409);
+          throw new ApiException('ow_earn_reward_email_taken', 'Email already in use.', 409);
         }
         $fields['email'] = sanitize_email($in['email']);
         $fields['email_normalized'] = Users::normalizeEmail($in['email']);
       }
       if (!empty($in['password'])) {
         if (strlen((string) $in['password']) < 8) {
-          throw new ApiException('sow_weak_password', 'Password must be at least 8 characters.', 422);
+          throw new ApiException('ow_earn_reward_weak_password', 'Password must be at least 8 characters.', 422);
         }
         [$fields['password_hash'], $fields['password_algo']] = AuthService::hashPassword((string) $in['password']);
       }
@@ -205,7 +205,7 @@ class UsersController extends BaseController
       $u = $this->user();
       $s = UserSessions::findById($this->int('session_id'));
       if (!$s || (int) $s->user_id !== (int) $u->id) {
-        throw new ApiException('sow_not_found', 'Session not found', 404);
+        throw new ApiException('ow_earn_reward_not_found', 'Session not found', 404);
       }
       UserSessions::revoke((int) $s->id);
       AuditService::log('session_revoked', 'user', (int) $u->id, ['session_id' => (int) $s->id]);
@@ -219,7 +219,7 @@ class UsersController extends BaseController
       $u = $this->user();
       $d = UserDevices::findById($this->int('device_id'));
       if (!$d || (int) $d->user_id !== (int) $u->id) {
-        throw new ApiException('sow_not_found', 'Device not found', 404);
+        throw new ApiException('ow_earn_reward_not_found', 'Device not found', 404);
       }
       $banned = !empty($this->body()['banned']);
       UserDevices::updateRow((int) $d->id, ['is_banned' => $banned ? 1 : 0]);
@@ -306,7 +306,7 @@ class UsersController extends BaseController
           $res['items'] = array_map([TicketService::class, 'toPublic'], $res['items']);
           return $res;
       }
-      throw new ApiException('sow_unknown_tab', 'Unknown tab', 404);
+      throw new ApiException('ow_earn_reward_unknown_tab', 'Unknown tab', 404);
     });
   }
 }
