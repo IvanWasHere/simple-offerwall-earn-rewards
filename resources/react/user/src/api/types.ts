@@ -84,7 +84,12 @@ export interface SurveysResponse {
 export interface Offer {
   id: number | string;
   source: 'static_api' | 'offerwall_api';
+  /** true: it can't be started on this device, only on one of open_on */
+  wrong_device: boolean;
+  open_on: string[];
   network: string;
+  /** public name of the network */
+  provider_name: string;
   network_offer_id: number;
   name: string;
   description: string;
@@ -94,11 +99,11 @@ export interface Offer {
   conversion_time: number | null;
   platforms: string[];
   reward_usd: number;
-  payout_usd: number | null;
   reward_display: string;
   epc: number | null;
   rating: number | string | null;
-  tasks: unknown;
+  /** coins is null when the network reports no value we can convert; network_reward is then its own text */
+  tasks: { key: string; name: string; coins: number | null; network_reward: string | null; completed: boolean }[] | null;
   instructions: string | null;
 }
 

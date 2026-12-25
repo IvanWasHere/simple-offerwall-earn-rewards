@@ -299,6 +299,8 @@ export interface NetworkSummary {
   id: number;
   code: string;
   display_name: string;
+  /** what users see; null = display_name */
+  public_name: string | null;
   provider_hash: string;
   integration_mode: IntegrationMode;
   adapter: string | null;
@@ -517,6 +519,7 @@ export interface SettingsData {
   shoutbox_block_urls: boolean;
   shoutbox_profanity_list: string[];
   fraud_rules_enabled: boolean;
+  country_detection_enabled: boolean;
   vpn_detection_enabled: boolean;
   vpn_block_countries: string[];
   vpn_provider: string;

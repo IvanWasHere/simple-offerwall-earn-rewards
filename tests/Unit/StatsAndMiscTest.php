@@ -113,4 +113,10 @@ final class StatsAndMiscTest extends TestCase
     $this->assertTrue(DeviceDetector::versionInRange('13', '8.0', null));
     $this->assertFalse(DeviceDetector::versionInRange('7.1', '8.0', null));
   }
+
+  public function test_country_codes_of_ip_lookups(): void
+  {
+    $c = fn($v) => \SimpleOfferwall\Support\IpReputation::validCountry($v);
+    $this->assertSame(['DE', 'GB', null, null, null, null], array_map($c, ['de', ' GB ', 'XX', 'T1', '', null]));
+  }
 }

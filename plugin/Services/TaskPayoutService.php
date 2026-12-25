@@ -42,6 +42,8 @@ class TaskPayoutService
   {
     global $wpdb;
     $offer ??= Offers::findOneBy(['network' => $network, 'network_offer_id' => $campaign]);
+    // offerwall_api payouts can differ per user
+    $offer = $offer ? (object) UserOfferService::overlay((array) $offer, UserOfferService::find($userId, $network, $campaign)) : null;
     $tasks = $offer ? OfferTasks::list($offer, Providers::findByCode($network), (float) Settings::get('reward_share_pct', 70)) : [];
     $rows = TaskPayouts::findAllBy(['user_id' => $userId, 'network' => $network, 'network_offer_id' => $campaign], 'id ASC');
     $byKey = [];

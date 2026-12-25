@@ -36,6 +36,7 @@ class NetworksController extends BaseController
       'id' => (int) $p->id,
       'code' => $p->code,
       'display_name' => $p->display_name,
+      'public_name' => $p->public_name ?? null,
       'provider_hash' => $p->provider_hash,
       'integration_mode' => $p->integration_mode,
       'adapter' => NetworkRegistry::adapterKey($p),
@@ -181,6 +182,10 @@ class NetworksController extends BaseController
         if ($data['display_name'] === '') {
           throw new ApiException('ow_earn_reward_invalid_name', 'The title cannot be empty.', 422);
         }
+      }
+      if (array_key_exists('public_name', $in)) {
+        $name = mb_substr(trim(sanitize_text_field((string) $in['public_name'])), 0, 120);
+        $data['public_name'] = $name !== '' ? $name : null; // empty = users see the title
       }
       if (isset($in['sort_order'])) {
         $data['sort_order'] = (int) $in['sort_order'];

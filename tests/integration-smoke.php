@@ -58,6 +58,7 @@ foreach ($codes as $code) {
 $ayet = Providers::findByCode('ayetstudios');
 $static = Providers::findByCode('ayetstudios_static');
 
+global $wpdb;
 try {
   // --- user -----------------------------------------------------------------------
   $email = 'smoke-' . time() . '@example.com';
@@ -211,6 +212,158 @@ try {
   $rej = \SimpleOfferwall\Services\PayoutService::reject((int) $p['id'], 'smoke');
   $ok($rej->status === 'rejected' && abs((float) Users::findById((int) $user->id)->balance - 10.7) < 0.001, 'reject refunds the escrow');
 
+  // --- offerwall_api: two users, one offer (in-process, ayeT is faked) ------------------
+  $api = NetworkRegistry::create(['type' => 'offerwall_api', 'adapter' => 'ayetstudios_offerwall', 'name' => 'Smoke API', 'code' => 'smoke_owapi_' . time()]);
+  Providers::updateRow((int) $api->id, ['credentials_encrypted' => Crypto::encryptArray(['adslot_id' => 990001]), 'is_enabled' => 1, 'is_configured' => 1]);
+  Providers::flushCache();
+  $other = AuthService::createUser('smoke-b' . time() . '@example.com', 'secret123', '127.0.0.1', 'DE', false);
+  $calls = 0;
+  $fake = function ($pre, $args, $url) use (&$calls, $user) {
+    if (!str_contains($url, '/offerwall_api/990001')) {
+      // the dev site's own offerwall_api networks: no offers, no real request
+      return str_contains($url, '/offerwall_api/') ? ['headers' => [], 'cookies' => [], 'filename' => null, 'response' => ['code' => 200, 'message' => 'OK'], 'body' => '{"offers":[]}'] : $pre;
+    }
+    $calls++;
+    parse_str((string) wp_parse_url($url, PHP_URL_QUERY), $q);
+    $isA = $q['external_identifier'] === $user->external_identifier;
+    $offer = fn(int $id) => ['id' => $id, 'name' => "Game {$id}", 'payout' => 10, 'payout_name' => '10 Points', 'conversion_type' => 'cpe', 'epc' => 99999, 'offer_status' => $isA ? 'started' : 'new', 'tracking_link' => "https://ayet.test/go/{$id}/TOKEN-" . ($isA ? 'A' : 'B') . '?x=1',
+      'cpe_instructions' => [['name' => 'Level 5', 'uuid' => 'l5', 'payout' => 10, 'currency' => 'Points', 'completed' => $isA, 'status' => $isA ? 'completed' : 'available']]];
+    return ['headers' => [], 'cookies' => [], 'filename' => null, 'response' => ['code' => 200, 'message' => 'OK'], 'body' => wp_json_encode(['offers' => $isA ? [$offer(990501), $offer(990503), $offer(990502)] : [$offer(990501), $offer(990503)]])];
+  };
+  add_filter('pre_http_request', $fake, 1, 3);
+  $OS = \SimpleOfferwall\Services\OfferService::class;
+  $rq = new WP_REST_Request('GET', '/');
+  $rq->set_param('network', $api->code);
+  $seen = fn(object $u) => array_column($OS::listForUser($u, $rq)['offers'], null, 'network_offer_id');
+  $b = $seen($other);
+  $ok($b[990501]['provider_name'] === 'Smoke API', 'an offer names its provider: the title when there is no public name');
+  Providers::updateRow((int) $api->id, ['public_name' => 'Acme Offers']);
+  Providers::flushCache();
+  $a = $seen($user); // A loads last: the shared row was last written by A's response
+  $ok($a[990501]['provider_name'] === 'Acme Offers', 'the public name replaces it');
+  $ok(count($a) === 3 && count($b) === 2, 'each user gets only the offers ayeT returned for them');
+  $b = $seen($other);
+  $ok($a[990501]['tasks'][0]['completed'] === true && $b[990501]['tasks'][0]['completed'] === false, 'task progress is not shared between users');
+  $urlB = $OS::open($other, (string) $b[990501]['id'], $rq)['redirect_url'];
+  $urlA = $OS::open($user, (string) $a[990501]['id'], $rq)['redirect_url'];
+  $ok(str_contains($urlB, 'TOKEN-B') && str_contains($urlB, 'external_identifier=' . $other->external_identifier) && !str_contains($urlB, 'TOKEN-A'), "B is sent through B's own link although A loaded the offer last");
+  $ok(str_contains($urlA, 'TOKEN-A') && !str_contains($urlA, 'TOKEN-B'), "A can open the offer A already started, through A's link");
+  $denied = 0;
+  $n = $calls;
+  for ($i = 0; $i < 2; $i++) {
+    try {
+      $OS::open($other, (string) $a[990502]['id'], $rq);
+    } catch (\SimpleOfferwall\Support\ApiException $e) {
+      $denied++;
+    }
+  }
+  $ok($denied === 2 && $calls === $n + 1, "an offer that is not on B's list is refused, asking ayeT only once a minute");
+  $mine = fn(object $u) => current(array_filter($OS::startedTasks($u)['items'], fn($o) => $o['network_offer_id'] === 990501));
+  $ok($mine($user)['tasks'][0]['completed'] === true && $mine($other)['tasks'][0]['completed'] === false && $mine($user)['available'], 'My Tasks shows each user their own progress');
+  $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}ow_earn_reward_user_offers WHERE user_id = %d", $user->id));
+  delete_transient('ow_earn_reward_owlink_' . $user->id . '_' . $api->code);
+  $ok(str_contains($OS::open($user, (string) $a[990501]['id'], $rq)['redirect_url'], 'TOKEN-A'), 'a missing link is fetched again for the same user');
+  $sharedRow = $wpdb->get_row("SELECT * FROM {$wpdb->prefix}ow_earn_reward_offers WHERE network_offer_id = 990501");
+  $ok(!str_contains((string) wp_json_encode($sharedRow), 'TOKEN-'), 'the shared offer holds no personal link');
+  // B converts on two offers: two credits for B on the right offers, nothing for A
+  $convertsTwice = function (object $net, string $label, array $offers, callable $postback, object $winner, object $loser) use ($OS, $ok, $wpdb) {
+    $map = NetworkRegistry::instantiate($net)->getDefaultPostbackMap();
+    $send = function (int $i) use ($net, $map, $offers, $postback, $winner) {
+      $p = (new \SimpleOfferwall\Services\PostbackParamMapper($map))->apply($postback($winner, $offers[$i], "smoke-{$net->id}-{$i}", (string) ($i + 1)));
+      $p->network = $net->code;
+      return (new \SimpleOfferwall\Services\PostbackService($net))->handle($p, '127.0.0.1')->status;
+    };
+    $before = [(float) Users::findById((int) $winner->id)->lifetime_earned, (float) Users::findById((int) $loser->id)->lifetime_earned];
+    $states = [$send(0), $send(1), $send(0)];
+    $rows = $wpdb->get_results($wpdb->prepare("SELECT user_id, offer_id, reward_usd FROM {$wpdb->prefix}ow_earn_reward_transactions WHERE network = %s AND type = 'credit' ORDER BY id", $net->code));
+    $ok($states === ['OK', 'OK', 'ALREADY_PROCESSED'] && array_map('intval', array_column($rows, 'user_id')) === [(int) $winner->id, (int) $winner->id], "{$label}: B converts on two offers, both credit B, a repeat credits nothing");
+    $ok(array_map('intval', array_column($rows, 'offer_id')) === array_map(fn($o) => (int) $o->network_offer_id, $offers) && abs((float) $rows[1]->reward_usd - 2 * (float) $rows[0]->reward_usd) < 0.001, "{$label}: each credit is saved on its own offer with its own amount");
+    $earned = function (object $u) use ($OS, $net, $offers) {
+      $items = array_column(array_filter($OS::startedTasks($u)['items'], fn($t) => $t['network'] === $net->code), null, 'network_offer_id');
+      return array_map(fn($o) => ($items[(int) $o->network_offer_id]['earned_coins'] ?? -1) + ($items[(int) $o->network_offer_id]['pending_coins'] ?? 0), $offers);
+    };
+    [$x, $y] = $earned($winner);
+    $sum = (float) $rows[0]->reward_usd + (float) $rows[1]->reward_usd;
+    $ok($x > 0 && abs($y - 2 * $x) <= 1 && array_sum(array_map(fn($v) => max(0, $v), $earned($loser))) == 0, "{$label}: My Tasks shows both rewards to B and none to A");
+    $ok(abs((float) Users::findById((int) $winner->id)->lifetime_earned - $before[0] - $sum) < 0.001 && (float) Users::findById((int) $loser->id)->lifetime_earned === $before[1], "{$label}: only B's earnings went up, by both rewards");
+  };
+  Users::updateRow((int) $other->id, ['created_at' => simpleofferwall_now('-30 days')]);
+  $OS::open($other, (string) $b[990503]['id'], $rq);
+  $pair = array_map(fn($id) => \SimpleOfferwall\Models\Offers::findOneBy(['network' => $api->code, 'network_offer_id' => $id]), [990501, 990503]);
+  $ayetPostback = fn($u, $o, $tid, $usd) => ['transaction_id' => $tid, 'external_identifier' => $u->external_identifier, 'payout_usd' => $usd, 'offer_id' => $o->network_offer_id, 'callback_type' => 'conversion', 'custom_5' => $o->id];
+  $convertsTwice(Providers::findByCode($api->code), 'ayetstudios_offerwall', $pair, $ayetPostback, $other, $user);
+  remove_filter('pre_http_request', $fake, 1);
+
+  // --- the other offer APIs: two users, one offer (in-process, the networks are faked) ---
+  $people = ['A' => Users::findById((int) $user->id), 'B' => Users::findById((int) $other->id)];
+  $who = fn($ext) => $ext === $people['A']->external_identifier ? 'A' : ($ext === $people['B']->external_identifier ? 'B' : 'UNKNOWN');
+  $prime = ['smoke990601', 'smoke990602'];
+  $cases = [
+    'torox' => ['type' => 'static_api', 'creds' => ['source_id' => '990001', 'token' => 'T', 'postback_secret' => 'S'], 'ids' => [990601, 990611],
+      'reply' => fn($url, $q, $h) => str_contains($url, '/partner/user/click') ? ['ok' => true, 'clickUrl' => "https://torox.test/c?o={$q['campaign_id']}&t=TOKEN-" . $who($q['uid'] ?? '')] : null,
+      'postback' => fn($u, $o, $tid, $usd) => ['id' => $tid, 'oid' => $o->network_offer_id, 'user_id' => $u->external_identifier, 'payout' => $usd, 'amount' => '100', 'subid2' => $o->id]],
+    'bitlabs_offers' => ['type' => 'offerwall_api', 'creds' => ['api_token' => 'T', 'app_secret' => 'S'], 'ids' => [990602, 990612],
+      'reply' => function ($url, $q, $h) use ($who) {
+        $u = $who($h['X-User-Id'] ?? '');
+        $o = fn($id) => ['id' => $id, 'anchor' => 'Bit', 'epc' => 99999, 'click_url' => "https://bitlabs.test/c?o={$id}&t=TOKEN-{$u}", 'support_url' => "https://bitlabs.test/s?t=TOKEN-{$u}", 'events' => [['name' => 'Install', 'payout' => '1', 'status' => $u === 'A' ? 'completed' : 'open']]];
+        // A has already started the offer, so BitLabs also returns A's link to carry on
+        return ['data' => ['offers' => [$o(990602), $o(990612)], 'started_offers' => $u === 'A' ? [['id' => 990602, 'continue_url' => 'https://bitlabs.test/go?t=TOKEN-A']] : []]];
+      },
+      'postback' => fn($u, $o, $tid, $usd) => ['uid' => $u->external_identifier, 'tx' => $tid, 'usd' => $usd, 'val' => '100', 'type' => 'COMPLETE', 'offer_state' => 'COMPLETED', 'offer_id' => $o->network_offer_id]],
+    'primeearn_offers' => ['type' => 'offerwall_api', 'creds' => ['app_token' => 'T', 'app' => 'x', 'salt' => 's'], 'ids' => array_map([\SimpleOfferwall\Network\Parsers\PrimeearnOffersApiParser::class, 'numericId'], $prime),
+      'reply' => function ($url, $q, $h) use ($who, $prime) {
+        $o = fn($hash) => ['id' => $hash, 'title' => 'Prime', 'category' => 'game', 'cpa_total' => 1, 'reward' => 100, 'platforms' => ['web', 'android', 'ios'], 'tracking_url' => "https://prime.test/c?o={$hash}&t=TOKEN-" . $who($q['external_user_id'] ?? '')];
+        $one = basename((string) wp_parse_url($url, PHP_URL_PATH));
+        return ['data' => in_array($one, $prime, true) ? $o($one) : array_map($o, $prime)];
+      },
+      // PrimeEarn's own numeric offer_id is not the id we save (that comes from the hash); subid5 names our row
+      'postback' => fn($u, $o, $tid, $usd) => ['user' => $u->external_identifier, 'tx_id' => $tid, 'payout' => $usd, 'reward' => '100', 'status' => 'COMPLETED', 'offer_id' => 4821 + (int) substr($tid, -1), 'subid5' => $o->id]],
+    'ayetstudios_static' => ['type' => 'static_api', 'creds' => ['adslot_id' => 990001, 'api_key' => 'k'], 'ids' => [990604, 990614], 'reply' => fn() => null,
+      'postback' => $ayetPostback],
+  ];
+  $extra = [];
+  foreach ($cases as $adapter => $c) {
+    $net = NetworkRegistry::create(['type' => $c['type'], 'adapter' => $adapter, 'name' => "Smoke {$adapter}", 'code' => 'smoke_' . substr($adapter, 0, 12) . '_' . time()]);
+    $extra[] = $net;
+    Providers::updateRow((int) $net->id, ['credentials_encrypted' => Crypto::encryptArray($c['creds']), 'is_enabled' => 1, 'is_configured' => 1]);
+    Providers::flushCache();
+    $net = Providers::findByCode($net->code);
+    if ($c['type'] === 'static_api') {
+      // one catalog row per offer for everybody
+      foreach ($c['ids'] as $id) {
+        $row = $adapter === 'torox'
+          ? (new \SimpleOfferwall\Network\Parsers\ToroxApiParser())->parseOffer(['offerId' => $id, 'name' => 'Torox', 'payout' => 1, 'geos' => 'AA', 'os' => 'mobile,web'], 990001)
+          : (new AyetstudiosStaticApiParser())->parseOffer(['id' => $id, 'name' => 'Static', 'payout_usd' => 1, 'tracking_link' => "https://ayet.test/pub/{$id}?external_identifier={subid}&gaid={gaid}"], 990001);
+        $row['network'] = $net->code;
+        $row['reward_usd'] = 0.7;
+        OfferCatalogService::upsert($row);
+      }
+    }
+    $fakeNet = function ($pre, $args, $url) use ($c) {
+      if (!preg_match('/torox|bitlabs|primeearn|ayetstudios/', $url)) {
+        return $pre;
+      }
+      parse_str((string) wp_parse_url($url, PHP_URL_QUERY), $q);
+      return ['headers' => [], 'cookies' => [], 'filename' => null, 'response' => ['code' => 200, 'message' => 'OK'], 'body' => wp_json_encode($c['reply']($url, $q, (array) $args['headers']) ?? ['offers' => []])];
+    };
+    add_filter('pre_http_request', $fakeNet, 1, 3);
+    if ($c['type'] === 'offerwall_api') {
+      $rq->set_param('network', $net->code);
+      foreach (['B', 'A'] as $k) { // A loads last
+        $OS::listForUser($people[$k], $rq);
+      }
+    }
+    $saved = array_map(fn($id) => \SimpleOfferwall\Models\Offers::findOneBy(['network' => $net->code, 'network_offer_id' => $id]), $c['ids']);
+    $ok(count(array_filter($saved)) === 2 && !str_contains((string) wp_json_encode($saved), 'TOKEN-'), "{$adapter}: the shared offers hold no personal links");
+    $mark = fn(string $k) => $adapter === 'ayetstudios_static' ? 'external_identifier=' . $people[$k]->external_identifier . '&' : "TOKEN-{$k}";
+    foreach (['B' => 'A', 'A' => 'B'] as $k => $not) {
+      $links = array_map(fn($o) => $OS::open($people[$k], (string) $o->id, $rq)['redirect_url'], $saved);
+      $ok($links[0] !== $links[1] && !array_filter($links, fn($l) => !str_contains($l, $mark($k)) || str_contains($l, $mark($not))), "{$adapter}: user {$k} is sent through {$k}'s own link on both offers");
+    }
+    $convertsTwice($net, $adapter, $saved, $c['postback'], $people['B'], $people['A']);
+    remove_filter('pre_http_request', $fakeNet, 1);
+  }
+
   // --- user SPA page --------------------------------------------------------------------
   $page = wp_remote_get(home_url('/surveys/dashboard'), ['sslverify' => false]);
   $html = wp_remote_retrieve_body($page);
@@ -221,6 +374,11 @@ try {
   }
   global $wpdb;
   $wpdb->query("DELETE FROM {$wpdb->prefix}ow_earn_reward_offers WHERE network_offer_id >= 990000");
+  foreach (array_merge(isset($api) ? [$api] : [], $extra ?? []) as $net) {
+    // networks with transactions can't be deleted: drop the test ones first
+    $wpdb->delete("{$wpdb->prefix}ow_earn_reward_transactions", ['network' => $net->code]);
+    NetworkRegistry::delete($net);
+  }
   echo "providers restored\n";
 }
 

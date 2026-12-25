@@ -7,6 +7,7 @@ use SimpleOfferwall\Models\Offers;
 use SimpleOfferwall\Models\Providers;
 use SimpleOfferwall\Models\Transactions;
 use SimpleOfferwall\Network\Dto\OfferListRequest;
+use SimpleOfferwall\Network\Dto\OfferRow;
 use SimpleOfferwall\Support\ApiException;
 use SimpleOfferwall\Support\ClientContext;
 use SimpleOfferwall\Support\DeviceDetector;
@@ -26,11 +27,32 @@ if (!defined('ABSPATH')) {
  */
 class OfferService
 {
+  /** The device the user is on right now. */
+  private static function deviceContext(?\WP_REST_Request $req): array
+  {
+    $ua = ClientContext::userAgent($req);
+    $hints = ClientContext::clientHints($req);
+    return [
+      'platform' => DeviceDetector::platform($ua, $hints),
+      'device' => DeviceDetector::deviceType($ua, $hints),
+      'is_mac' => DeviceDetector::isMac($ua, $hints),
+      'os_version' => DeviceDetector::osVersion($ua, $hints),
+      'browser' => DeviceDetector::browser($ua),
+      'make' => null,
+      'model' => $hints['model'] ?? null,
+    ];
+  }
+
+  /** wrong_device: the portal offers to share the page with one of open_on instead of starting the offer here. */
+  private static function deviceFit(array $o, array $ctx): array
+  {
+    $wrong = !OfferMatcher::matchesThisDevice($o, $ctx);
+    return ['wrong_device' => $wrong, 'open_on' => $wrong ? OfferMatcher::devicesFor($o) : []];
+  }
+
   public static function userContext(object $user, \WP_REST_Request $req): array
   {
     global $wpdb;
-    $ua = ClientContext::userAgent($req);
-    $hints = ClientContext::clientHints($req);
     $clicked = array_map('intval', $wpdb->get_col($wpdb->prepare("SELECT DISTINCT offer_id FROM %i WHERE user_id = %d AND event = 'clicked'", OfferImpressions::t(), $user->id)) ?: []);
     $today = current_time('Y-m-d') . ' 00:00:00';
     $capRows = $wpdb->get_results($wpdb->prepare("SELECT offer_id, COUNT(*) n FROM %i WHERE event = 'clicked' AND created_at >= %s GROUP BY offer_id", OfferImpressions::t(), $today)) ?: [];
@@ -41,17 +63,11 @@ class OfferService
     return [
       'country' => $user->country_code ?: IpReputation::country(ClientContext::ip()),
       'state' => null,
-      'platform' => DeviceDetector::platform($ua, $hints),
-      'device' => DeviceDetector::deviceType($ua, $hints),
-      'os_version' => DeviceDetector::osVersion($ua, $hints),
-      'browser' => DeviceDetector::browser($ua),
-      'make' => null,
-      'model' => $hints['model'] ?? null,
       'clicked_offer_ids' => $clicked,
       'clicks_today' => $clicksToday,
       'hidden_categories' => (array) Settings::get('hidden_offer_categories', []),
       'hidden_conversion_types' => (array) Settings::get('hidden_conversion_types', []),
-    ];
+    ] + self::deviceContext($req);
   }
 
   public static function listForUser(object $user, \WP_REST_Request $req): array
@@ -73,40 +89,26 @@ class OfferService
       $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE network IN ({$in}) AND offer_status IN ('active','new') AND (end_date IS NULL OR end_date > %s) LIMIT 20000", Offers::t(), ...array_merge($staticCodes, [current_time('mysql')]))) ?: [];
       foreach ($rows as $row) {
         $o = (array) Offers::hydrate($row);
-        if (OfferMatcher::matches($o, $ctx)) {
-          $offers[] = self::toSpa($o, 'static_api');
+        if (!OfferMatcher::matchesUser($o, $ctx)) {
+          continue;
+        }
+        $fit = self::deviceFit($o, $ctx);
+        // offers for the user's other devices are listed too, as long as some device can run them
+        if ($fit['wrong_device'] ? $fit['open_on'] : OfferMatcher::matches($o, $ctx)) {
+          $offers[] = $fit + self::toSpa($o, 'static_api');
         }
       }
     }
 
-    // offerwall_api — fetched per user (cached 60s) and saved as campaigns in wp_ow_earn_reward_offers;
-    // the network already targeted the list, so these rows are shown without our matcher.
+    // offerwall_api — fetched per user (cached 60s). The network already targeted the list, so it is shown
+    // without our matcher.
     foreach (Providers::enabled(['offerwall_api']) as $p) {
       $key = 'ow_earn_reward_owapi_' . $user->id . '_' . $p->code . '_' . md5($sort);
       $ids = get_transient($key);
       if (!is_array($ids)) {
         $ids = [];
         try {
-          $adapter = NetworkRegistry::instantiate($p);
-          $hints = ClientContext::clientHints($req);
-          $list = $adapter->getOfferList($user, new OfferListRequest(ClientContext::ip(), ClientContext::userAgent($req), ClientContext::language($req), $hints ? wp_json_encode($hints) : null, DeviceService::activeDeviceId((int) $user->id), $sort, $num));
-          $share = RewardCalculator::sharePct($p, (float) Settings::get('reward_share_pct', 70));
-          foreach ($list as $row) {
-            $row = new \SimpleOfferwall\Network\Dto\OfferRow($row);
-            $row['network'] = $p->code;
-            // links come back personalised for THIS user; the saved campaign must not carry
-            // their id — store a placeholder that the click flow fills in for each user (§10.5.5)
-            foreach (['tracking_link_tpl', 'impression_url', 'support_url'] as $f) {
-              if (!empty($row[$f])) {
-                $row[$f] = self::neutralizeLink((string) $row[$f], ExternalIdentifier::forUser($user));
-              }
-            }
-            $row['reward_usd'] = RewardCalculator::rewardUsd($p, (float) ($row['payout_usd'] ?? 0), $row['payout'] !== null ? (float) $row['payout'] : null, (float) Settings::get('reward_share_pct', 70));
-            if ((int) $row['network_offer_id'] > 0 && $row['tracking_link_tpl'] !== '') {
-              OfferCatalogService::upsert($row);
-              $ids[] = (int) $row['network_offer_id'];
-            }
-          }
+          $ids = self::fetchForUser($user, $p, $req, $sort, $num);
           set_transient($key, $ids, 60);
         } catch (\Throwable $e) {
           SurveyService::recordProviderError($p, wp_specialchars_decode($e->getMessage(), ENT_QUOTES));
@@ -117,10 +119,11 @@ class OfferService
         $in = implode(',', array_fill(0, count($ids), '%d'));
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $in is only a list of %d placeholders, one per spread $ids value
         $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE network = %s AND network_offer_id IN ({$in})", Offers::t(), $p->code, ...$ids)) ?: [];
+        $own = UserOfferService::map((int) $user->id, $ids);
         foreach ($rows as $row) {
           $o = (array) Offers::hydrate($row);
           if (!in_array((int) $o['id'], $ctx['clicked_offer_ids'], true)) {
-            $offers[] = self::toSpa($o, 'offerwall_api');
+            $offers[] = self::toSpa(UserOfferService::overlay($o, $own[$p->code . ':' . (int) $o['network_offer_id']] ?? null), 'offerwall_api');
           }
         }
       }
@@ -129,7 +132,9 @@ class OfferService
     $offers = array_values(array_filter($offers, function ($o) use ($fNetwork, $fCategory, $fType) {
       return (!$fNetwork || $o['network'] === $fNetwork) && (!$fCategory || $o['category'] === $fCategory) && (!$fType || $o['conversion_type'] === $fType);
     }));
-    $offers = array_slice(OfferMatcher::sort($offers, $sort), 0, $num);
+    $offers = OfferMatcher::sort($offers, $sort);
+    usort($offers, fn($a, $b) => $a['wrong_device'] <=> $b['wrong_device']); // what works here comes first
+    $offers = array_slice($offers, 0, $num);
 
     // shown impressions for cached offers (dedup / analytics)
     foreach ($offers as $o) {
@@ -146,11 +151,15 @@ class OfferService
   private static function toSpa(array $o, string $mode): array
   {
     $reward = (float) ($o['reward_usd'] ?? 0);
+    $provider = Providers::findByCode((string) $o['network']);
     $currencyAmount = $o['payout'] ?? $o['currency_amount'] ?? null;
     return [
       'id' => is_numeric($o['id'] ?? null) ? (int) $o['id'] : $o['id'],
       'source' => $mode,
+      'wrong_device' => false,
+      'open_on' => [],
       'network' => $o['network'],
+      'provider_name' => $provider ? Providers::publicName($provider) : '',
       'network_offer_id' => (int) $o['network_offer_id'],
       'name' => (string) $o['name'],
       'description' => (string) ($o['description'] ?? ''),
@@ -160,21 +169,88 @@ class OfferService
       'conversion_time' => isset($o['conversion_time']) ? (int) $o['conversion_time'] : null,
       'platforms' => (array) ($o['platforms'] ?? []),
       'reward_usd' => $reward,
-      'payout_usd' => isset($o['payout_usd']) ? (float) $o['payout_usd'] : null,
       'reward_display' => $reward > 0
         ? number_format(Settings::toCurrency($reward), 0) . ' ' . Settings::get('currency_name_plural')
         : ($o['payout_name'] ?? ($currencyAmount !== null ? $currencyAmount . ' ' . ($o['currency_name'] ?? '') : '')),
       'epc' => isset($o['epc']) ? (float) $o['epc'] : null,
       'rating' => $o['rating'] ?? null,
-      'tasks' => $o['tasks'] ?? $o['cpe_instructions'] ?? null,
+      'tasks' => OfferTasks::forUser((object) $o, $provider, (float) Settings::get('reward_share_pct', 70)),
       'instructions' => $o['conversion_instructions_short'] ?? null,
     ];
   }
 
-  /** Replace a user's external identifier (raw or URL-encoded) with the {external_identifier} placeholder. */
-  public static function neutralizeLink(string $url, string $extId): string
+  /**
+   * Ask an offerwall_api network for this user's offers. What all users share goes to wp_ow_earn_reward_offers,
+   * the user's own link, payout and progress to wp_ow_earn_reward_user_offers.
+   * @return int[] network offer ids; throws when the network can't be reached
+   */
+  private static function fetchForUser(object $user, object $p, \WP_REST_Request $req, string $sort, int $num): array
   {
-    return str_replace([rawurlencode($extId), urlencode($extId), $extId], '{external_identifier}', $url);
+    $adapter = NetworkRegistry::instantiate($p);
+    if (!$adapter) {
+      return [];
+    }
+    $hints = ClientContext::clientHints($req);
+    $list = $adapter->getOfferList($user, new OfferListRequest(ClientContext::ip(), ClientContext::userAgent($req), ClientContext::language($req), $hints ? wp_json_encode($hints) : null, DeviceService::activeDeviceId((int) $user->id), $sort, $num));
+    $share = (float) Settings::get('reward_share_pct', 70);
+    $rows = [];
+    foreach ($list as $row) {
+      if ((int) ($row['network_offer_id'] ?? 0) <= 0 || (string) ($row['tracking_link_tpl'] ?? '') === '') {
+        continue;
+      }
+      $row['network'] = $p->code;
+      $row['reward_usd'] = RewardCalculator::rewardUsd($p, (float) ($row['payout_usd'] ?? 0), isset($row['payout']) ? (float) $row['payout'] : null, $share);
+      $rows[(int) $row['network_offer_id']] = $row;
+    }
+    UserOfferService::save((int) $user->id, $p->code, array_values($rows));
+    foreach ($rows as $row) {
+      OfferCatalogService::upsert(new OfferRow(UserOfferService::shared($row)));
+    }
+    return array_keys($rows);
+  }
+
+  /**
+   * The user's own tracking link of an offerwall_api offer, fetched again when it is missing or over an hour old.
+   * Null when the network doesn't offer it to this user: another user's link would credit that user.
+   */
+  private static function ownLink(object $user, object $provider, object $offer, \WP_REST_Request $req): ?string
+  {
+    $find = fn() => UserOfferService::find((int) $user->id, $offer->network, (int) $offer->network_offer_id);
+    $own = $find();
+    $tried = 'ow_earn_reward_owlink_' . $user->id . '_' . $provider->code;
+    if ((!$own || strtotime($own->updated_at) < current_time('timestamp') - HOUR_IN_SECONDS) && !get_transient($tried)) {
+      set_transient($tried, 1, 60);
+      try {
+        self::fetchForUser($user, $provider, $req, 'epc', 100);
+        $own = $find();
+      } catch (\Throwable $e) {
+        if (!$own) {
+          throw $e;
+        }
+        SurveyService::recordProviderError($provider, wp_specialchars_decode($e->getMessage(), ENT_QUOTES));
+      }
+    }
+    return $own && $own->click_url !== '' ? $own->click_url : null;
+  }
+
+  /** One offer, for the link users share with their other device. Offers they already started count too. */
+  public static function show(object $user, int $offerId, \WP_REST_Request $req): array
+  {
+    $offer = Offers::findById($offerId);
+    $provider = $offer ? Providers::findByCode($offer->network) : null;
+    $gone = !$offer || !in_array($offer->offer_status, ['active', 'new'], true) || !in_array($provider, Providers::enabled(['static_api', 'offerwall_api']), true);
+    $own = null;
+    if (!$gone && $provider->integration_mode === 'offerwall_api') {
+      $own = UserOfferService::find((int) $user->id, $offer->network, (int) $offer->network_offer_id);
+      $gone = !$own; // the network never offered it to this user
+    } elseif (!$gone) {
+      $gone = !OfferMatcher::matchesUser((array) $offer, ['clicked_offer_ids' => []] + self::userContext($user, $req));
+    }
+    if ($gone) {
+      throw new ApiException('ow_earn_reward_not_found', esc_html__('This task is not available for your account.', 'simple-offerwall-earn-rewards'), 404);
+    }
+    $o = (array) $offer;
+    return self::deviceFit($o, self::deviceContext($req)) + self::toSpa(UserOfferService::overlay($o, $own), $provider->integration_mode);
   }
 
   /** §10.5.5 — offer ids are wp_ow_earn_reward_offers.id for both static_api and offerwall_api campaigns. */
@@ -202,15 +278,20 @@ class OfferService
       'custom_4' => (int) $offer->network_offer_id,
       'custom_5' => (int) $offer->id,
     ];
-    // adapters with per-user tracking links fetch a fresh one for this user; others use the saved template
+    // adapters with per-user tracking links fetch a fresh one for this user; other offerwall_api networks use the link
+    // saved for this user, static_api the shared template
     try {
       $adapter = NetworkRegistry::instantiate($provider);
       $url = $adapter ? $adapter->resolveClickUrl($user, $offer, $custom) : null;
+      $tpl = $url !== null ? '' : ($provider->integration_mode === 'offerwall_api' ? self::ownLink($user, $provider, $offer, $req) : (string) $offer->tracking_link_tpl);
     } catch (\Throwable $e) {
       SurveyService::recordProviderError($provider, wp_specialchars_decode($e->getMessage(), ENT_QUOTES));
       throw new ApiException('ow_earn_reward_offer_unavailable', esc_html__('This offer could not be opened right now. Please try again.', 'simple-offerwall-earn-rewards'), 503);
     }
-    $url = $url ?? OfferMatcher::buildClickUrl((string) $offer->tracking_link_tpl, $extId, $custom);
+    if ($tpl === null) {
+      throw new ApiException('ow_earn_reward_not_found', esc_html__('This offer is no longer available.', 'simple-offerwall-earn-rewards'), 404);
+    }
+    $url = $url ?? OfferMatcher::buildClickUrl($tpl, $extId, $custom);
     OfferImpressions::insertRow(['user_id' => (int) $user->id, 'offer_id' => (int) $offer->id, 'event' => 'clicked', 'device_id' => $deviceId, 'ip' => ClientContext::ip(), 'created_at' => current_time('mysql')]);
     FraudService::logEvent('offer_clicked', (int) $user->id, ['offer_id' => (int) $offer->id], 'info', null, $deviceId);
     StatsService::incrementDaily(['clicks' => 1]);
@@ -222,9 +303,10 @@ class OfferService
    * "My tasks": the newest 100 offers this user opened, with the rewards credited for them.
    * Opened offers are hidden from listForUser(), so this is where users find them again.
    */
-  public static function startedTasks(object $user): array
+  public static function startedTasks(object $user, ?\WP_REST_Request $req = null): array
   {
     global $wpdb;
+    $device = self::deviceContext($req);
     $rows = $wpdb->get_results($wpdb->prepare(
       "SELECT o.*, c.started_at FROM (SELECT offer_id, MIN(created_at) AS started_at FROM %i WHERE user_id = %d AND event = 'clicked' GROUP BY offer_id ORDER BY started_at DESC LIMIT 100) c JOIN %i o ON o.id = c.offer_id ORDER BY c.started_at DESC",
       OfferImpressions::t(),
@@ -245,6 +327,7 @@ class OfferService
       $byOffer[$c->network . ':' . (int) $c->offer_id] = $c;
     }
     $live = array_map(fn($p) => $p->code, Providers::enabled(['static_api', 'offerwall_api']));
+    $own = UserOfferService::map((int) $user->id, array_column($rows, 'network_offer_id'));
     $items = [];
     $earned = 0.0;
     $pending = 0.0;
@@ -255,7 +338,8 @@ class OfferService
       $p = (float) ($credit->pending ?? 0);
       $earned += $e;
       $pending += $p;
-      $items[] = self::toSpa((array) Offers::hydrate($row), 'started') + [
+      $o = (array) Offers::hydrate($row);
+      $items[] = self::deviceFit($o, $device) + self::toSpa(UserOfferService::overlay($o, $own[$row->network . ':' . (int) $row->network_offer_id] ?? null), 'started') + [
         'started_at' => $startedAt,
         'earned_coins' => CoinLedger::toCoins($e),
         'pending_coins' => CoinLedger::toCoins($p),
@@ -283,7 +367,7 @@ class OfferService
       try {
         $cards[] = [
           'code' => $p->code,
-          'name' => $p->display_name,
+          'name' => Providers::publicName($p),
           'mode' => $p->integration_mode,
           'open_mode' => $p->integration_mode === 'redirect' ? 'new_tab' : (string) $adapter->extra('open_mode', 'iframe'),
           'url' => $adapter->buildOfferwallUrl($user),

@@ -209,6 +209,7 @@ class NetworkRegistry
       throw new ApiException('ow_earn_reward_has_history', 'This network has transactions, so it can only be archived (its history must keep a valid reference).', 409);
     }
     $wpdb->delete(simpleofferwall_table('offers'), ['network' => $provider->code]);
+    UserOfferService::deleteFor(['network' => $provider->code]);
     Providers::deleteRow((int) $provider->id);
     Providers::flushCache();
     AuditService::log('network_deleted', 'provider', (int) $provider->id, ['code' => $provider->code]);

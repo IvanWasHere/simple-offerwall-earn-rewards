@@ -77,6 +77,8 @@ export function getClientHints(): Promise<Record<string, unknown> | null> {
   if (!hintsPromise) {
     hintsPromise = (async () => {
       const uad = (navigator as Navigator & { userAgentData?: UADataLike }).userAgentData;
+      // Safari on an iPad claims to be a Mac; only the touch screen gives it away
+      if (!uad && /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) return { platform: 'iPadOS' };
       if (!uad || typeof uad.getHighEntropyValues !== 'function') return null;
       try {
         return await uad.getHighEntropyValues(['architecture', 'bitness', 'brands', 'mobile', 'model', 'platform', 'platformVersion', 'uaFullVersion', 'fullVersionList', 'wow64']);

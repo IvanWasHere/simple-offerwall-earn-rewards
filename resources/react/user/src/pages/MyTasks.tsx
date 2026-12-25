@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import type { StartedTask, StartedTasks, Ticket } from '../api/types';
 import { CoinAmount, Icon, IconBox, PageHead, type SolidName } from '../components/brand';
-import { TaskRow } from '../components/cards';
+import { OfferModal, TaskRow } from '../components/cards';
 import { TaskPayoutModal } from '../components/TaskPayoutModal';
 import { Empty, ErrorBox, Notice, SkeletonRows } from '../components/ui';
 import { stripTags } from '../lib/format';
@@ -17,6 +17,7 @@ export function StartedTasksPanel() {
   const { open, openingId, error: openError } = useOpenRedirect();
   const [search, setSearch] = useState('');
   const [request, setRequest] = useState<StartedTask | null>(null);
+  const [share, setShare] = useState<StartedTask | null>(null);
   const [created, setCreated] = useState<Ticket | null>(null);
   if (error) return <ErrorBox message={error} onRetry={reload} />;
   if (!data) return <SkeletonRows count={5} />;
@@ -72,11 +73,12 @@ export function StartedTasksPanel() {
         ) : (
           <ul className="sow-tasklist">
             {list.map((t) => (
-              <TaskRow key={String(t.id)} t={t} busy={openingId === t.id} onOpen={(x) => open(x.id, `/offers/${encodeURIComponent(String(x.id))}/open`)} onRequest={setRequest} />
+              <TaskRow key={String(t.id)} t={t} busy={openingId === t.id} onOpen={(x) => open(x.id, `/offers/${encodeURIComponent(String(x.id))}/open`)} onShare={setShare} onRequest={setRequest} />
             ))}
           </ul>
         )}
       </section>
+      {share && <OfferModal o={share} sort="epc" share onClose={() => setShare(null)} />}
       {request && (
         <TaskPayoutModal
           offerId={request.id}

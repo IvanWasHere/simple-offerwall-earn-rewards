@@ -1,6 +1,6 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { NavLink, useSearchParams } from 'react-router-dom';
-import { api } from '../api/client';
+import { api, errorMessage } from '../api/client';
 import type { Offer, OffersResponse } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { Carousel, Chevron, Icon, PageHead, SectionHead, Seg, Solid } from '../components/brand';
@@ -63,15 +63,35 @@ function Member() {
   const [limit, setLimit] = useState(STEP);
   const [offer, setOffer] = useState<{ o: Offer; sort: string } | null>(null);
 
+  // ?offer=ID: the link shared from another device
+  const shared = params.get('offer');
+  const [sharedError, setSharedError] = useState('');
+  useEffect(() => {
+    if (!shared) return;
+    let live = true;
+    api<Offer>(`/offers/${encodeURIComponent(shared)}`)
+      .then((o) => live && setOffer({ o, sort: 'epc' }))
+      .catch((e) => live && setSharedError(errorMessage(e)))
+      .finally(() => {
+        if (!live) return;
+        setParams((p) => (p.delete('offer'), p), { replace: true });
+      });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shared]);
+
   // the unfiltered list feeds the featured row and the filter options; only a real filter costs a second request
   const base = useAsync(() => api<OffersResponse>('/offers', { query: { sort: 'epc', num: LIMIT } }), []);
   const isFiltered = sort !== 'epc' || !!network || !!category;
   const filtered = useAsync(() => api<OffersResponse>('/offers', { query: { sort, num: LIMIT, network, category } }), [sort, network, category], isFiltered);
   const all = isFiltered ? filtered : base;
 
-  const baseList = base.data?.offers || [];
+  const startable = (base.data?.offers || []).filter((o) => !o.wrong_device); // featured cards have a Start button
   const categories = useMemo(() => options((base.data?.offers || []).map((o) => o.category)), [base.data]);
   const networks = useMemo(() => options([...(base.data?.offers || []).map((o) => o.network), network]), [base.data, network]);
+  const providerNames = useMemo(() => Object.fromEntries((base.data?.offers || []).map((o) => [o.network, o.provider_name])), [base.data]);
   const q = search.trim().toLowerCase();
   const list = (all.data?.offers || []).filter((o) => runsOn(o, device) && (!q || stripTags(o.name).toLowerCase().includes(q)));
   const capped = (all.data?.offers.length || 0) >= LIMIT && list.length === all.data?.offers.length;
@@ -90,9 +110,11 @@ function Member() {
         <TasksSwitch />
       </PageHead>
 
-      {baseList.length > 0 && (
+      {sharedError && <ErrorBox message={sharedError} />}
+
+      {startable.length > 0 && (
         <Carousel id="sow-off-featured" title="Featured Tasks" subtitle="The best-performing tasks available in your country">
-          {baseList.slice(0, 8).map((o) => (
+          {startable.slice(0, 8).map((o) => (
             <FeaturedOffer key={String(o.id)} o={o} onOpen={(x) => setOffer({ o: x, sort: 'epc' })} />
           ))}
         </Carousel>
@@ -131,7 +153,7 @@ function Member() {
               label="Provider"
               icon={<Solid name="grid" size={16} />}
               value={network}
-              options={[{ value: '', label: 'All providers' }, ...networks.map((n) => ({ value: n, label: humanize(n) }))]}
+              options={[{ value: '', label: 'All providers' }, ...networks.map((n) => ({ value: n, label: providerNames[n] || humanize(n) }))]}
               onChange={setNetwork}
             />
           )}
@@ -167,11 +189,12 @@ function Member() {
 
 export function OffersPage() {
   const { me, booting } = useAuth();
+  const [params] = useSearchParams();
   if (booting) return <SkeletonCards count={8} />;
   if (me) return <Member />;
   return (
     <div className="sow-page">
-      <PageHead title="Tasks" subtitle="Install apps, play games and sign up for services. Every completed task pays." />
+      <PageHead title="Tasks" subtitle={params.get('offer') ? 'Log in with the account you shared this task from to open it.' : 'Install apps, play games and sign up for services. Every completed task pays.'} />
       <Teaser kind="offers" count={12} />
     </div>
   );

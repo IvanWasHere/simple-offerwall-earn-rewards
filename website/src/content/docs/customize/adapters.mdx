@@ -18,7 +18,7 @@ Extend `SimpleOfferwall\Network\AbstractAdapter`. It implements most of `Network
 | `getAdminSettingsSchema()` | Always: the fields shown on the network's *Settings* tab |
 | `getSurveyList(SurveyRequest)` | Survey APIs: return a `SurveyListResponse` |
 | `getProfileQuestions()`, `validateProfileHash()` | Survey APIs with profilers |
-| `getOfferList($user, OfferListRequest)` | Offerwall APIs (per-user offers) |
+| `getOfferList($user, OfferListRequest)` | Offerwall APIs (per-user offers). Put this user's own link in `tracking_link_tpl`: it is saved per user and never used for anyone else |
 | `fetchOfferCatalog()`, `getCatalogRefreshIntervalSec()` | Static catalog APIs |
 | `getOfferParser()` | Return a parser that turns raw offers into `OfferRow`s |
 | `getDefaultPostbackMap()` | So new networks start with a working mapping |

@@ -40,6 +40,7 @@ export function SettingsTab({ detail, onSaved }: { detail: NetworkDetail; onSave
   const toast = useToast();
   const [enabled, setEnabled] = useState(detail.is_enabled);
   const [title, setTitle] = useState(detail.display_name);
+  const [publicName, setPublicName] = useState(detail.public_name || '');
   const [picking, setPicking] = useState<SchemaField | null>(null);
   const [share, setShare] = useState('');
   const [sort, setSort] = useState('0');
@@ -52,6 +53,7 @@ export function SettingsTab({ detail, onSaved }: { detail: NetworkDetail; onSave
   useEffect(() => {
     setEnabled(detail.is_enabled);
     setTitle(detail.display_name);
+    setPublicName(detail.public_name || '');
     setShare(detail.reward_share_pct === null ? '' : String(detail.reward_share_pct));
     setSort(String(detail.sort_order));
     setIntervalSec(detail.catalog_refresh_interval_sec === null ? '' : String(detail.catalog_refresh_interval_sec));
@@ -113,7 +115,7 @@ export function SettingsTab({ detail, onSaved }: { detail: NetworkDetail; onSave
       if (f.in === 'credentials') credentials[f.key] = encode(f, vals.creds[f.key] ?? '');
       else extra[f.key] = encode(f, vals.extra[f.key] ?? '');
     });
-    const body: Record<string, unknown> = { display_name: title.trim(), is_enabled: enabled, reward_share_pct: shareNum, sort_order: Number(sort) || 0, credentials, extra };
+    const body: Record<string, unknown> = { display_name: title.trim(), public_name: publicName.trim(), is_enabled: enabled, reward_share_pct: shareNum, sort_order: Number(sort) || 0, credentials, extra };
     if (detail.integration_mode === 'static_api' && interval.trim() !== '') body.catalog_refresh_interval_sec = Number(interval);
     setBusy(true);
     try {
@@ -211,8 +213,11 @@ export function SettingsTab({ detail, onSaved }: { detail: NetworkDetail; onSave
     <div>
       {!detail.is_configured && <Alert tone="info">Fill in the required fields (*) before enabling this network.</Alert>}
       <div className="sow-form-grid">
-        <Field label="Title" required wide hint="Name shown to users on the offerwall card and in the admin.">
+        <Field label="Title" required wide hint="Name of this network in the admin.">
           <input type="text" maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} className={titleInvalid ? 'is-invalid' : ''} />
+        </Field>
+        <Field label="Public name" wide hint="Name shown to users: on wall tiles and as “Provider” in the offer details. Empty = the title.">
+          <input type="text" maxLength={120} value={publicName} placeholder={title} onChange={(e) => setPublicName(e.target.value)} />
         </Field>
         <div className="sow-field">
           <Toggle checked={enabled} onChange={setEnabled} label="Enabled" />

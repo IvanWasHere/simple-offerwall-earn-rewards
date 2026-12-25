@@ -54,10 +54,6 @@ class ProfileService
     if (array_key_exists('profile_public', $in)) {
       $f['profile_public'] = $in['profile_public'] ? 1 : 0;
     }
-    if (array_key_exists('country_code', $in)) {
-      $c = strtoupper(substr(sanitize_text_field((string) $in['country_code']), 0, 2));
-      $f['country_code'] = preg_match('/^[A-Z]{2}$/', $c) ? $c : null;
-    }
     if (isset($in['ui_prefs']) && is_array($in['ui_prefs'])) {
       $allowed = ['theme', 'language', 'balance_animation', 'earn_sound', 'local_currency', 'activity_bar'];
       $prefs = array_intersect_key($in['ui_prefs'], array_flip($allowed));
@@ -87,6 +83,7 @@ class ProfileService
       'updated_at' => current_time('mysql'),
     ]);
     \SimpleOfferwall\Models\UserSessions::revokeAllForUser((int) $u->id);
+    UserOfferService::deleteFor(['user_id' => (int) $u->id]);
     AuditService::log('account_deleted_by_user', 'user', (int) $u->id, [], 'user', (int) $u->id);
   }
 
@@ -171,7 +168,7 @@ class ProfileService
     global $wpdb;
     $names = [];
     foreach (Providers::all_() as $p) {
-      $names[$p->code] = $p->display_name;
+      $names[$p->code] = Providers::publicName($p);
     }
     $rows = $wpdb->get_results($wpdb->prepare(
       "SELECT t.id, t.user_id, t.network, t.reward_usd, t.created_at, u.email, u.display_name, u.profile_public FROM %i t JOIN %i u ON u.id = t.user_id
@@ -208,7 +205,7 @@ class ProfileService
       }
       $out[] = [
         'code' => $p->code,
-        'name' => $p->display_name,
+        'name' => Providers::publicName($p),
         'mode' => $p->integration_mode,
         'category' => $a->extra('category') === 'surveys' ? 'Surveys' : 'Offers',
         'logo_url' => (string) $a->extra('logo_url', ''),
@@ -236,7 +233,7 @@ class ProfileService
       }
       $out[] = [
         'code' => $p->code,
-        'name' => $p->display_name,
+        'name' => Providers::publicName($p),
         'mode' => $p->integration_mode,
         'kind' => $p->integration_mode === 'survey_api' ? 'surveys' : 'offers',
         'logo_url' => (string) $a->extra('logo_url', ''),

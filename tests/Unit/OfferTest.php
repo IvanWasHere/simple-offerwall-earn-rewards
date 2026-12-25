@@ -68,6 +68,36 @@ final class OfferTest extends TestCase
     $this->assertSame([1, 2, 7], array_values($ids));
   }
 
+  public function test_computers_listed_as_pc_and_mac_match_desktop_users(): void
+  {
+    $both = $this->offer(['devices' => ['pc', 'mac']]);
+    $this->assertTrue(OfferMatcher::matchesDevice($both, 'desktop', false));
+    $this->assertTrue(OfferMatcher::matchesDevice($both, 'desktop', true));
+    $this->assertFalse(OfferMatcher::matchesDevice($both, 'phone'), 'computers only');
+    $this->assertFalse(OfferMatcher::matchesDevice($this->offer(['devices' => ['pc']]), 'desktop', true), 'Windows only');
+    $this->assertTrue(OfferMatcher::matchesDevice($this->offer(['devices' => ['desktop']]), 'desktop', true));
+    $this->assertFalse(OfferMatcher::matchesDevice($this->offer(['devices' => ['phone', 'tablet']]), 'desktop', false));
+    $this->assertTrue(\SimpleOfferwall\Support\DeviceDetector::isMac('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'));
+    $this->assertFalse(\SimpleOfferwall\Support\DeviceDetector::isMac('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)'));
+    $this->assertFalse(\SimpleOfferwall\Support\DeviceDetector::isMac('Mozilla/5.0 (Windows NT 10.0)', ['platform' => 'Windows']));
+  }
+
+  public function test_offers_for_the_users_other_devices(): void
+  {
+    $desktop = ['country' => 'DE', 'platform' => 'desktop', 'device' => 'desktop', 'is_mac' => false];
+    $ios = $this->offer(['countries' => ['DE'], 'platforms' => ['ios'], 'devices' => ['phone', 'tablet'], 'min_ios_version' => '16']);
+    $this->assertFalse(OfferMatcher::matches($ios, $desktop));
+    $this->assertTrue(OfferMatcher::matchesUser($ios, $desktop));
+    $this->assertFalse(OfferMatcher::matchesThisDevice($ios, $desktop));
+    $this->assertSame(['iphone', 'ipad'], OfferMatcher::devicesFor($ios));
+    $this->assertFalse(OfferMatcher::matchesUser(['countries' => ['US']] + $ios, $desktop), 'the country must still match');
+    $this->assertFalse(OfferMatcher::matchesUser($ios, ['country' => null] + $desktop));
+    $this->assertSame(['windows', 'mac'], OfferMatcher::devicesFor($this->offer(['platforms' => ['desktop', 'android', 'ios'], 'devices' => ['pc', 'mac']])));
+    $ipad = ['platform' => 'iPadOS'];
+    $mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15';
+    $this->assertSame(['ios', 'tablet', false], [\SimpleOfferwall\Support\DeviceDetector::platform($mac, $ipad), \SimpleOfferwall\Support\DeviceDetector::deviceType($mac, $ipad), \SimpleOfferwall\Support\DeviceDetector::isMac($mac, $ipad)]);
+  }
+
   public function test_device_lists_and_browser(): void
   {
     $o = $this->offer(['devices_blacklist' => [['make' => 'Google', 'model' => 'Pixel 7']]]);
@@ -88,6 +118,18 @@ final class OfferTest extends TestCase
     $this->assertStringNotContainsString('{external_identifier}', $url);
     $appended = OfferMatcher::buildClickUrl('https://ayet.io/go/2', 'sowpl-1', ['custom_1' => null]);
     $this->assertSame('https://ayet.io/go/2?external_identifier=sowpl-1', $appended);
+  }
+
+  public function test_click_url_always_sets_external_identifier_and_drops_unfilled_placeholders(): void
+  {
+    $base = 'https://www.ayetstudios.com/s2s/pub/1/2/3/3';
+    $this->assertSame($base . '?external_identifier=sowpl-7&custom_2=7', OfferMatcher::buildClickUrl($base . '?external_identifier={subid}', 'sowpl-7', ['custom_2' => 7]));
+    $this->assertSame(
+      $base . '?external_identifier=sowpl-7&custom_2=7',
+      OfferMatcher::buildClickUrl($base . '?external_identifier={subid}&gaid={gaid}&gaid_limited_tracking={gaid_limited_tracking}&idfa={idfa}', 'sowpl-7', ['custom_2' => 7])
+    );
+    $this->assertSame($base . '?a=1&external_identifier=sowpl-7', OfferMatcher::buildClickUrl($base . '?gaid={gaid}&a=1&idfa={idfa}&external_identifier={subid}', 'sowpl-7', []));
+    $this->assertSame($base . '?external_identifier=sowpl-7', OfferMatcher::buildClickUrl($base . '?gaid={gaid}', 'sowpl-7', []));
   }
 
   public function test_sort(): void

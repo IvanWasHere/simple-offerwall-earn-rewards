@@ -361,6 +361,9 @@ function Fraud({ d, set }: { d: SettingsData; set: Setter }) {
             <Toggle checked={!!d.fraud_rules_enabled} onChange={(v) => set('fraud_rules_enabled', v)} label="Fraud rules engine enabled" />
           </div>
           <div className="sow-field">
+            <Toggle checked={!!d.country_detection_enabled} onChange={(v) => set('country_detection_enabled', v)} label="Set users' country from their IP" />
+          </div>
+          <div className="sow-field">
             <Toggle checked={!!d.vpn_detection_enabled} onChange={(v) => set('vpn_detection_enabled', v)} label="VPN / proxy detection" />
           </div>
           <Field label="Block VPN users from countries" hint="ISO2 codes, comma separated; * = everywhere.">
@@ -373,9 +376,9 @@ function Fraud({ d, set }: { d: SettingsData; set: Setter }) {
               }}
             />
           </Field>
-          <Field label="VPN lookup provider">
+          <Field label="IP lookup provider">
             <select value={d.vpn_provider} onChange={(e) => set('vpn_provider', e.target.value)}>
-              <option value="ipapi">ip-api (free)</option>
+              <option value="ipapi">ipapi.co (free)</option>
               <option value="ipinfo">ipinfo.io</option>
             </select>
           </Field>

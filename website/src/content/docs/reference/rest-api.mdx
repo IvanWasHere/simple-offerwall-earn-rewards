@@ -51,7 +51,7 @@ Optional header: `X-Client-Hints: <JSON>`, used by fraud checks and survey targe
 | | Method & path | Notes |
 | --- | --- | --- |
 | 🔑 | `GET /me` | User + `needs_profile`, `currency_balance` |
-| 🔑 | `GET` / `PUT /me/profile` | Level, stats, referral; update `display_name`, `profile_public`, `country_code`, `ui_prefs` |
+| 🔑 | `GET` / `PUT /me/profile` | Level, stats, referral; update `display_name`, `profile_public`, `ui_prefs`. `country_code` is read-only |
 | 🔑 | `POST /me/delete-account` | `password` |
 | 🔑 | `GET /me/profile-questions` · `POST /me/profile-answers` | Survey profilers: `{ answers: [{ question_id, answer }] }` |
 | 🔑 | `GET /me/transactions` | `page`, `per_page`, `type?` |
@@ -65,6 +65,7 @@ Optional header: `X-Client-Hints: <JSON>`, used by fraud checks and survey targe
 | 🔑 | `GET /surveys` | `num` (≤ 50), `sort = loi\|payout\|cr\|eepm\|cph`, `min_payout?` |
 | 🔑 | `POST /surveys/open` | `{ token: survey.open_token }` → `{ redirect_url }` |
 | 🔑 | `GET /offers` | `num` (≤ 100), `sort`, `network?`, `category?`, `conversion_type?` |
+| 🔑 | `GET /offers/{id}` | One offer. `wrong_device: true` means it only runs on the devices in `open_on` |
 | 🔑 | `POST /offers/{id}/open` | → `{ redirect_url }` |
 | 🔑 | `GET /me/tasks` · `GET /me/tasks/{offer id}` | Started offers · the tasks of one offer: `key`, `coins`, `status`, `requestable` |
 | 🔑 | `GET /me/walls` | Offerwalls with `action: { type: iframe \| new_tab \| route, url }` |

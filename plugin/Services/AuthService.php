@@ -119,7 +119,7 @@ class AuthService
       throw new ApiException('ow_earn_reward_signup_blocked', esc_html__('Signup is not possible from this device or network.', 'simple-offerwall-earn-rewards'), 403, $data);
     }
 
-    $user = self::createUser($email, $password, $ip, $rep['country'], false);
+    $user = self::createUser($email, $password, $ip, $rep['is_vpn'] ? null : $rep['country'], false);
     [$device] = DeviceService::record((int) $user->id, $fpHash, $ip, $ua, $hints, $language, $rep['country'], $rep['is_vpn'], true);
     Users::updateRow((int) $user->id, ['signup_device_id' => (int) $device->id]);
     if (!empty($input['display_name'])) {
@@ -306,7 +306,21 @@ class AuthService
     if (empty($user->last_seen_at) || strtotime($user->last_seen_at) < current_time('timestamp') - 300) {
       Users::updateRow((int) $user->id, ['last_seen_at' => current_time('mysql')]);
     }
+    if (empty($user->country_code)) {
+      $user = self::fillCountry($user);
+    }
     return [$user, $sess];
+  }
+
+  /** Users can't set their country: it comes from their IP, once. A VPN's country is not saved. */
+  private static function fillCountry(object $user): object
+  {
+    $rep = IpReputation::lookup(ClientContext::ip());
+    if (!$rep['country'] || $rep['is_vpn']) {
+      return $user;
+    }
+    Users::updateRow((int) $user->id, ['country_code' => $rep['country']]);
+    return Users::findById((int) $user->id);
   }
 
   public static function logout(object $session): void

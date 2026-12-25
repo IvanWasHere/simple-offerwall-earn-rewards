@@ -1,9 +1,18 @@
 Simple Offerwall Earn Rewards: changelog
 
-= Unreleased =
+= 0.1.1 =
 * Task payouts: users can ask to be paid for single tasks of an offer they started (My Tasks → Request payout). The request is a support ticket.
 * Admins can select any number of tasks and pay them together, from the ticket or from Users → Clicked offers → Pay tasks, whether the user asked for them or not. Each task is paid once per user.
-* Database: adds the `ow_earn_reward_task_payouts` table.
+* Fix: Offerwall API offers kept the tracking link, status and task progress of the user who loaded them last. Another user's conversion could be credited to that user. These are now saved per user, and a click only ever uses the user's own link.
+* Fix: rewards from the PrimeEarn Offers API were paid but not linked to their offer, so My Tasks and task payouts did not show them.
+* Database: adds the `ow_earn_reward_task_payouts` and `ow_earn_reward_user_offers` tables.
+* Networks have a public name (Networks → Settings). Users see it as "Provider" in the offer details, in My Tasks, in the provider filter, on wall tiles and in the live feed. Empty = the title.
+* Offers for another device are listed too when the country matches (Static API networks). Instead of the start button they have "Share on device": a QR code, Messenger, WhatsApp, Telegram, email or a link that opens the task on the right device.
+* The user's country is now set from their IP address, at sign-up or on their next visit, and users can no longer change it. Admins still can. This is on by default and asks ipapi.co (or ipinfo.io) once a network is enabled; behind Cloudflare nothing is sent. Turn it off under Settings → Fraud.
+* Fix: a failed IP lookup was remembered for 30 days; it is now tried again after 15 minutes.
+* Fix: the tasks in the offer details showed the network's payout in dollars. They now show the coins the user gets, and the offers API no longer returns `payout_usd`.
+* Fix: ayeT-Studios Static API offers for computers were never shown to desktop users (ayeT-Studios lists them as "pc" and "mac").
+* Fix: links of ayeT-Studios Static API offers were opened without the user's ID, so ayeT-Studios could not tell whose conversion it was.
 
 = 0.1.0 =
 * New providers: Torox Publisher API, BitLabs Offers API and BitLabs Surveys API.

@@ -61,7 +61,7 @@ class PortalController extends BaseController
   /** Offers the user has started (clicked), with what each one has paid so far. */
   public function tasks()
   {
-    return $this->run(fn() => OfferService::startedTasks($this->requireUser()));
+    return $this->run(fn() => OfferService::startedTasks($this->requireUser(), $this->request));
   }
 
   /** The tasks of one started offer and which of them can be requested as a payout. */

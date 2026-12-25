@@ -21,7 +21,7 @@ class OfferTasks
    * reward_usd is null when it can't be derived (the network reports coins but the reward share needs USD);
    * network_reward is then the network's own text, e.g. "204 Points".
    *
-   * @return array<int, array{key: string, name: string, reward_usd: ?float, network_reward: ?string, ids: string[]}>
+   * @return array<int, array{key: string, name: string, reward_usd: ?float, network_reward: ?string, completed: bool, ids: string[]}>
    */
   public static function list(object $offer, ?object $provider, float $globalSharePct): array
   {
@@ -59,6 +59,7 @@ class OfferTasks
         'name' => mb_substr($name, 0, 255),
         'reward_usd' => self::reward($provider, $usd, $coins, $globalSharePct),
         'network_reward' => !$inUsd && $coins ? trim(rtrim(rtrim(number_format($coins, 2, '.', ''), '0'), '.') . ' ' . (is_scalar($t['currency'] ?? null) ? $t['currency'] : '')) : null,
+        'completed' => ($t['completed'] ?? false) === true || ($t['status'] ?? '') === 'completed',
         'ids' => array_values(array_filter([self::norm($uuid), self::norm($name), is_scalar($t['event_name'] ?? null) ? self::norm((string) $t['event_name']) : ''], 'strlen')),
       ];
     }
@@ -71,8 +72,25 @@ class OfferTasks
       'name' => __('Complete the offer', 'simple-offerwall-earn-rewards'),
       'reward_usd' => $reward > 0 ? round($reward, 4) : null,
       'network_reward' => $reward > 0 ? null : ($offer->payout_name ?? null),
+      'completed' => false,
       'ids' => [],
     ]];
+  }
+
+  /** What the offer details show per task: the reward the user is credited, never our revenue. Null when the network lists no tasks. */
+  public static function forUser(object $offer, ?object $provider, float $globalSharePct): ?array
+  {
+    $tasks = self::list($offer, $provider, $globalSharePct);
+    if ($tasks[0]['key'] === self::WHOLE_OFFER) {
+      return null;
+    }
+    return array_map(fn($t) => [
+      'key' => $t['key'],
+      'name' => $t['name'],
+      'coins' => $t['reward_usd'] !== null ? CoinLedger::toCoins($t['reward_usd']) : null,
+      'network_reward' => $t['reward_usd'] !== null ? null : $t['network_reward'],
+      'completed' => $t['completed'],
+    ], $tasks);
   }
 
   /** Does a postback (raw parameters) name this task? */

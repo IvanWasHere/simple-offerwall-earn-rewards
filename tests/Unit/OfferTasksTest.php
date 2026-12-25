@@ -26,6 +26,16 @@ final class OfferTasksTest extends TestCase
     $this->assertSame(1.0, OfferTasks::list($offer, $this->provider('currency'), 70)[1]['reward_usd']);
   }
 
+  public function test_offer_details_show_coins_and_no_revenue(): void
+  {
+    $offer = (object) ['tasks' => [['name' => 'Level 50', 'uuid' => 'a', 'payout' => 0.22, 'currency_amount' => 220]]];
+    [$t] = OfferTasks::forUser($offer, $this->provider(), 70);
+    $this->assertSame(15, $t['coins'], '$0.22 x 70% at 100 coins per dollar, as credited');
+    $this->assertSame(['key', 'name', 'coins', 'network_reward', 'completed'], array_keys($t));
+    $this->assertSame(220, OfferTasks::forUser($offer, $this->provider('currency'), 70)[0]['coins'], 'currency mode credits the amount of the API');
+    $this->assertNull(OfferTasks::forUser((object) ['tasks' => null, 'reward_usd' => '1'], null, 70));
+  }
+
   public function test_offerwall_api_tasks_are_network_coins(): void
   {
     $row = (new AyetstudiosOfferwallApiParser())->parseOffer(ow_earn_reward_fixture('offerwall_api_offer.json'), 20);

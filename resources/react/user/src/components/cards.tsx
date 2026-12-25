@@ -4,38 +4,12 @@ import type { Offer, Quest, StartedTask, Survey, Wall } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { config } from '../config';
 import { humanize, isSafeUrl, num, platformLabel, relativeTime, stripTags, toCoins } from '../lib/format';
+import { deviceNames } from '../lib/share';
 import { useOpenRedirect } from '../lib/useOpen';
 import { Coin, CoinAmount, Icon, IconBox, LogoOrName, Solid, type SolidName } from './brand';
 import { Modal } from './Modal';
+import { ShareOffer } from './ShareOffer';
 import { ErrorBox, StatusChip } from './ui';
-
-export interface TaskLine {
-  key: string;
-  name: string;
-  reward: string;
-  done: boolean;
-}
-
-function str(v: unknown): string {
-  return typeof v === 'string' || typeof v === 'number' ? String(v) : '';
-}
-
-/** tasks (static_api) or cpe_instructions (offerwall_api) — shapes differ; render defensively as text. */
-export function taskLines(tasks: unknown): TaskLine[] {
-  if (!Array.isArray(tasks)) return [];
-  return tasks
-    .map((t, i): TaskLine | null => {
-      if (typeof t === 'string') return { key: String(i), name: stripTags(t), reward: '', done: false };
-      if (!t || typeof t !== 'object') return null;
-      const o = t as Record<string, unknown>;
-      const name = stripTags(str(o.name) || str(o.title) || str(o.description) || str(o.task) || str(o.event_name));
-      if (!name) return null;
-      const amount = str(o.payout) || str(o.currency_amount) || str(o.reward) || str(o.amount);
-      const reward = amount ? `${amount}${o.currency ? ' ' + str(o.currency) : ''}` : '';
-      return { key: str(o.uuid) || String(i), name, reward, done: o.completed === true || o.status === 'completed' };
-    })
-    .filter((x): x is TaskLine => x !== null);
-}
 
 export function offerCoins(o: Offer): number {
   return toCoins(o.reward_usd);
@@ -123,7 +97,7 @@ export function FeaturedOffer({ o, onOpen }: { o: Offer; onOpen: (o: Offer) => v
 }
 
 /** One row of "My tasks". */
-export function TaskRow({ t, busy, onOpen, onRequest }: { t: StartedTask; busy?: boolean; onOpen: (t: StartedTask) => void; onRequest: (t: StartedTask) => void }) {
+export function TaskRow({ t, busy, onOpen, onShare, onRequest }: { t: StartedTask; busy?: boolean; onOpen: (t: StartedTask) => void; onShare: (t: StartedTask) => void; onRequest: (t: StartedTask) => void }) {
   const status = t.pending_coins > 0 ? 'pending' : t.earned_coins > 0 ? 'rewarded' : t.available ? 'in_progress' : 'ended';
   return (
     <li className="sow-task">
@@ -133,7 +107,7 @@ export function TaskRow({ t, busy, onOpen, onRequest }: { t: StartedTask; busy?:
       <span className="sow-task__main">
         <strong>{stripTags(t.name)}</strong>
         <span className="sow-muted sow-small">
-          {humanize(t.network)} · started {relativeTime(t.started_at)}
+          {t.provider_name || humanize(t.network)} · started {relativeTime(t.started_at)}
         </span>
       </span>
       <StatusChip status={status} />
@@ -143,8 +117,8 @@ export function TaskRow({ t, busy, onOpen, onRequest }: { t: StartedTask; busy?:
           of <OfferReward o={t} />
         </span>
       </span>
-      <button type="button" className="sow-btn sow-btn--soft sow-btn--sm" disabled={!t.available || busy} onClick={() => onOpen(t)}>
-        {busy ? 'Opening…' : 'Continue'}
+      <button type="button" className="sow-btn sow-btn--soft sow-btn--sm" disabled={!t.available || busy} onClick={() => (t.wrong_device ? onShare(t) : onOpen(t))}>
+        {busy ? 'Opening…' : t.wrong_device ? 'Share on device' : 'Continue'}
       </button>
       <button type="button" className="sow-btn sow-btn--ghost sow-btn--sm" onClick={() => onRequest(t)} aria-label={`Request payout for ${stripTags(t.name)}`}>
         Request payout
@@ -153,12 +127,13 @@ export function TaskRow({ t, busy, onOpen, onRequest }: { t: StartedTask; busy?:
   );
 }
 
-export function OfferModal({ o, sort, onClose }: { o: Offer; sort: string; onClose: () => void }) {
+export function OfferModal({ o, sort, onClose, share = false }: { o: Omit<Offer, 'source'>; sort: string; onClose: () => void; share?: boolean }) {
+  const [sharing, setSharing] = useState(share);
   const { open, openingId, error } = useOpenRedirect();
   const { me, openAuth } = useAuth();
   const description = stripTags(o.description);
   const instructions = stripTags(o.instructions);
-  const tasks = taskLines(o.tasks);
+  const tasks = o.tasks || [];
   return (
     <Modal title={stripTags(o.name)} onClose={onClose} size="md">
       <div className="sow-offerdetail">
@@ -169,7 +144,7 @@ export function OfferModal({ o, sort, onClose }: { o: Offer; sort: string; onClo
           <div>
             <div className="sow-offerdetail__reward"><OfferReward o={o} /></div>
             <div className="sow-chips">
-              <span className="sow-pill">{humanize(o.network)}</span>
+              <span className="sow-pill">Provider: {o.provider_name || humanize(o.network)}</span>
               {o.conversion_type && <span className="sow-pill">{o.conversion_type.toUpperCase()}</span>}
               {o.category && <span className="sow-pill">{humanize(o.category)}</span>}
               <span className="sow-pill">
@@ -178,25 +153,36 @@ export function OfferModal({ o, sort, onClose }: { o: Offer; sort: string; onClo
             </div>
           </div>
         </div>
-        {description && <p className="sow-pre">{description}</p>}
-        {instructions && (
+        {!sharing && description && <p className="sow-pre">{description}</p>}
+        {!sharing && instructions && (
           <p>
             <strong>How to complete: </strong>
             {instructions}
           </p>
         )}
-        {tasks.length > 0 && (
+        {!sharing && tasks.length > 0 && (
           <ol className="sow-tasks">
             {tasks.map((t) => (
-              <li key={t.key} className={t.done ? 'is-done' : ''}>
-                <span>{t.name}</span>
-                {t.reward && <span className="sow-tasks__reward">{t.reward}</span>}
+              <li key={t.key} className={t.completed ? 'is-done' : ''}>
+                <span>{stripTags(t.name)}</span>
+                {t.coins !== null ? (
+                  <span className="sow-tasks__reward"><CoinAmount value={t.coins} /></span>
+                ) : (
+                  t.network_reward && <span className="sow-tasks__reward">{t.network_reward}</span>
+                )}
               </li>
             ))}
           </ol>
         )}
         {error && <ErrorBox message={error} />}
-        {me ? (
+        {o.wrong_device && !sharing && <p className="sow-muted">This task only works on {deviceNames(o.open_on)}.</p>}
+        {o.wrong_device && sharing ? (
+          <ShareOffer o={o} />
+        ) : o.wrong_device ? (
+          <button type="button" className="sow-btn sow-btn--primary sow-btn--block" onClick={() => setSharing(true)}>
+            <Icon name="phone" size={18} /> Share on device
+          </button>
+        ) : me ? (
           <button type="button" className="sow-btn sow-btn--primary sow-btn--block" disabled={openingId !== null} onClick={() => open(o.id, `/offers/${encodeURIComponent(String(o.id))}/open`, { sort })}>
             {openingId !== null ? 'Opening…' : <>Start Task <OfferReward o={o} /></>}
           </button>

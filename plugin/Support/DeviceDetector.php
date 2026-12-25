@@ -37,13 +37,20 @@ class DeviceDetector
     if (isset($hints['mobile']) && $hints['mobile'] === true) {
       return 'phone';
     }
-    if (preg_match('/ipad|tablet/i', $ua) || (preg_match('/android/i', $ua) && !preg_match('/mobile/i', $ua))) {
+    // iPads send a Mac user agent; the portal names them in the hints
+    if (strtolower((string) ($hints['platform'] ?? '')) === 'ipados' || preg_match('/ipad|tablet/i', $ua) || (preg_match('/android/i', $ua) && !preg_match('/mobile/i', $ua))) {
       return 'tablet';
     }
     if (preg_match('/mobile|iphone|ipod|android/i', $ua)) {
       return 'phone';
     }
     return 'desktop';
+  }
+
+  public static function isMac(string $ua, ?array $hints = null): bool
+  {
+    $hp = strtolower((string) ($hints['platform'] ?? ''));
+    return $hp !== '' ? in_array($hp, ['macos', 'mac os x'], true) : (bool) preg_match('/macintosh/i', $ua);
   }
 
   /** ayeT-Studios targeting enum: desktop / android_phone / android_tablet / ios_phone / ios_tablet */

@@ -150,6 +150,7 @@ class OfferCatalogService
     $ended = (int) $wpdb->query($wpdb->prepare("UPDATE %i SET offer_status = 'ended' WHERE end_date IS NOT NULL AND end_date < %s AND offer_status <> 'ended'", Offers::t(), current_time('mysql')));
     $days = (int) Settings::get('offer_max_age_days', 14);
     $deleted = (int) $wpdb->query($wpdb->prepare('DELETE FROM %i WHERE last_refreshed_at < %s', Offers::t(), simpleofferwall_now("-{$days} days")));
+    UserOfferService::prune();
     return ['ended' => $ended, 'deleted' => $deleted];
   }
 

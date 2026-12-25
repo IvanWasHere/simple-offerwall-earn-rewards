@@ -44,6 +44,7 @@ Route::post('/me/shoutbox', $simpleofferwall_c('ShoutboxController', 'post'), $s
 Route::get('/surveys', $simpleofferwall_c('SurveysController', 'list'), $simpleofferwall_public);
 Route::post('/surveys/open', $simpleofferwall_c('SurveysController', 'open'), $simpleofferwall_public);
 Route::get('/offers', $simpleofferwall_c('OffersController', 'list'), $simpleofferwall_public);
+Route::get('/offers/(?P<id>\d+)', $simpleofferwall_c('OffersController', 'show'), $simpleofferwall_public);
 Route::post('/offers/(?P<id>[A-Za-z0-9_-]+)/open', $simpleofferwall_c('OffersController', 'open'), $simpleofferwall_public);
 
 // ---- portal redesign: profile, rewards, leaderboard, live feed -------------------

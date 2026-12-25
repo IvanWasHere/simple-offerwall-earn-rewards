@@ -4,7 +4,7 @@ Tags: offerwall, surveys, rewards, gpt, monetization
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.1.0
+Stable tag: 0.1.1
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -69,9 +69,13 @@ When you add and enable a network, the plugin contacts that network only. It sen
 * **Offerwalls** (TimeWall, PrimeEarn, Lootably, AdGate Rewards, RevU and any wall you add with the generic adapter): the wall is loaded from the network's own site in the user's browser, with your publisher ID and the user's anonymous ID in the URL. The network's own terms and privacy policy apply, and you accept them when you sign up as their publisher.
 * **Postbacks**: networks call your site to report completed tasks. These requests come in to your site; the plugin does not send any data out for them.
 
-= IP country and VPN detection (optional, off by default) =
+= IP country and VPN detection =
 
-If you turn on *Settings → Fraud → VPN / proxy detection*, the plugin looks up the visitor's IP address when they sign up or log in, to learn their country and whether the IP belongs to a VPN, proxy or data center. Only the IP address is sent, and each result is cached for 30 days.
+Offers are limited to countries, so once you have enabled a network the plugin looks up the IP address of users to set their country: when they sign up or log in, and on a visit while their country is unknown. Turn this off under *Settings → Fraud → Set users' country from their IP*. Behind Cloudflare (*Settings → General → proxy header*) the country comes from Cloudflare's header and nothing is sent.
+
+*Settings → Fraud → VPN / proxy detection* (off by default) uses the same lookup to learn whether the IP belongs to a VPN, proxy or data center. If you turn both off, nothing is sent.
+
+Only the IP address is sent, and each result is cached for 30 days.
 
 * **ipapi.co** (the default provider): terms https://ipapi.co/terms/, privacy policy https://ipapi.co/privacy/
 * **ipinfo.io** (used instead if you choose it and enter your own token): terms https://ipinfo.io/terms-of-service, privacy policy https://ipinfo.io/privacy-policy
@@ -142,6 +146,16 @@ Your data stays, unless you turned on data deletion under *Settings → Danger z
 15. Settings in wp-admin, including dashboard themes.
 
 == Changelog ==
+
+= 0.1.1 =
+* Users can request payouts for single tasks, and admins can pay several tasks at once.
+* Offers for another device are listed with "Share on device": QR code, messengers, email or a link.
+* The user's country is set from their IP address (on by default, see External services); users can no longer change it.
+* Networks have a public name that users see as the provider.
+* Fix: Offerwall API links and progress are saved per user, so a conversion can't be credited to someone else.
+* Fix: tasks show the coins the user gets, not the network's payout.
+* Fix: ayeT-Studios Static API offers for computers are shown, and their links carry the user's ID.
+* Adds database tables. See changelog.txt for the full list.
 
 = 0.1.0 =
 * New providers: Torox Publisher API, BitLabs Offers API and BitLabs Surveys API.

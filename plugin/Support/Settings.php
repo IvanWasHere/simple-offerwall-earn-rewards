@@ -63,6 +63,7 @@ class Settings
       'shoutbox_profanity_list' => [],
       // fraud / integrations
       'fraud_rules_enabled' => true,
+      'country_detection_enabled' => true,  // users' country from their IP; asks ipapi.co / ipinfo.io once a network is enabled
       'vpn_detection_enabled' => false,     // opt-in: sends visitor IPs to ipapi.co / ipinfo.io
       'vpn_block_countries' => ['*'],
       'vpn_provider' => 'ipapi',              // ipapi | ipinfo

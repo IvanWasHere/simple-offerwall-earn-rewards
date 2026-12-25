@@ -58,6 +58,13 @@ class Providers extends BaseModel
     return array_values(array_filter(self::all_(), fn($p) => (int) $p->is_enabled === 1 && (int) $p->is_configured === 1 && empty($p->archived_at) && (!$modes || in_array($p->integration_mode, $modes, true))));
   }
 
+  /** The network name users see. */
+  public static function publicName(object $provider): string
+  {
+    $name = trim((string) ($provider->public_name ?? ''));
+    return $name !== '' ? $name : (string) $provider->display_name;
+  }
+
   public static function credentials(object $provider): array
   {
     return Crypto::decryptArray($provider->credentials_encrypted ?? null);

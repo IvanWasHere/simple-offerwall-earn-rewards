@@ -167,7 +167,8 @@ class PostbackService
         'currency_amount' => $p->currency_amount,
         'currency_identifier' => $p->currency_identifier,
         'survey_id' => $survey ? (int) $survey->id : null,
-        'offer_id' => $p->offer_id,
+        // our id of the offer: networks can name it differently on the postback (PrimeEarn), and My Tasks and task payouts look it up by this
+        'offer_id' => $offer ? (int) $offer->network_offer_id : $p->offer_id,
         'offer_name' => $p->offer_name ? mb_substr($p->offer_name, 0, 255) : ($offer->name ?? null),
         'adslot_id' => $p->adslot_id,
         'device_id' => $device ? (int) $device->id : null,
@@ -349,6 +350,7 @@ class PostbackService
     if (!$survey) {
       if (is_numeric($p->custom_5)) {
         $offer = Offers::findById((int) $p->custom_5);
+        $offer = $offer && $offer->network === $p->network ? $offer : null;
       }
       if (!$offer && $p->offer_id) {
         $offer = Offers::findOneBy(['network' => $p->network, 'network_offer_id' => (int) $p->offer_id]);

@@ -9,7 +9,7 @@ import { PayoutsList, RecentTransactions, TransactionsTable } from '../component
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
 import { Empty, ErrorBox, Notice, SkeletonCards, SkeletonRows, StatusChip } from '../components/ui';
-import { countries } from '../lib/countries';
+import { countryName } from '../lib/countries';
 import { flag, formatDate, humanize, num, parseDate, toCoins } from '../lib/format';
 import { usePrefs, type Prefs } from '../lib/prefs';
 import { useAsync } from '../lib/useAsync';
@@ -116,14 +116,8 @@ function AccountSettings({ p, onSaved }: { p: Profile; onSaved: (p: Profile) => 
         </div>
         <div className="sow-field">
           <label htmlFor="sow-set-country">Country</label>
-          <select id="sow-set-country" value={p.country_code || ''} disabled={busy === 'country'} onChange={(e) => update('country', { country_code: e.target.value }, 'Country updated.')}>
-            <option value="">Not set</option>
-            {countries().map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.flag} {c.name}
-              </option>
-            ))}
-          </select>
+          <input id="sow-set-country" type="text" value={p.country_code ? `${flag(p.country_code)} ${countryName(p.country_code)}` : 'Not detected yet'} readOnly />
+          <small className="sow-muted">Detected from your internet connection.</small>
         </div>
         <Toggle
           label="Private profile"

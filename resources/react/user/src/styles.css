@@ -1972,6 +1972,42 @@ body.sow-body[data-sow-theme='dark'] {
   color: var(--sow-primary-text);
   font-size: 24px;
 }
+.sow-share {
+  display: grid;
+  gap: 14px;
+}
+.sow-share__qr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+}
+.sow-share__qr p {
+  flex: 1 1 200px;
+}
+.sow-share__btns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+.sow-share [role='status']:empty {
+  display: none;
+}
+.sow-share__link {
+  display: flex;
+  gap: 10px;
+}
+.sow-share__link input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--sow-surface-3);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+}
 .sow-tasks {
   display: grid;
   gap: 8px;
