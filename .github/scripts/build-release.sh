@@ -53,6 +53,10 @@ rsync -a --exclude-from="$ROOT/.distignore" "$SRC/" "$PKG/"
 
 # WordPress.org / Plugin Check reject hidden files anywhere (vendor packages can ship .gitignore, .editorconfig, …)
 find "$PKG" -mindepth 1 -name '.*' -prune -exec rm -rf {} +
+# …and shell scripts, signing keys and other development files that Composer packages ship. Licence files stay.
+rm -rf "$PKG/vendor/paragonie/random_compat/"{build-phar.sh,dist,psalm.xml} \
+       "$PKG/vendor/defuse/php-encryption/"{dist,docs} \
+       "$PKG/vendor/wpbones/wpbones/src/Console/"{bin,stubs}
 
 log "Verifying package"
 for must in simple-offerwall-earn-rewards.php uninstall.php readme.txt LICENSE languages vendor/autoload.php \
@@ -64,6 +68,8 @@ for never in website docs tests scripts theme-docs.md simple-offerwall-plan.md d
   [ ! -e "$PKG/$never" ] || fail "Must not be in package: $never"
 done
 if find "$PKG" -name node_modules -o -name '*.jpg' -path '*screenshots*' | grep -q .; then fail "Package contains node_modules or screenshots"; fi
+BAD="$(find "$PKG" -type f \( -name '*.sh' -o -name '*.phar*' -o -name '*.asc' -o -name '*.sig' -o -name '*.stub' -o -name '*.exe' -o -name '*.bat' -o -name '*.zip' -o -name '*.gz' -o -name '*.tar' -o -name Makefile \))"
+[ -z "$BAD" ] || fail "Files WordPress.org may reject: $BAD"
 [ ! -d "$PKG/vendor/phpunit" ] || fail "Dev dependencies (phpunit) found in vendor/"
 grep -rq "namespace SimpleOfferwall\\\\WPBones" "$PKG/vendor/wpbones/wpbones/src" || fail "WP Bones namespace was not renamed (bones rename)"
 php -r '

@@ -34,6 +34,10 @@
 /simple-offerwall-plan.md
 /plans
 
+# loose image files in the plugin root (e.g. artwork for the WordPress.org page)
+/*.png
+/*.jpg
+
 # anywhere
 node_modules
 .DS_Store
