@@ -20,7 +20,11 @@ import { Steps, Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
 <Steps>
 
-1. **Upload the plugin.** Copy the plugin folder to `wp-content/plugins/`. It ships with `vendor/` and the built React apps in `assets/dist/`, so you don't need to build anything.
+1. **Upload the plugin.** Download `simple-offerwall-earn-rewards-<version>.zip` from the [Releases page](https://github.com/IvanWasHere/simple-offerwall-earn-rewards/releases) and upload it under *Plugins → Add New → Upload Plugin*, or extract it into `wp-content/plugins/`. The zip includes `vendor/` and the built React apps, so the server needs no Composer, Node or shell access and shared hosting works.
+
+   <Aside type="caution">
+     Don't use GitHub's *Source code* archives or a plain `git clone` for this: they don't contain `vendor/`, and the plugin refuses to activate without it. To run from a clone, run `composer install` in the plugin folder first.
+   </Aside>
 
 2. **Activate it** in *Plugins*. Activation:
    - creates all `wp_ow_earn_reward_*` tables (users, ledger, offers, stats, fraud, tickets, …),

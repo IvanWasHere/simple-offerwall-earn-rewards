@@ -48,7 +48,9 @@ Every money movement is a row in the append-only ledger (`wp_ow_earn_reward_tran
 
 ## 2. Installation & first steps
 
-1. Copy the plugin folder to `wp-content/plugins/` (it ships with `vendor/` and the built React apps in `assets/dist/`) and activate it.
+1. Download `simple-offerwall-earn-rewards-<version>.zip` from the [Releases page](https://github.com/IvanWasHere/simple-offerwall-earn-rewards/releases), upload it under *Plugins → Add New → Upload Plugin* (or extract it into `wp-content/plugins/`) and activate it. The zip includes `vendor/` and the built React apps, so the server needs no Composer, Node or shell access and shared hosting works.
+
+   Don't use GitHub's *Source code* archives or a plain `git clone` for this: they don't contain `vendor/`. To run from a clone, run `composer install` in the plugin folder first. To build the zip yourself, run `.github/scripts/build-release.sh`.
 2. **Activation** runs the database migrations (all `wp_ow_earn_reward_*` tables), seeds default settings and fraud rules, schedules the cron jobs and creates **three default accounts**:
    - `admin@example.com` — plugin **admin** (logs in at `/survey/admin` by default)
    - `user1@example.com`, `user2@example.com` — portal users
